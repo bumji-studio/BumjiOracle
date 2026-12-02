@@ -923,16 +923,16 @@ var BaziProfilesDB = (function () {
     const mainStruct = data.mainStructure;
     const mainProf = data.mainProfile;
 
-    // SVG Pentagon Radar Calculations (cx: 190, cy: 175, r: 95)
-    const cx = 190;
-    const cy = 175;
-    const maxR = 95;
+    // SVG Pentagon Radar Calculations — Joey Yap Reference Spacing & Proportions
+    const cx = 250;
+    const cy = 222;
+    const maxR = 124;
     const axesOrder = data.axesOrder; // ['wealth', 'influence', 'resource', 'companion', 'output']
 
     // Coordinates of 5 axes: Top (-90°), Right (-18°), Bottom-Right (54°), Bottom-Left (126°), Top-Left (198°)
     const angles = [-90, -18, 54, 126, 198].map(deg => (deg * Math.PI) / 180);
 
-    // Compute polygon points for a given radius or percentages
+    // Compute polygon points for a given radius
     const getPentagonPoints = (radius) => {
       return angles.map(a => `${(cx + radius * Math.cos(a)).toFixed(1)},${(cy + radius * Math.sin(a)).toFixed(1)}`).join(' ');
     };
@@ -954,39 +954,86 @@ var BaziProfilesDB = (function () {
     const natalPolyStr = natalPoints.map(p => `${p.x},${p.y}`).join(' ');
     const annualPolyStr = annualPoints.map(p => `${p.x},${p.y}`).join(' ');
 
-    // Axis label positions (offset slightly further than maxR)
-    const labelOffsets = [
-      { x: 0, y: -24 },   // 0: Top (Wealth)
-      { x: 26, y: -4 },   // 1: Right (Influence)
-      { x: 20, y: 22 },   // 2: Bottom-Right (Resource)
-      { x: -20, y: 22 },  // 3: Bottom-Left (Companion)
-      { x: -26, y: -4 }   // 4: Top-Left (Output)
+    // Tick marks & numeric scale markers (20, 40, 60, 80, 100) along ALL 5 spokes
+    const tickNumberOffsets = [
+      { dx: 8,   dy: 3.5, anchor: 'start' },  // 0: Top (-90°) -> right of vertical spoke
+      { dx: 0,   dy: 14,  anchor: 'middle' }, // 1: Top-Right (-18°) -> below spoke
+      { dx: -11, dy: 6,   anchor: 'end' },    // 2: Bottom-Right (54°) -> left of spoke
+      { dx: -11, dy: -2,  anchor: 'end' },    // 3: Bottom-Left (126°) -> left/above spoke
+      { dx: 0,   dy: -8,  anchor: 'middle' }  // 4: Top-Left (198°) -> above spoke
+    ];
+
+    const ticksAndNumbersHtml = angles.map((a, axisIdx) => {
+      const cosA = Math.cos(a);
+      const sinA = Math.sin(a);
+      // Perpendicular unit vector for short tick lines
+      const px = -sinA * 4.2;
+      const py = cosA * 4.2;
+      const numOff = tickNumberOffsets[axisIdx];
+
+      return [20, 40, 60, 80, 100].map(v => {
+        const r = (v / 100) * maxR;
+        const tx = cx + r * cosA;
+        const ty = cy + r * sinA;
+        const nx = tx + numOff.dx;
+        const ny = ty + numOff.dy;
+        return `
+          <line x1="${(tx - px).toFixed(1)}" y1="${(ty - py).toFixed(1)}" x2="${(tx + px).toFixed(1)}" y2="${(ty + py).toFixed(1)}" stroke="#dfd7be" stroke-width="1.2" />
+          <text x="${nx.toFixed(1)}" y="${ny.toFixed(1)}" text-anchor="${numOff.anchor}" fill="#9ca3af" font-size="10.5" font-weight="500">${v}</text>
+        `;
+      }).join('');
+    }).join('');
+
+    // Split "Wealth (Manager)" -> title: "Wealth", sub: "(Manager)"
+    const splitNameEn = (str) => {
+      const m = String(str || '').match(/^([^(]+)\s*(\(.+\))$/);
+      return m ? { title: m[1].trim(), sub: m[2].trim() } : { title: str, sub: '' };
+    };
+
+    // Exact label layout positions matching Joey Yap's 5 Structures card
+    const labelConfigs = [
+      { type: 'top',   x: 250, badgeY: 22,  textY: 72 },  // 0: Top (Wealth)
+      { type: 'stack', x: 436, badgeY: 112, textY: 162 }, // 1: Top-Right (Influence)
+      { type: 'stack', x: 396, badgeY: 256, textY: 306 }, // 2: Bottom-Right (Resources)
+      { type: 'stack', x: 104, badgeY: 256, textY: 306 }, // 3: Bottom-Left (Companion)
+      { type: 'stack', x: 64,  badgeY: 112, textY: 162 }  // 4: Top-Left (Output)
     ];
 
     const axisLabelsHtml = axesOrder.map((key, i) => {
       const s = data.structures[key];
-      const a = angles[i];
-      const labelR = maxR + 24;
-      const lx = cx + labelR * Math.cos(a) + labelOffsets[i].x;
-      const ly = cy + labelR * Math.sin(a) + labelOffsets[i].y;
+      const cfg = labelConfigs[i];
+      const parts = splitNameEn(s.nameEn);
+      const badgeW = 86;
+      const badgeH = 24;
 
-      let textAnchor = 'middle';
-      if (i === 1 || i === 2) textAnchor = 'start';
-      if (i === 3 || i === 4) textAnchor = 'end';
+      if (cfg.type === 'top') {
+        return `
+          <g class="bazi-radar-axis-label">
+            <rect x="${cfg.x - badgeW / 2}" y="${cfg.badgeY}" width="${badgeW}" height="${badgeH}" rx="1.5" fill="#7d0a0a" />
+            <text x="${cfg.x}" y="${cfg.badgeY + 16.5}" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700" letter-spacing="0.4">
+              ${s.elementZh} ${s.elementEn}
+            </text>
+            <text x="${cfg.x}" y="${cfg.textY}" text-anchor="middle" font-size="15">
+              <tspan fill="#6b7280" font-weight="600">${s.nameZh} </tspan><tspan fill="#111827" font-weight="800">${parts.title} </tspan><tspan fill="#6b7280" font-size="13" font-weight="600">${parts.sub}</tspan>
+            </text>
+          </g>
+        `;
+      }
 
       return `
-        <g class="bazi-radar-axis-label" transform="translate(${lx}, ${ly})">
-          <!-- Red Element Badge -->
-          <rect x="${textAnchor === 'middle' ? -34 : (textAnchor === 'end' ? -68 : 0)}" y="-26" width="68" height="18" rx="3" fill="#881c24" />
-          <text x="${textAnchor === 'middle' ? 0 : (textAnchor === 'end' ? -34 : 34)}" y="-13" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700" letter-spacing="0.5">
+        <g class="bazi-radar-axis-label">
+          <rect x="${cfg.x - badgeW / 2}" y="${cfg.badgeY}" width="${badgeW}" height="${badgeH}" rx="1.5" fill="#7d0a0a" />
+          <text x="${cfg.x}" y="${cfg.badgeY + 16.5}" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700" letter-spacing="0.4">
             ${s.elementZh} ${s.elementEn}
           </text>
-          <!-- Structure Name -->
-          <text x="${textAnchor === 'middle' ? 0 : (textAnchor === 'end' ? 0 : 0)}" y="-1" text-anchor="${textAnchor}" fill="#0f172a" font-size="12" font-weight="800">
+          <text x="${cfg.x}" y="${cfg.textY}" text-anchor="middle" fill="#6b7280" font-size="14.5" font-weight="600">
             ${s.nameZh}
           </text>
-          <text x="${textAnchor === 'middle' ? 0 : (textAnchor === 'end' ? 0 : 0)}" y="13" text-anchor="${textAnchor}" fill="#334155" font-size="10.5" font-weight="700">
-            ${s.nameEn}
+          <text x="${cfg.x}" y="${cfg.textY + 20}" text-anchor="middle" fill="#111827" font-size="15.5" font-weight="800">
+            ${parts.title}
+          </text>
+          <text x="${cfg.x}" y="${cfg.textY + 37}" text-anchor="middle" fill="#6b7280" font-size="12.5" font-weight="600">
+            ${parts.sub}
           </text>
         </g>
       `;
@@ -1002,47 +1049,42 @@ var BaziProfilesDB = (function () {
           </div>
 
           <div class="bazi-struct-content-wrap">
-            <!-- Legend -->
+            <!-- Legend (Vertical stack at top-left, matching reference) -->
             <div class="bazi-struct-legend-row">
               <div class="prof-legend-item">
                 <span class="prof-legend-box box-natal"></span>
-                <span class="prof-legend-text">Natal</span>
+                <span class="prof-legend-text legend-natal-txt">Natal</span>
               </div>
               <div class="prof-legend-item">
                 <span class="prof-legend-box box-annual"></span>
-                <span class="prof-legend-text">Annual ${yr}</span>
+                <span class="prof-legend-text legend-annual-txt">Annual ${yr}</span>
               </div>
             </div>
 
             <!-- SVG Radar / Pentagon Chart -->
             <div class="bazi-struct-radar-wrap">
-              <svg class="bazi-struct-radar-svg" viewBox="0 0 380 340" preserveAspectRatio="xMidYMid meet">
-                <!-- Background Grid Rings (20, 40, 60, 80, 100) -->
-                ${[0.2, 0.4, 0.6, 0.8, 1.0].map(ratio => `
-                  <polygon points="${getPentagonPoints(maxR * ratio)}" fill="none" stroke="#e2e8f0" stroke-width="1.2" />
-                `).join('')}
+              <svg class="bazi-struct-radar-svg" viewBox="0 0 500 385" preserveAspectRatio="xMidYMid meet">
+                <!-- Outer Pentagon Frame Only (clean Joey Yap style) -->
+                <polygon points="${getPentagonPoints(maxR)}" fill="none" stroke="#e5dec8" stroke-width="1.6" />
 
-                <!-- Spokes -->
+                <!-- 5 Spokes -->
                 ${angles.map(a => `
-                  <line x1="${cx}" y1="${cy}" x2="${(cx + maxR * Math.cos(a)).toFixed(1)}" y2="${(cy + maxR * Math.sin(a)).toFixed(1)}" stroke="#e2e8f0" stroke-width="1.2" />
+                  <line x1="${cx}" y1="${cy}" x2="${(cx + maxR * Math.cos(a)).toFixed(1)}" y2="${(cy + maxR * Math.sin(a)).toFixed(1)}" stroke="#e5dec8" stroke-width="1.3" />
                 `).join('')}
 
-                <!-- Grid Value Markers (20, 40, 60, 80, 100) -->
-                ${[20, 40, 60, 80, 100].map(v => {
-                  const yPos = cy - (v / 100) * maxR;
-                  return `<text x="${cx + 4}" y="${yPos - 2}" fill="#94a3b8" font-size="8.5" font-weight="600">${v}</text>`;
-                }).join('')}
+                <!-- Tick Marks & Scale Numbers (20, 40, 60, 80, 100) along all 5 spokes -->
+                ${ticksAndNumbersHtml}
 
-                <!-- Data Polygon 1: Natal (Goldish Beige) -->
-                <polygon points="${natalPolyStr}" fill="rgba(202, 166, 98, 0.42)" stroke="#b59344" stroke-width="2.4" />
+                <!-- Data Polygon 1: Natal (Soft Gold-Beige with Dark Dots) -->
+                <polygon points="${natalPolyStr}" fill="rgba(222, 212, 178, 0.48)" stroke="#9a8652" stroke-width="1.5" />
                 ${natalPoints.map(p => `
-                  <circle cx="${p.x}" cy="${p.y}" r="4" fill="#b59344" stroke="#ffffff" stroke-width="1.5" />
+                  <circle cx="${p.x}" cy="${p.y}" r="4.3" fill="#111827" />
                 `).join('')}
 
-                <!-- Data Polygon 2: Annual (Deep Maroon) -->
-                <polygon points="${annualPolyStr}" fill="rgba(136, 28, 36, 0.48)" stroke="#881c24" stroke-width="2.4" />
+                <!-- Data Polygon 2: Annual (Soft Translucent Plum-Purple with Plum Dots) -->
+                <polygon points="${annualPolyStr}" fill="rgba(176, 134, 168, 0.48)" stroke="#8c5f82" stroke-width="1.6" />
                 ${annualPoints.map(p => `
-                  <circle cx="${p.x}" cy="${p.y}" r="4" fill="#881c24" stroke="#ffffff" stroke-width="1.5" />
+                  <circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#654560" />
                 `).join('')}
 
                 <!-- Axis Labels & Red Element Badges -->
