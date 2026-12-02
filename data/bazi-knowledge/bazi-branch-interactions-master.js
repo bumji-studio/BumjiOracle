@@ -913,6 +913,116 @@ var BumBranchMasterDB = (function () {
       }));
   }
 
+  // Check interactions for 1, 2, or 3 Earthly Branches (with optional interaction filter)
+  function checkMultiInteractions(branchList, filterType) {
+    const clean = (branchList || []).filter(Boolean);
+    const results = [];
+    const seenKeys = new Set();
+
+    function pushUnique(key, entry) {
+      if (seenKeys.has(key)) return;
+      seenKeys.add(key);
+      results.push(entry);
+    }
+
+    // Case: 1 branch only -> pull that branch's interactions (filtered by filterType if provided)
+    if (clean.length === 1) {
+      const row = getBranchRowData(clean[0]);
+      if (!row) return results;
+      const map = {
+        clash: { list: row.clashes, badge: 'ชง (六冲)' },
+        punishment: { list: row.punishments, badge: 'เฮ้ง (刑)' },
+        harm: { list: row.harms, badge: 'ไห่ (六害)' },
+        destruction: { list: row.destructions, badge: 'ผัวะ (六破)' },
+        sixHarmony: { list: row.sixHarmony, badge: 'ลักฮะ (六合)' },
+        threeHarmony: { list: row.threeHarmony, badge: 'ซาฮะ (三合)' },
+        threeMeetings: { list: row.threeMeetings, badge: 'ซาฮุ่ย (三会)' }
+      };
+      const keys = filterType && map[filterType] ? [filterType] : Object.keys(map);
+      keys.forEach(k => {
+        map[k].list.forEach(it => {
+          pushUnique(`${k}:${it.title}`, {
+            badge: map[k].badge,
+            tone: k,
+            scopeLabel: `${clean[0]} ${getBranch(clean[0]).py}`,
+            ...it
+          });
+        });
+      });
+      return results;
+    }
+
+    const full3MatchedTypes = new Set();
+
+    // Case: 3 branches -> check FULL 3-branch combinations first (ซาฮะ / ซาฮุ่ย / สามเฮ้ง)
+    if (clean.length >= 3) {
+      const uniqueSet = new Set(clean);
+      THREE_HARMONY.forEach(item => {
+        if (item.branches.every(b => uniqueSet.has(b))) {
+          full3MatchedTypes.add(`threeHarmony:${item.branches.join('')}`);
+          pushUnique(`full3:threeHarmony:${item.branches.join('')}`, {
+            badge: 'ซาฮะ ครบ 3 ตัว (三合เต็มรูป)',
+            tone: 'threeHarmony',
+            isFullTriple: true,
+            scopeLabel: item.branches.join(' + '),
+            ...item
+          });
+        }
+      });
+      THREE_MEETINGS.forEach(item => {
+        if (item.branches.every(b => uniqueSet.has(b))) {
+          full3MatchedTypes.add(`threeMeetings:${item.branches.join('')}`);
+          pushUnique(`full3:threeMeetings:${item.branches.join('')}`, {
+            badge: 'ซาฮุ่ย ครบ 3 ตัว (三会เต็มรูป)',
+            tone: 'threeMeetings',
+            isFullTriple: true,
+            scopeLabel: item.branches.join(' + '),
+            ...item
+          });
+        }
+      });
+      PUNISHMENTS.forEach(item => {
+        if (item.branches.length === 3 && item.branches.every(b => uniqueSet.has(b))) {
+          full3MatchedTypes.add(`punishment:${item.branches.join('')}`);
+          pushUnique(`full3:punishment:${item.branches.join('')}`, {
+            badge: 'สามเฮ้ง ครบ 3 ตัว (三刑เต็มรูป)',
+            tone: 'punishment',
+            isFullTriple: true,
+            scopeLabel: item.branches.join(' + '),
+            ...item
+          });
+        }
+      });
+    }
+
+    // Check all pairs among selected branches
+    for (let i = 0; i < clean.length; i++) {
+      for (let j = i + 1; j < clean.length; j++) {
+        const a = clean[i];
+        const b = clean[j];
+        const pairHits = checkPairInteractions(a, b);
+        const pairLabel = `${a}↔${b}`;
+        pairHits.forEach(h => {
+          const groupSig = h.branches ? `${h.tone}:${h.branches.join('')}` : '';
+          // Skip partial 2-of-3 match if the full 3-branch set already matched
+          if (groupSig && full3MatchedTypes.has(groupSig)) return;
+          const pairKey = h.branches
+            ? `pair:${h.tone}:${h.branches.join('')}:${[a, b].sort().join('')}`
+            : `pair:${h.tone}:${h.title}:${[a, b].sort().join('')}`;
+          pushUnique(pairKey, {
+            ...h,
+            scopeLabel: pairLabel
+          });
+        });
+      }
+    }
+
+    if (filterType) {
+      return results.filter(r => r.tone === filterType);
+    }
+    return results;
+  }
+
   return {
     BRANCHES_MASTER,
     SIX_HARMONY,
@@ -926,6 +1036,7 @@ var BumBranchMasterDB = (function () {
     getBranch,
     getBranchRowData,
     checkPairInteractions,
+    checkMultiInteractions,
     getPillarMeaning,
     getFourPillarSummary
   };

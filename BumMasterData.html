@@ -177,12 +177,12 @@
     /* Quick Pair Checker + Controls Card */
     .bmd-tools-grid {
       display: grid;
-      grid-template-columns: 1.2fr 1fr;
+      grid-template-columns: 0.92fr 1.48fr;
       gap: 16px;
       margin-bottom: 16px;
     }
 
-    @media (max-width: 960px) {
+    @media (max-width: 1080px) {
       .bmd-tools-grid { grid-template-columns: 1fr; }
     }
 
@@ -281,25 +281,58 @@
       box-shadow: 0 4px 12px rgba(99, 102, 241, 0.28);
     }
 
-    /* Quick Pair Checker */
-    .bmd-pair-row {
+    /* Quick Multi-Branch & Pillar Analyzer Form */
+    .bmd-analyzer-form {
       display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bmd-form-row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    .bmd-form-row-bottom {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 9px;
+      align-items: end;
+    }
+
+    @media (max-width: 720px) {
+      .bmd-form-row-3,
+      .bmd-form-row-bottom {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .bmd-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .bmd-field-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.2px;
     }
 
     .bmd-select {
-      padding: 8px 11px;
+      width: 100%;
+      padding: 8px 10px;
       border: 1.5px solid var(--border);
       border-radius: 11px;
       font-family: 'Prompt', sans-serif;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       color: var(--ink);
       background: #f8fafc;
       cursor: pointer;
-      min-width: 150px;
       outline: none;
       transition: all 0.2s;
     }
@@ -307,17 +340,107 @@
     .bmd-select:focus {
       background: #ffffff;
       border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
+    }
+
+    .bmd-form-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .bmd-submit-btn {
+      border: none;
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+      color: #ffffff;
+      padding: 9px 18px;
+      border-radius: 11px;
+      font-family: 'Prompt', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      white-space: nowrap;
+      box-shadow: 0 6px 16px rgba(99, 102, 241, 0.30);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .bmd-submit-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.40);
+    }
+
+    .bmd-submit-btn:active {
+      transform: translateY(0);
+    }
+
+    .bmd-reset-btn {
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      color: #64748b;
+      padding: 8.5px 11px;
+      border-radius: 11px;
+      font-family: 'Prompt', sans-serif;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .bmd-reset-btn:hover {
+      border-color: #cbd5e1;
+      color: var(--ink);
+      background: #f8fafc;
     }
 
     .bmd-pair-result {
-      margin-top: 10px;
-      padding: 10px 13px;
-      border-radius: 12px;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 13px;
       background: #f8fafc;
       border: 1px solid var(--border);
       font-size: 13px;
       line-height: 1.6;
-      min-height: 44px;
+      min-height: 52px;
+    }
+
+    .bmd-result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px dashed #cbd5e1;
+      font-size: 12px;
+      color: #475569;
+    }
+
+    .bmd-result-query-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #eef2ff;
+      color: #3730a3;
+      border: 1px solid #c7d2fe;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 11.8px;
+    }
+
+    .bmd-scope-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+      background: #e2e8f0;
+      padding: 1px 7px;
+      border-radius: 6px;
+      margin-right: 6px;
     }
 
     .bmd-pair-empty {
@@ -326,7 +449,7 @@
     }
 
     .bmd-pair-item {
-      padding: 7px 0;
+      padding: 8px 0;
       border-bottom: 1px solid #e2e8f0;
     }
     .bmd-pair-item:last-child { border-bottom: none; padding-bottom: 0; }
@@ -875,28 +998,66 @@
         </div>
       </section>
 
-      <!-- Quick Pair Checker -->
+      <!-- Quick Multi-Branch & Pillar Analyzer -->
       <section class="bmd-panel">
-        <h2 class="bmd-panel-title"><i class="fa-solid fa-bolt"></i> เช็คปฏิกิริยาคู่นักษัตร + ตำแหน่งเสา (Pair Checker)</h2>
-        <div class="bmd-pair-row">
-          <select id="bmdPairA" class="bmd-select" aria-label="นักษัตรที่ 1"></select>
-          <span style="font-weight: 800; color: var(--primary);">↔</span>
-          <select id="bmdPairB" class="bmd-select" aria-label="นักษัตรที่ 2"></select>
-          <button type="button" id="bmdSwapBtn" class="bmd-pill-btn" title="สลับคู่">
-            <i class="fa-solid fa-right-left"></i>
-          </button>
-          <select id="bmdPairPillar" class="bmd-select" aria-label="ตำแหน่งเสา" style="min-width: 170px;">
-            <option value="">ตำแหน่งเสา: ภาพรวมทั้งหมด</option>
-            <option value="year">เกิดใน เสาปี (年柱)</option>
-            <option value="month">เกิดใน เสาเดือน (月柱)</option>
-            <option value="day">เกิดใน เสาวัน (日柱 · คู่ครอง)</option>
-            <option value="hour">เกิดใน เสายาม (时柱 · ลูก/บริวาร)</option>
-            <option value="natal_cross">เสากระทบกันในดวงเดิม</option>
-            <option value="transit">วัยจร / ปีจร มากระทบ</option>
-          </select>
-        </div>
+        <h2 class="bmd-panel-title"><i class="fa-solid fa-bolt"></i> วิเคราะห์ปฏิกิริยานักษัตร (ธาตุ 1, 2, 3 + ปฏิกิริยา + เสา)</h2>
+        <form id="bmdAnalyzerForm" class="bmd-analyzer-form">
+          <div class="bmd-form-row-3">
+            <label class="bmd-field">
+              <span class="bmd-field-label">ธาตุ / นักษัตร 1</span>
+              <select id="bmdBranch1" class="bmd-select" aria-label="ธาตุ 1"></select>
+            </label>
+            <label class="bmd-field">
+              <span class="bmd-field-label">ธาตุ / นักษัตร 2</span>
+              <select id="bmdBranch2" class="bmd-select" aria-label="ธาตุ 2"></select>
+            </label>
+            <label class="bmd-field">
+              <span class="bmd-field-label">ธาตุ / นักษัตร 3 (ถ้ามี)</span>
+              <select id="bmdBranch3" class="bmd-select" aria-label="ธาตุ 3"></select>
+            </label>
+          </div>
+
+          <div class="bmd-form-row-bottom">
+            <label class="bmd-field">
+              <span class="bmd-field-label">เลือกปฏิกิริยา</span>
+              <select id="bmdInteractionType" class="bmd-select" aria-label="เลือกปฏิกิริยา">
+                <option value="">อัตโนมัติ (ตรวจทุกปฏิกิริยา)</option>
+                <option value="clash">ชง (六冲 Six Clash)</option>
+                <option value="punishment">เฮ้ง (刑 Punishment / สามเฮ้ง)</option>
+                <option value="harm">ไห่ (六害 Six Harm)</option>
+                <option value="destruction">ผัวะ (六破 Six Destruction)</option>
+                <option value="sixHarmony">ลักฮะ (六合 Six Harmony)</option>
+                <option value="threeHarmony">ซาฮะ (三合 Three Harmony)</option>
+                <option value="threeMeetings">ซาฮุ่ย (三会 Three Meetings)</option>
+              </select>
+            </label>
+
+            <label class="bmd-field">
+              <span class="bmd-field-label">เลือกตำแหน่งเสา</span>
+              <select id="bmdPairPillar" class="bmd-select" aria-label="เลือกตำแหน่งเสา">
+                <option value="">ทุกเสา (ภาพรวม)</option>
+                <option value="year">เสาปี (年柱 · 0–16 ปี)</option>
+                <option value="month">เสาเดือน (月柱 · การงาน)</option>
+                <option value="day">เสาวัน (日柱 · วังคู่ครอง)</option>
+                <option value="hour">เสายาม (时柱 · ลูก/บริวาร/ลงทุน)</option>
+                <option value="natal_cross">เสากระทบกันในดวงเดิม</option>
+                <option value="transit">วัยจร / ปีจร มากระทบ</option>
+              </select>
+            </label>
+
+            <div class="bmd-form-actions">
+              <button type="submit" id="bmdSubmitBtn" class="bmd-submit-btn">
+                <i class="fa-solid fa-magnifying-glass-chart"></i> Submit
+              </button>
+              <button type="button" id="bmdResetBtn" class="bmd-reset-btn" title="ล้างค่า">
+                <i class="fa-solid fa-rotate-left"></i>
+              </button>
+            </div>
+          </div>
+        </form>
+
         <div id="bmdPairResult" class="bmd-pair-result">
-          <span class="bmd-pair-empty">เลือก 2 นักษัตร (และเลือกตำแหน่งเสาได้) เพื่อดูความหมายทันที</span>
+          <span class="bmd-pair-empty">เลือก <strong>ธาตุ 1, 2, 3</strong> · <strong>ปฏิกิริยา</strong> · <strong>ตำแหน่งเสา</strong> ด้านบน แล้วกดปุ่ม <strong>Submit</strong> เพื่อดูผลลัพธ์</span>
         </div>
       </section>
     </div>
@@ -980,7 +1141,7 @@
   <!-- Floating Hover Tooltip -->
   <div id="bmdTooltip" class="bmd-tooltip" role="tooltip" aria-hidden="true"></div>
 
-  <script src="data/bazi-knowledge/bazi-branch-interactions-master.js?v=20261202_v2"></script>
+  <script src="data/bazi-knowledge/bazi-branch-interactions-master.js?v=20261202_v3"></script>
   <script>
     (function () {
       'use strict';
@@ -993,10 +1154,13 @@
       const tooltip = document.getElementById('bmdTooltip');
       const searchInput = document.getElementById('bmdSearchInput');
       const colFilterWrap = document.getElementById('bmdColFilter');
-      const pairA = document.getElementById('bmdPairA');
-      const pairB = document.getElementById('bmdPairB');
+      const analyzerForm = document.getElementById('bmdAnalyzerForm');
+      const branch1Sel = document.getElementById('bmdBranch1');
+      const branch2Sel = document.getElementById('bmdBranch2');
+      const branch3Sel = document.getElementById('bmdBranch3');
+      const interTypeSel = document.getElementById('bmdInteractionType');
       const pairPillar = document.getElementById('bmdPairPillar');
-      const swapBtn = document.getElementById('bmdSwapBtn');
+      const resetBtn = document.getElementById('bmdResetBtn');
       const pairResult = document.getElementById('bmdPairResult');
 
       const tooltipStore = Object.create(null);
@@ -1352,68 +1516,161 @@
         applyColFilter(btn.getAttribute('data-mode'));
       });
 
-      // Pair Checker Setup
-      function populatePairSelects() {
-        const opts = db.BRANCHES_MASTER.map(b =>
-          `<option value="${b.zh}">${b.zh} ${b.py} (${b.th} - ${b.animal})</option>`
+      // Multi-Branch & Pillar Analyzer Setup (Submit-driven)
+      function populateAnalyzerSelects() {
+        const branchOpts = db.BRANCHES_MASTER.map(b =>
+          `<option value="${b.zh}">${b.zh} ${b.py} · ${b.th} (${b.elementTh})</option>`
         ).join('');
-        pairA.innerHTML = opts;
-        pairB.innerHTML = opts;
-        pairA.value = '子';
-        pairB.value = '午';
-        updatePairChecker();
+        branch1Sel.innerHTML = `<option value="">— ไม่เลือก —</option>${branchOpts}`;
+        branch2Sel.innerHTML = `<option value="">— ไม่เลือก —</option>${branchOpts}`;
+        branch3Sel.innerHTML = `<option value="">— ไม่เลือก (กรณี 2 ตัว) —</option>${branchOpts}`;
+
+        // Default example ready to Submit
+        branch1Sel.value = '子';
+        branch2Sel.value = '午';
+        branch3Sel.value = '';
+        interTypeSel.value = '';
+        pairPillar.value = '';
       }
 
-      function updatePairChecker() {
-        const a = pairA.value;
-        const b = pairB.value;
-        const selectedPillar = pairPillar ? pairPillar.value : '';
-        const hits = db.checkPairInteractions(a, b);
-        if (!hits.length) {
-          const bA = db.getBranch(a);
-          const bB = db.getBranch(b);
-          pairResult.innerHTML = `<span class="bmd-pair-empty"><strong>${bA.zh} ${bA.py} (${bA.th})</strong> กับ <strong>${bB.zh} ${bB.py} (${bB.th})</strong> ไม่มีปฏิกิริยา ชง / เฮ้ง / ไห่ / ผัวะ / ฮะ โดยตรงต่อกัน (พลังงานเป็นกลาง)</span>`;
+      function formatBranchTag(zh) {
+        const b = db.getBranch(zh);
+        return b ? `${b.zh} ${b.py} (${b.th})` : zh;
+      }
+
+      function buildPillarBoxHtml(pillarId, toneKey) {
+        if (!pillarId || !toneKey || !db.getPillarMeaning) return '';
+        const pm = db.getPillarMeaning(pillarId, toneKey);
+        if (!pm) return '';
+        return `
+          <div class="bmd-pair-pillar-box">
+            <strong>📍 ผลเมื่อเกิด ${TONE_LABELS[toneKey] || toneKey} ใน ${pm.pillar.th} (${pm.pillar.zh}):</strong> ${pm.meaning}
+            <div style="margin-top:3px; font-size:11.8px; color:#3730a3;">• ข้อสังเกต/ผลกระทบ: ${pm.impact}</div>
+            <div style="margin-top:2px; font-size:11.8px; color:#4f46e5;">• แนวทางรับมือ: ${pm.advice}</div>
+          </div>
+        `;
+      }
+
+      function runAnalyzer() {
+        const selectedBranches = [branch1Sel.value, branch2Sel.value, branch3Sel.value].filter(Boolean);
+        const filterType = interTypeSel.value;
+        const selectedPillar = pairPillar.value;
+
+        const pillarObj = selectedPillar
+          ? (db.PILLAR_INTERACTIONS_MASTER || []).find(p => p.id === selectedPillar)
+          : null;
+
+        const queryParts = [];
+        if (selectedBranches.length) {
+          queryParts.push(selectedBranches.map(formatBranchTag).join(' + '));
+        }
+        if (filterType) {
+          queryParts.push(`ปฏิกิริยา: ${TONE_LABELS[filterType] || filterType}`);
+        }
+        if (pillarObj) {
+          queryParts.push(`ตำแหน่ง: ${pillarObj.th} (${pillarObj.zh})`);
+        }
+
+        const headerHtml = queryParts.length
+          ? `
+            <div class="bmd-result-header">
+              <span class="bmd-result-query-pill"><i class="fa-solid fa-sparkles"></i> ${queryParts.join(' • ')}</span>
+              <span>วิเคราะห์เรียบร้อย</span>
+            </div>
+          `
+          : '';
+
+        // Case A: No branches selected
+        if (selectedBranches.length === 0) {
+          if (filterType && selectedPillar) {
+            pairResult.innerHTML = `${headerHtml}${buildPillarBoxHtml(selectedPillar, filterType)}`;
+            return;
+          }
+          if (filterType && !selectedPillar) {
+            const fourSummary = db.getFourPillarSummary ? db.getFourPillarSummary(filterType) : [];
+            pairResult.innerHTML = `
+              ${headerHtml}
+              <div class="bmd-pair-item">
+                <span class="inter-chip chip-${filterType}" style="cursor:default; padding:2px 9px; font-size:11.5px; margin-right:6px;">${TONE_LABELS[filterType]}</span>
+                <strong>ภาพรวมความหมายเมื่อเกิดในแต่ละเสา</strong>
+                <div class="tt-pillar-grid" style="margin-top:8px;">
+                  ${fourSummary.map(ps => `
+                    <div class="tt-pillar-mini">
+                      <strong>${ps.th} (${ps.zh})</strong>
+                      ${ps.short}
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `;
+            return;
+          }
+          pairResult.innerHTML = `<span class="bmd-pair-empty">กรุณาเลือกอย่างน้อย <strong>ธาตุ / นักษัตร 1 ตัวขึ้นไป</strong> หรือเลือก <strong>ปฏิกิริยา + ตำแหน่งเสา</strong> แล้วกด Submit ครับ</span>`;
           return;
         }
-        pairResult.innerHTML = hits.map(h => {
-          let pillarDetailHtml = '';
-          if (selectedPillar && db.getPillarMeaning) {
-            const pm = db.getPillarMeaning(selectedPillar, h.tone);
-            if (pm) {
-              pillarDetailHtml = `
-                <div class="bmd-pair-pillar-box">
-                  <strong>📍 ผลเมื่อเกิดใน ${pm.pillar.th} (${pm.pillar.zh}):</strong> ${pm.meaning}
-                  <div style="margin-top:2px; font-size:11.8px; color:#4338ca;">• ข้อควรระวัง/จุดเด่น: ${pm.impact}</div>
-                </div>
-              `;
-            }
-          }
-          return `
+
+        // Case B: 1, 2, or 3 branches selected
+        const hits = db.checkMultiInteractions(selectedBranches, filterType);
+
+        if (!hits.length) {
+          const allActual = filterType ? db.checkMultiInteractions(selectedBranches, '') : [];
+          const actualHint = allActual.length
+            ? `<div style="margin-top:6px; font-size:12.5px; color:#334155;">💡 <strong>ปฏิกิริยาที่เกิดขึ้นจริงในชุดนี้:</strong> ${allActual.map(x => `<span class="inter-chip chip-${x.tone}" style="cursor:default; padding:1px 8px; font-size:11px; margin:2px 4px 2px 0;">${x.badge}: ${x.title}</span>`).join('')}</div>`
+            : `<div style="margin-top:4px; font-size:12.3px; color:#64748b;">ชุดนักษัตรนี้ไม่มีปฏิกิริยา ชง / เฮ้ง / ไห่ / ผัวะ / ลักฮะ / ซาฮะ / ซาฮุ่ย โดยตรงต่อกัน (พลังงานเป็นกลาง)</div>`;
+
+          const fallbackPillarHtml = (filterType && selectedPillar) ? buildPillarBoxHtml(selectedPillar, filterType) : '';
+
+          pairResult.innerHTML = `
+            ${headerHtml}
             <div class="bmd-pair-item">
-              <span class="inter-chip chip-${h.tone}" style="cursor:default; padding:2px 8px; font-size:11.5px; margin-right:6px;">${h.badge}</span>
-              <strong>${h.title}</strong>
-              <div style="margin-top:3px; color:#334155;">${h.meaning}</div>
-              ${pillarDetailHtml}
-              ${h.advice ? `<div style="margin-top:3px; font-size:12px; color:#4f46e5;"><i class="fa-solid fa-lightbulb"></i> ${h.advice}</div>` : ''}
+              <div style="color:#475569; font-weight:600;">
+                ไม่พบปฏิกิริยา ${filterType ? `<strong>${TONE_LABELS[filterType]}</strong>` : ''} ระหว่าง <strong>${selectedBranches.map(formatBranchTag).join(' + ')}</strong>
+              </div>
+              ${actualHint}
+              ${fallbackPillarHtml}
             </div>
           `;
-        }).join('');
+          return;
+        }
+
+        pairResult.innerHTML = `
+          ${headerHtml}
+          ${hits.map(h => {
+            const pillarDetailHtml = selectedPillar ? buildPillarBoxHtml(selectedPillar, h.tone) : '';
+            const scopeTagHtml = h.scopeLabel ? `<span class="bmd-scope-tag">${h.scopeLabel}</span>` : '';
+            return `
+              <div class="bmd-pair-item">
+                ${scopeTagHtml}
+                <span class="inter-chip chip-${h.tone}" style="cursor:default; padding:2px 9px; font-size:11.5px; margin-right:6px;">${h.badge}</span>
+                <strong>${h.title}</strong>
+                <div style="margin-top:4px; color:#334155;">${h.meaning}</div>
+                ${h.impact ? `<div style="margin-top:3px; font-size:12.3px; color:#475569;"><strong>ผลกระทบ:</strong> ${h.impact}</div>` : ''}
+                ${pillarDetailHtml}
+                ${h.advice ? `<div style="margin-top:4px; font-size:12px; color:#4f46e5;"><i class="fa-solid fa-lightbulb"></i> ${h.advice}</div>` : ''}
+              </div>
+            `;
+          }).join('')}
+        `;
       }
 
-      pairA.addEventListener('change', updatePairChecker);
-      pairB.addEventListener('change', updatePairChecker);
-      if (pairPillar) pairPillar.addEventListener('change', updatePairChecker);
-      swapBtn.addEventListener('click', () => {
-        const tmp = pairA.value;
-        pairA.value = pairB.value;
-        pairB.value = tmp;
-        updatePairChecker();
+      analyzerForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        runAnalyzer();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        branch1Sel.value = '';
+        branch2Sel.value = '';
+        branch3Sel.value = '';
+        interTypeSel.value = '';
+        pairPillar.value = '';
+        pairResult.innerHTML = `<span class="bmd-pair-empty">เลือก <strong>ธาตุ 1, 2, 3</strong> · <strong>ปฏิกิริยา</strong> · <strong>ตำแหน่งเสา</strong> ด้านบน แล้วกดปุ่ม <strong>Submit</strong> เพื่อดูผลลัพธ์</span>`;
       });
 
       // Init
       renderTable('');
       renderPillarTable();
-      populatePairSelects();
+      populateAnalyzerSelects();
     })();
   </script>
 </body>
