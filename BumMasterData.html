@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BumMasterData — ฐานข้อมูลปฏิกิริยา 12 นักษัตร (BaZi Interactions)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <style>
+    :root {
+      --maroon: #7d1522;
+      --maroon-dark: #5b0d17;
+      --gold: #c9a259;
+      --gold-light: #f6eedc;
+      --gold-border: #dfca9f;
+      --bg: #faf8f4;
+      --card: #ffffff;
+      --ink: #1e293b;
+      --muted: #64748b;
+      --border: #e7dfd0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Prompt', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    /* Top Header */
+    .bmd-topbar {
+      background: linear-gradient(135deg, var(--maroon-dark) 0%, var(--maroon) 60%, #9b2131 100%);
+      color: #ffffff;
+      padding: 18px 24px;
+      border-bottom: 3px solid var(--gold);
+      box-shadow: 0 4px 20px rgba(91, 13, 23, 0.22);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .bmd-topbar-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .bmd-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .bmd-logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #e5c47c 0%, #b88c3e 100%);
+      color: #4a0a12;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Noto Serif SC', serif;
+      font-size: 24px;
+      font-weight: 900;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+      flex-shrink: 0;
+    }
+
+    .bmd-title {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .bmd-title-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #fef3c7;
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    .bmd-subtitle {
+      margin: 2px 0 0 0;
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.85);
+      font-weight: 400;
+    }
+
+    .bmd-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .bmd-nav-link {
+      text-decoration: none;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #ffffff;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.2s ease;
+    }
+
+    .bmd-nav-link:hover {
+      background: #ffffff;
+      color: var(--maroon-dark);
+    }
+
+    /* Main Container */
+    .bmd-container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 20px 64px;
+    }
+
+    /* Quick Pair Checker + Controls Card */
+    .bmd-tools-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 960px) {
+      .bmd-tools-grid { grid-template-columns: 1fr; }
+    }
+
+    .bmd-panel {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      box-shadow: 0 3px 12px rgba(91, 13, 23, 0.04);
+    }
+
+    .bmd-panel-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--maroon);
+      margin: 0 0 10px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bmd-filter-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .bmd-search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 210px;
+    }
+
+    .bmd-search-wrap i {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #94a3b8;
+      font-size: 13px;
+    }
+
+    .bmd-search-input {
+      width: 100%;
+      padding: 8px 12px 8px 34px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      font-family: 'Prompt', sans-serif;
+      font-size: 13.5px;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .bmd-search-input:focus {
+      border-color: var(--maroon);
+    }
+
+    .bmd-filter-pills {
+      display: inline-flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .bmd-pill-btn {
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      color: #475569;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-family: 'Prompt', sans-serif;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .bmd-pill-btn:hover {
+      border-color: var(--maroon);
+      color: var(--maroon);
+    }
+
+    .bmd-pill-btn.active {
+      background: var(--maroon);
+      border-color: var(--maroon);
+      color: #ffffff;
+    }
+
+    /* Quick Pair Checker */
+    .bmd-pair-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .bmd-select {
+      padding: 7px 10px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      font-family: 'Prompt', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      background: #ffffff;
+      cursor: pointer;
+      min-width: 148px;
+    }
+
+    .bmd-pair-result {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #faf7f0;
+      border: 1px dashed var(--gold-border);
+      font-size: 13px;
+      line-height: 1.6;
+      min-height: 44px;
+    }
+
+    .bmd-pair-empty {
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    .bmd-pair-item {
+      padding: 6px 0;
+      border-bottom: 1px solid #ece3d2;
+    }
+    .bmd-pair-item:last-child { border-bottom: none; padding-bottom: 0; }
+
+    /* Hint Bar */
+    .bmd-hint-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: linear-gradient(90deg, #fffbeb 0%, #fef3c7 100%);
+      border: 1px solid #f59e0b;
+      border-radius: 12px;
+      padding: 10px 16px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      color: #78350f;
+    }
+
+    .bmd-hint-banner strong { color: #92400e; }
+
+    /* Master Table Card */
+    .bmd-table-card {
+      background: var(--card);
+      border: 1.5px solid var(--gold-border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 8px 28px rgba(91, 13, 23, 0.07);
+    }
+
+    .bmd-table-header-bar {
+      background: linear-gradient(135deg, #c9a259 0%, #b58d43 100%);
+      color: #ffffff;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .bmd-table-header-title {
+      font-weight: 800;
+      font-size: 15.5px;
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .bmd-table-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table.bmd-master-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1120px;
+    }
+
+    table.bmd-master-table thead th {
+      position: sticky;
+      top: 0;
+      background: #f8f3e8;
+      color: #3b2a14;
+      font-size: 13px;
+      font-weight: 800;
+      text-align: left;
+      padding: 12px 12px;
+      border-bottom: 2px solid var(--gold-border);
+      border-right: 1px solid #eee5d4;
+      white-space: nowrap;
+    }
+
+    table.bmd-master-table thead th:last-child { border-right: none; }
+
+    .th-sub {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      color: #7c6742;
+      margin-top: 2px;
+    }
+
+    .th-positive { background: #ecfdf5 !important; color: #065f46 !important; }
+    .th-positive .th-sub { color: #047857 !important; }
+    .th-negative { background: #fff1f2 !important; color: #881337 !important; }
+    .th-negative .th-sub { color: #be123c !important; }
+
+    table.bmd-master-table tbody tr {
+      border-bottom: 1px solid #efe7d8;
+      transition: background 0.16s ease;
+    }
+
+    table.bmd-master-table tbody tr:hover {
+      background: #fffdf8;
+    }
+
+    table.bmd-master-table tbody tr.row-highlight {
+      background: #fef9c3 !important;
+    }
+
+    table.bmd-master-table tbody td {
+      padding: 11px 11px;
+      vertical-align: middle;
+      border-right: 1px solid #f3ecdf;
+      font-size: 13px;
+    }
+
+    table.bmd-master-table tbody td:last-child { border-right: none; }
+
+    /* Branch Cell (Col 1) */
+    .branch-cell {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 215px;
+      cursor: pointer;
+    }
+
+    .branch-zh-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Noto Serif SC', serif;
+      font-size: 22px;
+      font-weight: 900;
+      line-height: 1;
+      flex-shrink: 0;
+      border: 1.5px solid transparent;
+    }
+
+    .el-water { background: #e0f2fe; color: #0369a1; border-color: #7dd3fc; }
+    .el-wood  { background: #dcfce7; color: #15803d; border-color: #86efac; }
+    .el-fire  { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+    .el-earth { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
+    .el-metal { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+
+    .branch-info {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .branch-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      font-size: 14.5px;
+      color: #0f172a;
+    }
+
+    .branch-idx {
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+
+    .branch-meta {
+      font-size: 11.5px;
+      color: #64748b;
+    }
+
+    .branch-hidden {
+      font-size: 11px;
+      color: #854d0e;
+      background: #fefce8;
+      border: 1px solid #fde68a;
+      border-radius: 6px;
+      padding: 1px 6px;
+      margin-top: 3px;
+      display: inline-block;
+    }
+
+    /* Interactive Interaction Chips */
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .inter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: help;
+      border: 1.5px solid transparent;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .inter-chip:hover,
+    .inter-chip.active-chip {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+    }
+
+    .chip-zh {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 14.5px;
+      font-weight: 900;
+    }
+
+    .chip-sub {
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0.85;
+    }
+
+    /* Semantic Chip Palettes */
+    .chip-sixHarmony {
+      background: #ecfdf5;
+      color: #065f46;
+      border-color: #6ee7b7;
+    }
+    .chip-threeHarmony {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-color: #93c5fd;
+    }
+    .chip-threeMeetings {
+      background: #eef2ff;
+      color: #4338ca;
+      border-color: #a5b4fc;
+    }
+    .chip-clash {
+      background: #fef2f2;
+      color: #b91c1c;
+      border-color: #fca5a5;
+    }
+    .chip-punishment {
+      background: #fff7ed;
+      color: #c2410c;
+      border-color: #fdba74;
+    }
+    .chip-harm {
+      background: #fdf2f8;
+      color: #be185d;
+      border-color: #f9a8d4;
+    }
+    .chip-destruction {
+      background: #fefce8;
+      color: #92400e;
+      border-color: #fcd34d;
+    }
+
+    .col-hidden { display: none !important; }
+
+    /* Floating Hover Tooltip Card */
+    .bmd-tooltip {
+      position: fixed;
+      z-index: 9999;
+      width: 360px;
+      max-width: calc(100vw - 24px);
+      background: #ffffff;
+      border: 2px solid var(--maroon);
+      border-radius: 14px;
+      box-shadow: 0 18px 42px rgba(15, 23, 42, 0.25);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.14s ease, transform 0.14s ease;
+      overflow: hidden;
+    }
+
+    .bmd-tooltip.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .bmd-tooltip.pinned {
+      pointer-events: auto;
+    }
+
+    .tt-header {
+      padding: 11px 14px;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .tt-header.tone-sixHarmony    { background: linear-gradient(135deg, #059669, #047857); }
+    .tt-header.tone-threeHarmony  { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+    .tt-header.tone-threeMeetings { background: linear-gradient(135deg, #4f46e5, #3730a3); }
+    .tt-header.tone-clash         { background: linear-gradient(135deg, #dc2626, #991b1b); }
+    .tt-header.tone-punishment    { background: linear-gradient(135deg, #ea580c, #9a3412); }
+    .tt-header.tone-harm          { background: linear-gradient(135deg, #db2777, #9d174d); }
+    .tt-header.tone-destruction   { background: linear-gradient(135deg, #d97706, #92400e); }
+    .tt-header.tone-branch        { background: linear-gradient(135deg, #7d1522, #5b0d17); }
+
+    .tt-title {
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+
+    .tt-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.22);
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .tt-body {
+      padding: 12px 14px 14px;
+      font-size: 13px;
+      line-height: 1.65;
+      color: #1e293b;
+    }
+
+    .tt-section {
+      margin-bottom: 8px;
+    }
+    .tt-section:last-child { margin-bottom: 0; }
+
+    .tt-label {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--maroon);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .tt-advice-box {
+      background: #fffbeb;
+      border-left: 3px solid #f59e0b;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      color: #78350f;
+      margin-top: 8px;
+    }
+
+    .tt-close-hint {
+      font-size: 11px;
+      color: #94a3b8;
+      text-align: right;
+      margin-top: 6px;
+    }
+
+    .bmd-footer {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="bmd-topbar">
+    <div class="bmd-topbar-inner">
+      <div class="bmd-brand">
+        <div class="bmd-logo">บุ๋ม</div>
+        <div>
+          <h1 class="bmd-title">
+            BumMasterData
+            <span class="bmd-title-pill">12 Earthly Branches Interactions</span>
+          </h1>
+          <p class="bmd-subtitle">ฐานข้อมูลปฏิกิริยา 12 นักษัตร (子 Zi → 亥 Hai) — ลักฮะ · ซาฮะ · ซาฮุ่ย · ชง · เฮ้ง · ไห่ · ผัวะ</p>
+        </div>
+      </div>
+      <div class="bmd-top-actions">
+        <a href="index.html" class="bmd-nav-link">
+          <i class="fa-solid fa-yin-yang"></i> กลับหน้าผูกดวงปาจื่อ
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="bmd-container">
+    <!-- Top Tools: Search/Filter + Quick Pair Checker -->
+    <div class="bmd-tools-grid">
+      <!-- Search & Filter -->
+      <section class="bmd-panel">
+        <h2 class="bmd-panel-title"><i class="fa-solid fa-magnifying-glass"></i> ค้นหาและกรองคอลัมน์</h2>
+        <div class="bmd-filter-row">
+          <div class="bmd-search-wrap">
+            <i class="fa-solid fa-search"></i>
+            <input type="text" id="bmdSearchInput" class="bmd-search-input" placeholder="ค้นหานักษัตร เช่น Zi, Chou, ชวด, มะเมีย, 子, 午..." />
+          </div>
+          <div class="bmd-filter-pills" id="bmdColFilter">
+            <button type="button" class="bmd-pill-btn active" data-mode="all">ทั้งหมด (7 ช่อง)</button>
+            <button type="button" class="bmd-pill-btn" data-mode="negative">ชง / เฮ้ง / ไห่ / ผัวะ</button>
+            <button type="button" class="bmd-pill-btn" data-mode="positive">ฮะ / ซาฮะ / ซาฮุ่ย</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Quick Pair Checker -->
+      <section class="bmd-panel">
+        <h2 class="bmd-panel-title"><i class="fa-solid fa-bolt"></i> เช็คปฏิกิริยาคู่นักษัตรด่วน (Pair Checker)</h2>
+        <div class="bmd-pair-row">
+          <select id="bmdPairA" class="bmd-select" aria-label="นักษัตรที่ 1"></select>
+          <span style="font-weight: 800; color: var(--maroon);">↔</span>
+          <select id="bmdPairB" class="bmd-select" aria-label="นักษัตรที่ 2"></select>
+          <button type="button" id="bmdSwapBtn" class="bmd-pill-btn" title="สลับคู่">
+            <i class="fa-solid fa-right-left"></i>
+          </button>
+        </div>
+        <div id="bmdPairResult" class="bmd-pair-result">
+          <span class="bmd-pair-empty">เลือก 2 นักษัตรด้านบน เพื่อตรวจสอบปฏิกิริยาและความหมายทั้งหมดทันที</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- Usage Hint -->
+    <div class="bmd-hint-banner">
+      <div>
+        <i class="fa-solid fa-hand-pointer"></i>
+        <strong>วิธีใช้งาน:</strong> นำเมาส์ชี้ที่ป้ายนักษัตรในตาราง (เช่น ชง, เฮ้ง, ไห่, ผัวะ, ลักฮะ) เพื่อดู <strong>ความหมายเชิงลึก ผลกระทบ และคำแนะนำ</strong> ทันที (หรือคลิกเพื่อปักหมุดค้างไว้)
+      </div>
+      <div style="font-weight: 600;">เรียงลำดับ 12 นักษัตร: Zi → Chou → Yin → Mao → Chen → Si → Wu → Wei → Shen → You → Xu → Hai</div>
+    </div>
+
+    <!-- Master Table -->
+    <section class="bmd-table-card">
+      <div class="bmd-table-header-bar">
+        <div class="bmd-table-header-title">
+          <i class="fa-solid fa-table-cells"></i>
+          ตารางปฏิกิริยา 12 นักษัตร (Twelve Earthly Branches Interaction Matrix)
+        </div>
+        <div style="font-size: 12.5px; opacity: 0.95;">BumMasterData v1.0</div>
+      </div>
+
+      <div class="bmd-table-scroll">
+        <table class="bmd-master-table" id="bmdMasterTable">
+          <thead>
+            <tr>
+              <th>นักษัตร (Branch)<span class="th-sub">ลำดับ · พินอิน · ธาตุ · กิ่งแฝง</span></th>
+              <th class="th-negative col-neg">ชง (六冲)<span class="th-sub">Six Clash · ปะทะ</span></th>
+              <th class="th-negative col-neg">เฮ้ง (刑)<span class="th-sub">Punishment · เบียดเบียน</span></th>
+              <th class="th-negative col-neg">ไห่ (六害)<span class="th-sub">Six Harm · แอบเสียดแทง</span></th>
+              <th class="th-negative col-neg">ผัวะ (六破)<span class="th-sub">Six Destruction · แตกหัก</span></th>
+              <th class="th-positive col-pos">ลักฮะ (六合)<span class="th-sub">Six Harmony · คู่สมพงศ์</span></th>
+              <th class="th-positive col-pos">ซาฮะ (三合)<span class="th-sub">Three Harmony · ไตรภาคี</span></th>
+              <th class="th-positive col-pos">ซาฮุ่ย (三会)<span class="th-sub">Directional · ภาคีทิศทาง</span></th>
+            </tr>
+          </thead>
+          <tbody id="bmdTableBody">
+            <!-- Populated dynamically from BumBranchMasterDB -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="bmd-footer">
+      BumMasterData • ฐานข้อมูลโหราศาสตร์จีนปาจื่อส่วนตัวของแม่หมอบุ๋ม (อ้างอิงหลักซานหมิงทงฮุ่ย &amp; ปาจื่อมาตรฐาน)
+    </footer>
+  </main>
+
+  <!-- Floating Hover Tooltip -->
+  <div id="bmdTooltip" class="bmd-tooltip" role="tooltip" aria-hidden="true"></div>
+
+  <script src="data/bazi-knowledge/bazi-branch-interactions-master.js?v=20261202_v1"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const db = window.BumBranchMasterDB;
+      if (!db) return;
+
+      const tbody = document.getElementById('bmdTableBody');
+      const tooltip = document.getElementById('bmdTooltip');
+      const searchInput = document.getElementById('bmdSearchInput');
+      const colFilterWrap = document.getElementById('bmdColFilter');
+      const pairA = document.getElementById('bmdPairA');
+      const pairB = document.getElementById('bmdPairB');
+      const swapBtn = document.getElementById('bmdSwapBtn');
+      const pairResult = document.getElementById('bmdPairResult');
+
+      let tooltipStore = [];
+      let pinnedChip = null;
+      let activeColMode = 'all';
+
+      const TONE_LABELS = {
+        clash: 'ชง (六冲)',
+        punishment: 'เฮ้ง (刑)',
+        harm: 'ไห่ (六害)',
+        destruction: 'ผัวะ (六破)',
+        sixHarmony: 'ลักฮะ (六合)',
+        threeHarmony: 'ซาฮะ (三合)',
+        threeMeetings: 'ซาฮุ่ย (三会)',
+        branch: 'ข้อมูลกิ่งดิน (地支)'
+      };
+
+      function registerTooltip(payload) {
+        const id = tooltipStore.length;
+        tooltipStore.push(payload);
+        return id;
+      }
+
+      function renderChip(item, typeKey) {
+        const ttId = registerTooltip({
+          tone: typeKey,
+          tag: item.kind || TONE_LABELS[typeKey] || '',
+          title: item.title,
+          element: item.element || '',
+          meaning: item.meaning,
+          impact: item.impact,
+          advice: item.advice,
+          highlightBranches: (item.partners || []).map(p => p.zh)
+        });
+
+        let labelHtml = '';
+        if (item.isSelf) {
+          const b = item.partners[0];
+          labelHtml = `<span class="chip-zh">${b.zh}${b.zh}</span> <span>${b.py}</span> <span class="chip-sub">(เฮ้งตัวเอง)</span>`;
+        } else if (typeKey === 'threeHarmony' || typeKey === 'threeMeetings') {
+          const othersTxt = item.partners.map(p => `${p.zh} ${p.py}`).join(' + ');
+          labelHtml = `<span class="chip-zh">${item.branches.join('')}</span> <span class="chip-sub">(${othersTxt})</span>`;
+        } else if (typeKey === 'punishment' && item.partners.length > 1) {
+          const othersTxt = item.partners.map(p => `${p.zh} ${p.py}`).join(' + ');
+          labelHtml = `<span class="chip-zh">${item.partners.map(p => p.zh).join('·')}</span> <span>${othersTxt}</span>`;
+        } else {
+          const p = item.partners[0];
+          labelHtml = `<span class="chip-zh">${p.zh}</span> <span>${p.py}</span> <span class="chip-sub">(${p.th})</span>`;
+        }
+
+        return `<span class="inter-chip chip-${typeKey}" data-tt-id="${ttId}" tabindex="0">${labelHtml}</span>`;
+      }
+
+      function renderTable(query) {
+        tooltipStore = [];
+        const q = (query || '').trim().toLowerCase();
+
+        const rowsHtml = db.BRANCHES_MASTER.map(b => {
+          const row = db.getBranchRowData(b.zh);
+          const searchHaystack = `${b.zh} ${b.py} ${b.th} ${b.animal} ${b.element} ${b.elementTh} ${b.hidden.join(' ')}`.toLowerCase();
+          if (q && !searchHaystack.includes(q)) return '';
+
+          const branchTtId = registerTooltip({
+            tone: 'branch',
+            tag: `${b.py} • ${b.th}`,
+            title: `${b.emoji} ${b.zh} ${b.py} (${b.th} - ${b.animal})`,
+            element: `${b.elementTh} • ${b.season}`,
+            meaning: b.note,
+            impact: `กิ่งแฝง (藏干): ${b.hidden.join(' · ')}`,
+            advice: 'นำเมาส์ชี้ที่ป้าย ชง / เฮ้ง / ไห่ / ผัวะ / ฮะ ในแถวนี้เพื่อดูความหมายแต่ละคู่ได้ทันที'
+          });
+
+          const cell = (list, typeKey) => {
+            if (!list || list.length === 0) return '<span style="color:#cbd5e1;">—</span>';
+            return `<div class="chip-group">${list.map(it => renderChip(it, typeKey)).join('')}</div>`;
+          };
+
+          return `
+            <tr data-branch="${b.zh}">
+              <td>
+                <div class="branch-cell" data-tt-id="${branchTtId}">
+                  <div class="branch-zh-badge el-${b.element}">${b.zh}</div>
+                  <div class="branch-info">
+                    <div class="branch-name-row">
+                      <span class="branch-idx">#${b.idx}</span>
+                      <span>${b.py}</span>
+                      <span style="color: var(--maroon); font-weight: 700;">(${b.th})</span>
+                      <span>${b.emoji}</span>
+                    </div>
+                    <div class="branch-meta">${b.elementTh} • ${b.season}</div>
+                    <span class="branch-hidden">${b.hidden.map(h => h.split(' ')[0]).join(' · ')}</span>
+                  </div>
+                </div>
+              </td>
+              <td class="col-neg">${cell(row.clashes, 'clash')}</td>
+              <td class="col-neg">${cell(row.punishments, 'punishment')}</td>
+              <td class="col-neg">${cell(row.harms, 'harm')}</td>
+              <td class="col-neg">${cell(row.destructions, 'destruction')}</td>
+              <td class="col-pos">${cell(row.sixHarmony, 'sixHarmony')}</td>
+              <td class="col-pos">${cell(row.threeHarmony, 'threeHarmony')}</td>
+              <td class="col-pos">${cell(row.threeMeetings, 'threeMeetings')}</td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.innerHTML = rowsHtml || `
+          <tr>
+            <td colspan="8" style="text-align:center; padding: 32px; color: #94a3b8;">
+              ไม่พบข้อมูลนักษัตรที่ตรงกับคำค้นหา "${q}"
+            </td>
+          </tr>
+        `;
+
+        applyColFilter(activeColMode);
+      }
+
+      function applyColFilter(mode) {
+        activeColMode = mode;
+        const table = document.getElementById('bmdMasterTable');
+        table.querySelectorAll('.col-pos').forEach(el => {
+          el.classList.toggle('col-hidden', mode === 'negative');
+        });
+        table.querySelectorAll('.col-neg').forEach(el => {
+          el.classList.toggle('col-hidden', mode === 'positive');
+        });
+      }
+
+      function clearRowHighlights() {
+        tbody.querySelectorAll('tr.row-highlight').forEach(tr => tr.classList.remove('row-highlight'));
+      }
+
+      function showTooltip(ttId, evt, isPinned) {
+        const data = tooltipStore[ttId];
+        if (!data) return;
+
+        tooltip.innerHTML = `
+          <div class="tt-header tone-${data.tone}">
+            <div class="tt-title">${data.title}</div>
+            <span class="tt-tag">${data.tag}</span>
+          </div>
+          <div class="tt-body">
+            ${data.element ? `<div class="tt-section"><span class="tt-label">ธาตุ / พลังงาน</span>${data.element}</div>` : ''}
+            <div class="tt-section">
+              <span class="tt-label">ความหมาย</span>
+              ${data.meaning}
+            </div>
+            ${data.impact ? `<div class="tt-section"><span class="tt-label">ผลกระทบ / ข้อสังเกต</span>${data.impact}</div>` : ''}
+            ${data.advice ? `<div class="tt-advice-box"><strong>คำแนะนำ:</strong> ${data.advice}</div>` : ''}
+            ${isPinned ? '<div class="tt-close-hint">คลิกพื้นที่ว่างเพื่อปิดป้ายนี้</div>' : ''}
+          </div>
+        `;
+
+        tooltip.classList.add('visible');
+        tooltip.classList.toggle('pinned', !!isPinned);
+        tooltip.setAttribute('aria-hidden', 'false');
+
+        // Highlight partner rows in table
+        clearRowHighlights();
+        if (data.highlightBranches && data.highlightBranches.length) {
+          data.highlightBranches.forEach(zh => {
+            const tr = tbody.querySelector(`tr[data-branch="${zh}"]`);
+            if (tr) tr.classList.add('row-highlight');
+          });
+        }
+
+        positionTooltip(evt);
+      }
+
+      function positionTooltip(evt) {
+        if (!evt) return;
+        const pad = 16;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const rect = tooltip.getBoundingClientRect();
+
+        let x = (evt.clientX || (evt.target && evt.target.getBoundingClientRect().right) || 200) + 16;
+        let y = (evt.clientY || (evt.target && evt.target.getBoundingClientRect().top) || 120) + 14;
+
+        if (x + rect.width > vw - pad) {
+          x = Math.max(pad, (evt.clientX || vw / 2) - rect.width - 16);
+        }
+        if (y + rect.height > vh - pad) {
+          y = Math.max(pad, vh - rect.height - pad);
+        }
+
+        tooltip.style.left = x + 'px';
+        tooltip.style.top = y + 'px';
+      }
+
+      function hideTooltip() {
+        tooltip.classList.remove('visible', 'pinned');
+        tooltip.setAttribute('aria-hidden', 'true');
+        clearRowHighlights();
+        if (pinnedChip) {
+          pinnedChip.classList.remove('active-chip');
+          pinnedChip = null;
+        }
+      }
+
+      // Hover & Click Delegation
+      tbody.addEventListener('mouseover', (e) => {
+        if (pinnedChip) return;
+        const target = e.target.closest('[data-tt-id]');
+        if (!target) return;
+        showTooltip(parseInt(target.getAttribute('data-tt-id'), 10), e, false);
+      });
+
+      tbody.addEventListener('mousemove', (e) => {
+        if (pinnedChip) return;
+        const target = e.target.closest('[data-tt-id]');
+        if (target && tooltip.classList.contains('visible')) {
+          positionTooltip(e);
+        }
+      });
+
+      tbody.addEventListener('mouseout', (e) => {
+        if (pinnedChip) return;
+        const target = e.target.closest('[data-tt-id]');
+        if (!target) return;
+        const related = e.relatedTarget ? e.relatedTarget.closest('[data-tt-id]') : null;
+        if (related !== target) {
+          hideTooltip();
+        }
+      });
+
+      tbody.addEventListener('click', (e) => {
+        const target = e.target.closest('[data-tt-id]');
+        if (!target) return;
+        e.stopPropagation();
+        if (pinnedChip === target) {
+          hideTooltip();
+          return;
+        }
+        if (pinnedChip) pinnedChip.classList.remove('active-chip');
+        pinnedChip = target;
+        pinnedChip.classList.add('active-chip');
+        showTooltip(parseInt(target.getAttribute('data-tt-id'), 10), e, true);
+      });
+
+      document.addEventListener('click', (e) => {
+        if (pinnedChip && !tooltip.contains(e.target)) {
+          hideTooltip();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') hideTooltip();
+      });
+
+      // Search & Filter Events
+      searchInput.addEventListener('input', () => {
+        hideTooltip();
+        renderTable(searchInput.value);
+      });
+
+      colFilterWrap.addEventListener('click', (e) => {
+        const btn = e.target.closest('.bmd-pill-btn');
+        if (!btn) return;
+        colFilterWrap.querySelectorAll('.bmd-pill-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        applyColFilter(btn.getAttribute('data-mode'));
+      });
+
+      // Pair Checker Setup
+      function populatePairSelects() {
+        const opts = db.BRANCHES_MASTER.map(b =>
+          `<option value="${b.zh}">${b.zh} ${b.py} (${b.th} - ${b.animal})</option>`
+        ).join('');
+        pairA.innerHTML = opts;
+        pairB.innerHTML = opts;
+        pairA.value = '子';
+        pairB.value = '午';
+        updatePairChecker();
+      }
+
+      function updatePairChecker() {
+        const a = pairA.value;
+        const b = pairB.value;
+        const hits = db.checkPairInteractions(a, b);
+        if (!hits.length) {
+          const bA = db.getBranch(a);
+          const bB = db.getBranch(b);
+          pairResult.innerHTML = `<span class="bmd-pair-empty"><strong>${bA.zh} ${bA.py} (${bA.th})</strong> กับ <strong>${bB.zh} ${bB.py} (${bB.th})</strong> ไม่มีปฏิกิริยา ชง / เฮ้ง / ไห่ / ผัวะ / ฮะ โดยตรงต่อกัน (พลังงานเป็นกลาง)</span>`;
+          return;
+        }
+        pairResult.innerHTML = hits.map(h => `
+          <div class="bmd-pair-item">
+            <span class="inter-chip chip-${h.tone}" style="cursor:default; padding:2px 8px; font-size:11.5px; margin-right:6px;">${h.badge}</span>
+            <strong>${h.title}</strong>
+            <div style="margin-top:3px; color:#334155;">${h.meaning}</div>
+            ${h.advice ? `<div style="margin-top:2px; font-size:12px; color:#92400e;"><i class="fa-solid fa-lightbulb"></i> ${h.advice}</div>` : ''}
+          </div>
+        `).join('');
+      }
+
+      pairA.addEventListener('change', updatePairChecker);
+      pairB.addEventListener('change', updatePairChecker);
+      swapBtn.addEventListener('click', () => {
+        const tmp = pairA.value;
+        pairA.value = pairB.value;
+        pairB.value = tmp;
+        updatePairChecker();
+      });
+
+      // Init
+      renderTable('');
+      populatePairSelects();
+    })();
+  </script>
+</body>
+</html>

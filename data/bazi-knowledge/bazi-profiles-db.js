@@ -290,8 +290,8 @@ var BaziProfilesDB = (function () {
     { pair: ['甲', '己'], element: 'earth', stems: ['戊', '己'] },
     { pair: ['乙', '庚'], element: 'metal', stems: ['庚', '辛'] },
     { pair: ['丙', '辛'], element: 'water', stems: ['壬', '癸'] },
-    { pair: ['丁', '壬'], element: 'wood',  stems: ['甲', '乙'] },
-    { pair: ['戊', '癸'], element: 'fire',  stems: ['丙', '丁'] }
+    { pair: ['丁', '壬'], element: 'wood', stems: ['甲', '乙'] },
+    { pair: ['戊', '癸'], element: 'fire', stems: ['丙', '丁'] }
   ];
 
   const STEM_CLASHES = [
@@ -303,15 +303,15 @@ var BaziProfilesDB = (function () {
 
   // Classical Branch Combinations & Interactions (三合 / 三会 / 六合 / 六冲 / 六破)
   const THREE_HARMONY = [
-    { branches: ['亥', '卯', '未'], element: 'wood',  stems: ['乙', '甲'] },
-    { branches: ['寅', '午', '戌'], element: 'fire',  stems: ['丁', '丙'] },
+    { branches: ['亥', '卯', '未'], element: 'wood', stems: ['乙', '甲'] },
+    { branches: ['寅', '午', '戌'], element: 'fire', stems: ['丁', '丙'] },
     { branches: ['巳', '酉', '丑'], element: 'metal', stems: ['辛', '庚'] },
     { branches: ['申', '子', '辰'], element: 'water', stems: ['癸', '壬'] }
   ];
 
   const THREE_MEETINGS = [
-    { branches: ['寅', '卯', '辰'], element: 'wood',  stems: ['甲', '乙'] },
-    { branches: ['巳', '午', '未'], element: 'fire',  stems: ['丙', '丁'] },
+    { branches: ['寅', '卯', '辰'], element: 'wood', stems: ['甲', '乙'] },
+    { branches: ['巳', '午', '未'], element: 'fire', stems: ['丙', '丁'] },
     { branches: ['申', '酉', '戌'], element: 'metal', stems: ['庚', '辛'] },
     { branches: ['亥', '子', '丑'], element: 'water', stems: ['壬', '癸'] }
   ];
@@ -432,7 +432,7 @@ var BaziProfilesDB = (function () {
       stemComboBonus['戊'] += isAnnualMode ? 14 : 9;
       if (isAnnualMode) {
         const chenIsExtOnly = branches.some(b => (b.role === 'luck' || b.role === 'annual') && b.branch === '辰') &&
-                              !branches.some(b => b.role !== 'luck' && b.role !== 'annual' && b.branch === '辰');
+          !branches.some(b => b.role !== 'luck' && b.role !== 'annual' && b.branch === '辰');
         if (chenIsExtOnly) {
           stemPenalty['乙'] *= 0.0; // Destroyed in 辰戌冲 (乙辛冲)
         }
@@ -723,7 +723,7 @@ var BaziProfilesDB = (function () {
       found = chart.daYunPillars.find(d =>
         d.isBirthPillar &&
         ((typeof d.yearTo === 'number' && targetYear <= d.yearTo) ||
-         (ageInYear !== null && typeof d.ageTo === 'number' && ageInYear <= d.ageTo))
+          (ageInYear !== null && typeof d.ageTo === 'number' && ageInYear <= d.ageTo))
       );
     }
 
@@ -747,7 +747,7 @@ var BaziProfilesDB = (function () {
     if (!chart || !chart.pillars) return null;
 
     const dmStem = (chart.dayMaster && chart.dayMaster.zh) ||
-                   (chart.pillars.day && chart.pillars.day.stem && chart.pillars.day.stem.zh) || '丙';
+      (chart.pillars.day && chart.pillars.day.stem && chart.pillars.day.stem.zh) || '丙';
     const dmMeta = STEM_META[dmStem] || STEM_META['丙'];
     const yr = annualYear || (chart.currentYear || new Date().getFullYear());
     const annualPillar = getAnnualPillar(yr);
@@ -956,11 +956,11 @@ var BaziProfilesDB = (function () {
 
     // Tick marks & numeric scale markers (20, 40, 60, 80, 100) along ALL 5 spokes
     const tickNumberOffsets = [
-      { dx: 8,   dy: 3.5, anchor: 'start' },  // 0: Top (-90°) -> right of vertical spoke
-      { dx: 0,   dy: 14,  anchor: 'middle' }, // 1: Top-Right (-18°) -> below spoke
-      { dx: -11, dy: 6,   anchor: 'end' },    // 2: Bottom-Right (54°) -> left of spoke
-      { dx: -11, dy: -2,  anchor: 'end' },    // 3: Bottom-Left (126°) -> left/above spoke
-      { dx: 0,   dy: -8,  anchor: 'middle' }  // 4: Top-Left (198°) -> above spoke
+      { dx: 8, dy: 3.5, anchor: 'start' },  // 0: Top (-90°) -> right of vertical spoke
+      { dx: 0, dy: 14, anchor: 'middle' }, // 1: Top-Right (-18°) -> below spoke
+      { dx: -11, dy: 6, anchor: 'end' },    // 2: Bottom-Right (54°) -> left of spoke
+      { dx: -11, dy: -2, anchor: 'end' },    // 3: Bottom-Left (126°) -> left/above spoke
+      { dx: 0, dy: -8, anchor: 'middle' }  // 4: Top-Left (198°) -> above spoke
     ];
 
     const ticksAndNumbersHtml = angles.map((a, axisIdx) => {
@@ -992,11 +992,11 @@ var BaziProfilesDB = (function () {
 
     // Exact label layout positions matching Joey Yap's 5 Structures card
     const labelConfigs = [
-      { type: 'top',   x: 250, badgeY: 22,  textY: 72 },  // 0: Top (Wealth)
+      { type: 'top', x: 250, badgeY: 22, textY: 72 },  // 0: Top (Wealth)
       { type: 'stack', x: 436, badgeY: 112, textY: 162 }, // 1: Top-Right (Influence)
       { type: 'stack', x: 396, badgeY: 256, textY: 306 }, // 2: Bottom-Right (Resources)
       { type: 'stack', x: 104, badgeY: 256, textY: 306 }, // 3: Bottom-Left (Companion)
-      { type: 'stack', x: 64,  badgeY: 112, textY: 162 }  // 4: Top-Left (Output)
+      { type: 'stack', x: 64, badgeY: 112, textY: 162 }  // 4: Top-Left (Output)
     ];
 
     const axisLabelsHtml = axesOrder.map((key, i) => {
