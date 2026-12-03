@@ -590,21 +590,41 @@
       const currentYear = new Date().getFullYear();
       const currentAge = currentYear - year;
 
-      // Calculate startAge and firstLPDate accurately from Solar Jie (節氣)
+      // Calculate startAge and firstLPDate accurately from astronomical Solar Jie (節氣)
       // Standard rule: 3 days = 1 year, 1 day = 4 months, 1 hour = 10 days
-      const jieDays = [6, 4, 6, 5, 6, 6, 7, 8, 8, 8, 7, 7];
-      const curJie = new Date(year, month, jieDays[month], 12, 0, 0);
+      const getSolarJieDate = (yr, mIdx) => {
+        const targetLon = ((mIdx * 30) + 285) % 360;
+        const approxDays = [6, 4, 6, 5, 6, 6, 7, 8, 8, 8, 7, 7];
+        let jd = Date.UTC(yr, mIdx, approxDays[mIdx], 12, 0, 0) / 86400000 + 2440587.5;
+        for (let k = 0; k < 6; k++) {
+          const T = (jd - 2451545.0) / 36525.0;
+          const L0 = (280.46646 + 36000.76983 * T + 0.0003032 * T * T) % 360;
+          const M = (357.52911 + 35999.05029 * T - 0.0001537 * T * T) * Math.PI / 180;
+          const C = (1.914602 - 0.004817 * T) * Math.sin(M) +
+            (0.019993 - 0.000101 * T) * Math.sin(2 * M) +
+            0.000289 * Math.sin(3 * M);
+          const omega = (125.04 - 1934.136 * T) * Math.PI / 180;
+          const lon = (L0 + C - 0.00569 - 0.00478 * Math.sin(omega) + 3600) % 360;
+          let diff = targetLon - lon;
+          if (diff > 180) diff -= 360;
+          if (diff < -180) diff += 360;
+          jd += diff / 0.9856;
+        }
+        return new Date((jd - 2440587.5) * 86400000);
+      };
+
+      const curJie = getSolarJieDate(year, month);
       let prevJie, nextJie;
       if (date >= curJie) {
         prevJie = curJie;
         const nextM = (month + 1) % 12;
         const nextY = month === 11 ? year + 1 : year;
-        nextJie = new Date(nextY, nextM, jieDays[nextM], 12, 0, 0);
+        nextJie = getSolarJieDate(nextY, nextM);
       } else {
         nextJie = curJie;
         const prevM = (month + 11) % 12;
         const prevY = month === 0 ? year - 1 : year;
-        prevJie = new Date(prevY, prevM, jieDays[prevM], 12, 0, 0);
+        prevJie = getSolarJieDate(prevY, prevM);
       }
 
       const targetJie = isForward ? nextJie : prevJie;
@@ -614,7 +634,7 @@
       const remDays = jieDiffDays - (startYears * 3);
       const startMonths = Math.floor(remDays * 4);
       const startDays = Math.round((remDays * 4 - startMonths) * 30);
-      const startAge = Math.max(1, startYears + (startMonths >= 6 ? 1 : 0));
+      const startAge = Math.max(0, Math.round(jieDiffDays / 3));
       const firstLPTimestamp = date.getTime() + (startYears * 365.25 + startMonths * 30.4375 + startDays) * 86400000;
       const firstLPDateObj = new Date(firstLPTimestamp);
       const firstLPDate = `${firstLPDateObj.getFullYear()}-${String(firstLPDateObj.getMonth() + 1).padStart(2, '0')}-${String(firstLPDateObj.getDate()).padStart(2, '0')}`;
@@ -626,17 +646,17 @@
         index: 0,
         order: 0,
         isBirthPillar: true,
-        ageRange: `0 - ${startAge - 1} ปี (แรกเกิด)`,
+        ageRange: startAge > 0 ? `0 - ${startAge - 1} ปี (แรกเกิด)` : 'แรกเกิด (< 1 ปี)',
         ageFrom: 0,
-        ageTo: startAge - 1,
+        ageTo: Math.max(0, startAge - 1),
         yearFrom: year,
-        yearTo: year + startAge - 1,
+        yearTo: Math.max(year, year + startAge - 1),
         headerTitle: `${startMonthStr}/${year}+`,
         stem: monthStem,
         branch: monthBranch,
         tenGod: getTenGod(dayStem, monthStem),
         naYin: getNaYin(mStemIdx, mBranchIdx),
-        isCurrent: currentAge < startAge
+        isCurrent: startAge > 0 && currentAge < startAge
       };
       daYunPillars.push(birthPillar);
 
