@@ -1,0 +1,858 @@
+/* ==========================================================================
+   BUMJI PRO — MINIMAL ARCHITECTURAL DESIGN SYSTEM
+   Brand Persona: BUMJI (KNOWLEDGE • INTUITION • CREATION)
+   Scope: BaZi (#baziAppView), Qi Men (#qiMenAppView), Tong Shu (#tongShuAppView)
+   Aesthetic: Editorial Minimal · Sharp 0px Corners · Midnight Navy Ink ·
+              Pure Gallery White · Restrained 2px BUMJI Prism Hairline Accent
+   ========================================================================== */
+
+:root {
+  --bj-ink: #0b1026;
+  --bj-ink-soft: #334155;
+  --bj-muted: #64748b;
+  --bj-bg: #fafafa;
+  --bj-surface: #ffffff;
+  --bj-surface-alt: #f8f9fb;
+  --bj-border: #e5e7eb;
+  --bj-border-strong: #cbd5e1;
+  --bj-prism: linear-gradient(90deg, #ff9922 0%, #ff2a7a 32%, #a815e8 60%, #1d5cff 82%, #00d2ff 100%);
+  --bj-good-ink: #065f46;
+  --bj-good-bg: #f4fbf8;
+  --bj-good-border: #bbf7d0;
+  --bj-bad-ink: #9f1239;
+  --bj-bad-bg: #fef6f7;
+  --bj-bad-border: #fecdd3;
+}
+
+/* ==========================================================================
+   1. VIEW CANVAS & UNIVERSAL SHARP ARCHITECTURAL GEOMETRY (0px RADIUS)
+   ========================================================================== */
+#baziAppView,
+#qiMenAppView,
+#tongShuAppView {
+  background: var(--bj-bg) !important;
+  color: var(--bj-ink) !important;
+  font-family: 'Prompt', 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+#baziAppView *,
+#qiMenAppView *,
+#tongShuAppView * {
+  border-radius: 0 !important;
+}
+
+/* Preserve circular micro-dots only */
+#baziAppView .status-dot,
+#qiMenAppView .status-dot,
+#tongShuAppView .status-dot,
+#tongShuAppView .ts-mx-leg-dot,
+#tongShuAppView .ts-act-icon,
+#baziAppView .bumji-dot,
+#qiMenAppView .bumji-dot,
+#tongShuAppView .bumji-dot {
+  border-radius: 50% !important;
+}
+
+/* Flatten heavy/puffy shadows across all 3 Pro views */
+#baziAppView .bazi-section-card,
+#baziAppView .bazi-input-card,
+#baziAppView .bazi-age-card,
+#baziAppView .bazi-sub-nav-bar,
+#baziAppView .bazi-empty-prompt,
+#baziAppView .bazi-elements-pie-card,
+#baziAppView .bazi-chat-card,
+#baziAppView .bazi-prof-panel,
+#qiMenAppView .qm-toolbar-card,
+#qiMenAppView .qm-chart-card,
+#qiMenAppView .qm-bazi-box,
+#qiMenAppView .qm-meta-box,
+#qiMenAppView .qm-ask-card,
+#qiMenAppView .qm-side-card,
+#qiMenAppView .qm-top-nav-bar,
+#qiMenAppView .qm-chart-level-bar,
+#qiMenAppView .qm-destiny-subnav-bar,
+#qiMenAppView .qm-profile-destiny-banner,
+#tongShuAppView .ts-section-card,
+#tongShuAppView .ts-toolbar-card,
+#tongShuAppView .ts-hero-card,
+#tongShuAppView .ts-dir-card,
+#tongShuAppView .ts-act-card,
+#tongShuAppView .ts-finder-card,
+#tongShuAppView .ts-hours-stars-matrix,
+#tongShuAppView .bazi-mode-switcher-bar {
+  background: var(--bj-surface) !important;
+  border: 1px solid var(--bj-border) !important;
+  box-shadow: none !important;
+}
+
+/* ==========================================================================
+   2. BUMJI EDITORIAL BRAND HEADER STRIP (TOP OF BAZI / QIMEN / TONG SHU)
+   ========================================================================== */
+.bumji-pro-brand-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  background: var(--bj-surface);
+  border: 1px solid var(--bj-border);
+  padding: 14px 20px;
+  margin-bottom: 16px;
+}
+
+.bumji-pro-brand-bar::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  background: var(--bj-prism);
+}
+
+.bumji-brand-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.bumji-brand-mark {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+}
+
+.bumji-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bumji-wordmark {
+  font-family: 'Outfit', 'Prompt', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  color: var(--bj-ink);
+  line-height: 1.1;
+}
+
+.bumji-tagline {
+  font-family: 'Outfit', 'Prompt', sans-serif;
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.20em;
+  color: var(--bj-muted);
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.bumji-dot {
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  background: #d946ef;
+}
+
+.bumji-brand-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  text-align: right;
+}
+
+.bumji-module-kicker {
+  font-family: 'Outfit', 'Prompt', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  color: var(--bj-ink);
+  text-transform: uppercase;
+}
+
+.bumji-prism-rule {
+  width: 112px;
+  height: 2px;
+  background: var(--bj-prism);
+}
+
+.bumji-module-sub {
+  font-size: 11px;
+  color: var(--bj-muted);
+  letter-spacing: 0.06em;
+}
+
+/* ==========================================================================
+   3. ARCHITECTURAL NAVIGATION TABS (UNDERLINE PRISM STYLE — NO CHUNKY PILLS)
+   ========================================================================== */
+#baziAppView .bazi-sub-nav-bar,
+#qiMenAppView .qm-top-nav-bar,
+#qiMenAppView .qm-destiny-subnav-bar,
+#tongShuAppView .bazi-mode-switcher-bar {
+  padding: 0 !important;
+  gap: 0 !important;
+  background: var(--bj-surface) !important;
+  border: 1px solid var(--bj-border) !important;
+}
+
+#baziAppView .bazi-sub-nav-btn,
+#qiMenAppView .qm-nav-pill,
+#qiMenAppView .qm-sub-pill,
+#tongShuAppView .bazi-mode-btn {
+  position: relative;
+  background: transparent !important;
+  border: none !important;
+  border-right: 1px solid var(--bj-border) !important;
+  color: var(--bj-muted) !important;
+  box-shadow: none !important;
+  padding: 14px 18px !important;
+  transition: background 0.15s ease, color 0.15s ease !important;
+}
+
+#baziAppView .bazi-sub-nav-btn:last-child,
+#qiMenAppView .qm-nav-pill:last-child,
+#qiMenAppView .qm-sub-pill:last-child,
+#tongShuAppView .bazi-mode-btn:last-child {
+  border-right: none !important;
+}
+
+#baziAppView .bazi-sub-nav-btn:hover,
+#qiMenAppView .qm-nav-pill:hover,
+#qiMenAppView .qm-sub-pill:hover,
+#tongShuAppView .bazi-mode-btn:hover {
+  background: var(--bj-surface-alt) !important;
+  color: var(--bj-ink) !important;
+  transform: none !important;
+}
+
+#baziAppView .bazi-sub-nav-btn.active,
+#qiMenAppView .qm-nav-pill.active,
+#qiMenAppView .qm-sub-pill.active,
+#tongShuAppView .bazi-mode-btn.active {
+  background: var(--bj-surface) !important;
+  color: var(--bj-ink) !important;
+  font-weight: 700 !important;
+}
+
+#baziAppView .bazi-sub-nav-btn.active::after,
+#qiMenAppView .qm-nav-pill.active::after,
+#qiMenAppView .qm-sub-pill.active::after,
+#tongShuAppView .bazi-mode-btn.active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  background: var(--bj-prism);
+}
+
+#baziAppView .bazi-sub-nav-btn i,
+#qiMenAppView .qm-nav-pill i,
+#tongShuAppView .bazi-mode-btn i {
+  color: var(--bj-ink) !important;
+  opacity: 0.72;
+}
+
+#baziAppView .bazi-sub-nav-btn.active i,
+#qiMenAppView .qm-nav-pill.active i,
+#tongShuAppView .bazi-mode-btn.active i {
+  opacity: 1;
+}
+
+#baziAppView .bazi-sub-nav-btn .sub-nav-title,
+#baziAppView .bazi-sub-nav-btn.active .sub-nav-title {
+  color: var(--bj-ink) !important;
+}
+
+#baziAppView .bazi-sub-nav-btn .sub-nav-desc,
+#baziAppView .bazi-sub-nav-btn.active .sub-nav-desc,
+#tongShuAppView .bazi-mode-btn .mode-sub,
+#tongShuAppView .bazi-mode-btn.active .mode-sub {
+  color: var(--bj-muted) !important;
+}
+
+/* Mode hint bar in TongShu */
+#tongShuAppView .bazi-mode-toggle-group {
+  border-bottom: 1px solid var(--bj-border) !important;
+  background: var(--bj-surface) !important;
+  gap: 0 !important;
+}
+
+#tongShuAppView .bazi-mode-hint-box {
+  background: var(--bj-surface-alt) !important;
+  border: none !important;
+  padding: 10px 16px !important;
+  color: var(--bj-ink-soft) !important;
+  font-size: 12.5px !important;
+}
+
+#tongShuAppView .bazi-mode-hint-box i {
+  color: var(--bj-ink) !important;
+}
+
+/* Secondary Level Bars & Sub-tabs */
+#qiMenAppView .qm-chart-level-bar {
+  padding: 10px 16px !important;
+  background: var(--bj-surface) !important;
+}
+
+#qiMenAppView .qm-level-btn,
+#tongShuAppView .ts-subtab-btn,
+#tongShuAppView .ts-hour-filter-btn {
+  background: var(--bj-surface) !important;
+  border: 1px solid var(--bj-border-strong) !important;
+  color: var(--bj-ink-soft) !important;
+  box-shadow: none !important;
+  font-weight: 600 !important;
+}
+
+#qiMenAppView .qm-level-btn.active,
+#tongShuAppView .ts-subtab-btn.active,
+#tongShuAppView .ts-hour-filter-btn.active {
+  background: var(--bj-ink) !important;
+  border-color: var(--bj-ink) !important;
+  color: #ffffff !important;
+}
+
+#qiMenAppView .qm-level-btn.active span,
+#qiMenAppView .qm-level-btn.active strong {
+  color: #ffffff !important;
+}
+
+#qiMenAppView .qm-lock-badge,
+#tongShuAppView .qm-lock-badge {
+  background: var(--bj-surface-alt) !important;
+  border: 1px solid var(--bj-border-strong) !important;
+  color: var(--bj-muted) !important;
+  font-size: 10px !important;
+  padding: 1px 6px !important;
+}
+
+/* ==========================================================================
+   4. QUIET EDITORIAL SECTION HEADERS (NO LOUD SOLID RAINBOW BANNERS)
+   ========================================================================== */
+#baziAppView .bazi-card-title-bar,
+#baziAppView .bazi-card-title-bar.bar-solid-purple,
+#baziAppView .bazi-card-title-bar.bar-solid-gold,
+#baziAppView .bazi-card-title-bar.bar-solid-pink,
+#baziAppView .bazi-card-title-bar.bar-solid-blue,
+#baziAppView .bazi-card-title-bar.bar-solid-indigo,
+#baziAppView .bazi-card-title-bar.bar-solid-orange,
+#baziAppView .bazi-card-title-bar.bar-solid-emerald,
+#baziAppView .bazi-card-title-bar.bar-solid-cyan,
+#qiMenAppView .qm-ask-header,
+#tongShuAppView .ts-section-header {
+  position: relative;
+  background: var(--bj-surface) !important;
+  color: var(--bj-ink) !important;
+  border-bottom: 1px solid var(--bj-border) !important;
+  padding: 15px 20px !important;
+  box-shadow: none !important;
+}
+
+#baziAppView .bazi-card-title-bar::before,
+#qiMenAppView .qm-ask-header::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  bottom: 0;
+  background: var(--bj-ink);
+}
+
+#baziAppView .bazi-card-title-bar *,
+#qiMenAppView .qm-ask-header h3,
+#tongShuAppView .ts-section-header h3 {
+  color: var(--bj-ink) !important;
+  text-shadow: none !important;
+}
+
+#baziAppView .bazi-section-desc-text,
+#baziAppView .bazi-section-en-badge,
+#qiMenAppView .qm-ask-header p,
+#tongShuAppView .ts-section-header p {
+  color: var(--bj-muted) !important;
+  opacity: 1 !important;
+}
+
+#baziAppView .bazi-section-icon-box,
+#qiMenAppView .qm-ask-icon-badge {
+  background: var(--bj-surface-alt) !important;
+  border: 1px solid var(--bj-border) !important;
+  color: var(--bj-ink) !important;
+  box-shadow: none !important;
+}
+
+#baziAppView .bazi-section-icon-box i,
+#qiMenAppView .qm-ask-icon-badge i {
+  color: var(--bj-ink) !important;
+}
+
+#baziAppView .bazi-section-num-pill {
+  background: var(--bj-ink) !important;
+  color: #ffffff !important;
+  border: none !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0.06em !important;
+  padding: 2px 8px !important;
+}
+
+/* Right-side header pills / action buttons inside section headers */
+#baziAppView .bazi-btn-go-advance,
+#baziAppView .bazi-card-title-bar button,
+#baziAppView .bazi-card-title-bar .bazi-badge-pill,
+#baziAppView .bazi-card-title-bar .bazi-profiling-badge {
+  background: var(--bj-surface) !important;
+  color: var(--bj-ink) !important;
+  border: 1px solid var(--bj-border-strong) !important;
+  box-shadow: none !important;
+}
+
+#baziAppView .bazi-btn-go-advance:hover,
+#baziAppView .bazi-card-title-bar button:hover {
+  background: var(--bj-ink) !important;
+  color: #ffffff !important;
+  border-color: var(--bj-ink) !important;
+}
+
+#baziAppView .bazi-btn-go-advance:hover *,
+#baziAppView .bazi-card-title-bar button:hover * {
+  color: #ffffff !important;
+}
+
+/* ==========================================================================
+   5. MATURE BUTTONS, INPUTS & CONTROLS (MIDNIGHT NAVY + CRISP HAIRLINES)
+   ========================================================================== */
+#baziAppView input,
+#baziAppView select,
+#baziAppView textarea,
+#qiMenAppView input,
+#qiMenAppView select,
+#qiMenAppView textarea,
+#tongShuAppView input,
+#tongShuAppView select,
+#tongShuAppView textarea {
+  background: var(--bj-surface) !important;
+  border: 1px solid var(--bj-border-strong) !important;
+  color: var(--bj-ink) !important;
+  box-shadow: none !important;
+  transition: border-color 0.15s ease !important;
+}
+
+#baziAppView input:focus,
+#baziAppView select:focus,
+#baziAppView textarea:focus,
+#qiMenAppView input:focus,
+#qiMenAppView select:focus,
+#qiMenAppView textarea:focus,
+#tongShuAppView input:focus,
+#tongShuAppView select:focus,
+#tongShuAppView textarea:focus {
+  border-color: var(--bj-ink) !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Primary Buttons -> Midnight Navy */
+#baziAppView .bazi-btn-primary,
+#baziAppView .bazi-chat-send-btn,
+#qiMenAppView .qm-ask-submit-btn,
+#tongShuAppView .ts-btn-today,
+#tongShuAppView .ts-btn-inspect,
+#tongShuAppView .ts-btn-pray {
+  background: var(--bj-ink) !important;
+  border: 1px solid var(--bj-ink) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+  letter-spacing: 0.03em;
+  transition: background 0.15s ease !important;
+}
+
+#baziAppView .bazi-btn-primary:hover,
+#baziAppView .bazi-chat-send-btn:hover,
+#qiMenAppView .qm-ask-submit-btn:hover,
+#tongShuAppView .ts-btn-today:hover,
+#tongShuAppView .ts-btn-inspect:hover,
+#tongShuAppView .ts-btn-pray:hover {
+  background: #1e293b !important;
+  border-color: #1e293b !important;
+  transform: none !important;
+}
+
+/* Secondary Buttons -> Pure White Hairline */
+#baziAppView .bazi-btn-save,
+#baziAppView .bazi-btn-saved-list,
+#baziAppView .bazi-nav-btn,
+#baziAppView .bazi-quick-chip,
+#baziAppView .bazi-chat-clear-btn,
+#qiMenAppView .qm-btn-now-quick,
+#qiMenAppView .qm-ask-chip,
+#qiMenAppView .qm-ask-clear-btn,
+#qiMenAppView .qm-btn-cal-trigger,
+#tongShuAppView .ts-btn-nav,
+#tongShuAppView .ts-btn-secondary,
+#tongShuAppView .ts-btn-line,
+#tongShuAppView .ts-btn-tarot-link,
+#tongShuAppView .ts-purpose-pill {
+  background: var(--bj-surface) !important;
+  border: 1px solid var(--bj-border-strong) !important;
+  color: var(--bj-ink) !important;
+  box-shadow: none !important;
+}
+
+#baziAppView .bazi-btn-save:hover,
+#baziAppView .bazi-btn-saved-list:hover,
+#baziAppView .bazi-nav-btn:hover,
+#baziAppView .bazi-quick-chip:hover,
+#qiMenAppView .qm-btn-now-quick:hover,
+#qiMenAppView .qm-ask-chip:hover,
+#tongShuAppView .ts-btn-nav:hover,
+#tongShuAppView .ts-btn-secondary:hover,
+#tongShuAppView .ts-purpose-pill:hover {
+  background: var(--bj-surface-alt) !important;
+  border-color: var(--bj-ink) !important;
+  transform: none !important;
+}
+
+#tongShuAppView .ts-purpose-pill.active,
+#baziAppView .bazi-nav-btn.btn-current-year,
+#baziAppView .bazi-chat-mode-btn.active {
+  background: var(--bj-ink) !important;
+  border-color: var(--bj-ink) !important;
+  color: #ffffff !important;
+}
+
+/* ==========================================================================
+   6. BAZI VIEW SPECIFIC REFINEMENTS (AGE BAR, TABLES, 5 STRUCTURES, CHAT)
+   ========================================================================== */
+#baziAppView .bazi-age-card {
+  background: var(--bj-surface) !important;
+  border: 1px solid var(--bj-border) !important;
+  border-left: 3px solid var(--bj-ink) !important;
+  color: var(--bj-ink) !important;
+}
+
+#baziAppView .bazi-empty-prompt {
+  background: var(--bj-surface) !important;
+  border: 1px dashed var(--bj-border-strong) !important;
+  color: var(--bj-ink-soft) !important;
+}
+
+/* BaZi 5 Structures & 10 Profiles — Minimal Architectural Frame */
+#baziAppView .bazi-prof-panel {
+  border: 1px solid var(--bj-border) !important;
+  background: var(--bj-surface) !important;
+}
+
+#baziAppView .bazi-prof-panel-header {
+  background: var(--bj-surface-alt) !important;
+  color: var(--bj-ink) !important;
+  border-bottom: 1px solid var(--bj-border) !important;
+  font-size: 12px !important;
+  letter-spacing: 0.12em !important;
+  font-weight: 700 !important;
+}
+
+#baziAppView .bazi-profiling-footer-bar {
+  background: var(--bj-ink) !important;
+  color: #ffffff !important;
+  border-top: none !important;
+  font-size: 12.5px !important;
+  letter-spacing: 0.06em !important;
+}
+
+#baziAppView .prof-bar-track {
+  background: #f1f5f9 !important;
+}
+
+#baziAppView .prof-bar-fill.fill-natal {
+  background: #94a3b8 !important;
+}
+
+#baziAppView .prof-bar-fill.fill-annual {
+  background: var(--bj-ink) !important;
+}
+
+#baziAppView .prof-dm-badge {
+  background: var(--bj-ink) !important;
+  color: #ffffff !important;
+}
+
+/* BaZi Chat Co-Pilot Minimal Style */
+#baziAppView .bazi-chat-messages-wrap {
+  background: var(--bj-bg) !important;
+  border-bottom: 1px solid var(--bj-border) !important;
+}
+
+#baziAppView .bazi-chat-bubble-user {
+  background: var(--bj-ink) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+#baziAppView .bazi-chat-bubble-ai {
+  background: var(--bj-surface) !important;
+  border: 1px solid var(--bj-border) !important;
+  color: var(--bj-ink) !important;
+  box-shadow: none !important;
+}
+
+#baziAppView .bazi-chat-mode-btn {
+  background: var(--bj-surface) !important;
+  border: 1px solid var(--bj-border-strong) !important;
+  color: var(--bj-ink-soft) !important;
+}
+
+/* ==========================================================================
+   7. QI MEN VIEW SPECIFIC REFINEMENTS (9 PALACES & METADATA)
+   ========================================================================== */
+#qiMenAppView .qm-toolbar-card {
+  padding: 12px 16px !important;
+}
+
+#qiMenAppView .qm-live-pill,
+#qiMenAppView .qm-intl-badge {
+  background: var(--bj-surface-alt) !important;
+  border: 1px solid var(--bj-border) !important;
+  color: var(--bj-ink) !important;
+  font-size: 11.5px !important;
+}
+
+#qiMenAppView .qm-picker-box {
+  background: var(--bj-surface) !important;
+  border: 1px solid var(--bj-border-strong) !important;
+  box-shadow: none !important;
+}
+
+#qiMenAppView .qm-picker-box select {
+  border: none !important;
+}
+
+#qiMenAppView .qm-int-matrix {
+  gap: 0 !important;
+  border: 1px solid var(--bj-border-strong) !important;
+  background: var(--bj-border-strong) !important;
+}
+
+#qiMenAppView .qm-palace-cell {
+  border: 1px solid var(--bj-border) !important;
+  background: var(--bj-surface) !important;
+  box-shadow: none !important;
+}
+
+#qiMenAppView .qm-palace-cell:hover {
+  background: var(--bj-surface-alt) !important;
+  transform: none !important;
+}
+
+#qiMenAppView .qm-palace-cell.palace-center {
+  background: var(--bj-surface-alt) !important;
+}
+
+#qiMenAppView .qm-chart-footer {
+  background: var(--bj-surface-alt) !important;
+  border-top: 1px solid var(--bj-border) !important;
+  color: var(--bj-muted) !important;
+}
+
+/* ==========================================================================
+   8. TONG SHU VIEW SPECIFIC REFINEMENTS (HERO, 12-COL MATRIX, CLOCK TABLE)
+   ========================================================================== */
+#tongShuAppView .ts-hero-card {
+  position: relative;
+  background: var(--bj-surface) !important;
+  color: var(--bj-ink) !important;
+  border: 1px solid var(--bj-border) !important;
+}
+
+#tongShuAppView .ts-hero-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  background: var(--bj-prism);
+}
+
+#tongShuAppView .ts-hero-date-gregorian,
+#tongShuAppView .ts-ganzhi-box,
+#tongShuAppView .ts-ganzhi-box strong {
+  color: var(--bj-ink) !important;
+}
+
+#tongShuAppView .ts-hero-date-lunar,
+#tongShuAppView .ts-hero-summary {
+  color: var(--bj-ink-soft) !important;
+}
+
+#tongShuAppView .ts-badge-pill,
+#tongShuAppView .ts-live-badge,
+#tongShuAppView .ts-shichen-current-badge,
+#tongShuAppView .ts-hour-now-pill {
+  background: var(--bj-surface-alt) !important;
+  border: 1px solid var(--bj-border-strong) !important;
+  color: var(--bj-ink) !important;
+  box-shadow: none !important;
+  font-size: 11.5px !important;
+}
+
+#tongShuAppView .ts-hour-now-pill {
+  background: var(--bj-ink) !important;
+  border-color: var(--bj-ink) !important;
+  color: #ffffff !important;
+}
+
+/* Day Overview Strip */
+#tongShuAppView .ts-clock-day-overview {
+  background: var(--bj-surface-alt) !important;
+  border: 1px solid var(--bj-border) !important;
+}
+
+#tongShuAppView .ts-clock-day-badge,
+#tongShuAppView .ts-clock-day-acts {
+  background: var(--bj-surface) !important;
+  border: 1px solid var(--bj-border) !important;
+}
+
+#tongShuAppView .ts-clock-day-clash {
+  background: var(--bj-bad-bg) !important;
+  border: 1px solid var(--bj-bad-border) !important;
+  color: var(--bj-bad-ink) !important;
+}
+
+/* 12-Column Chinese Metasoft Matrix Header -> Quiet Midnight Navy Editorial */
+#tongShuAppView .ts-mx-header-bar {
+  position: relative;
+  background: var(--bj-surface-alt) !important;
+  color: var(--bj-ink) !important;
+  border-bottom: 1px solid var(--bj-border) !important;
+  letter-spacing: 0.02em;
+}
+
+#tongShuAppView .ts-mx-header-bar::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--bj-prism);
+}
+
+#tongShuAppView .ts-mx-legend {
+  color: var(--bj-muted) !important;
+}
+
+#tongShuAppView .ts-mx-col.mx-now,
+#tongShuAppView .ts-mx-deity-cell.mx-now,
+#tongShuAppView .ts-mx-stars-cell.mx-now {
+  background: #f4f5f9 !important;
+}
+
+#tongShuAppView .ts-mx-deity-cell.mx-deity-good {
+  background: var(--bj-good-bg) !important;
+  color: var(--bj-good-ink) !important;
+}
+
+#tongShuAppView .ts-mx-deity-cell.mx-deity-bad {
+  background: var(--bj-bad-bg) !important;
+  color: var(--bj-bad-ink) !important;
+}
+
+#tongShuAppView .ts-mx-star.good {
+  background: var(--bj-good-bg) !important;
+  border-left: 2px solid #10b981 !important;
+  color: var(--bj-good-ink) !important;
+}
+
+#tongShuAppView .ts-mx-star.bad {
+  background: var(--bj-bad-bg) !important;
+  border-left: 2px solid #e11d48 !important;
+  color: var(--bj-bad-ink) !important;
+}
+
+/* Clock Controls & Rows */
+#tongShuAppView .ts-clock-controls {
+  background: var(--bj-surface-alt) !important;
+  border: 1px solid var(--bj-border) !important;
+}
+
+#tongShuAppView .ts-hours-grid.ts-clock-list {
+  border: 1px solid var(--bj-border-strong) !important;
+}
+
+#tongShuAppView .ts-clock-row.current-active {
+  background: #fafbff !important;
+  box-shadow: inset 3px 0 0 var(--bj-ink) !important;
+}
+
+#tongShuAppView .ts-clock-row.current-active .ts-clock-left {
+  background: #f4f5f9 !important;
+}
+
+#tongShuAppView .ts-clock-left {
+  background: var(--bj-surface-alt) !important;
+}
+
+#tongShuAppView .ts-clock-qpill.q-great {
+  background: var(--bj-good-bg) !important;
+  color: var(--bj-good-ink) !important;
+  border-color: var(--bj-good-border) !important;
+}
+
+#tongShuAppView .ts-clock-qpill.q-good {
+  background: var(--bj-surface) !important;
+  color: var(--bj-ink) !important;
+  border-color: var(--bj-border-strong) !important;
+}
+
+#tongShuAppView .ts-clock-qpill.q-avoid {
+  background: var(--bj-bad-bg) !important;
+  color: var(--bj-bad-ink) !important;
+  border-color: var(--bj-bad-border) !important;
+}
+
+/* Directions & Activities Cards */
+#tongShuAppView .ts-dir-icon {
+  background: var(--bj-surface-alt) !important;
+  border: 1px solid var(--bj-border) !important;
+  color: var(--bj-ink) !important;
+}
+
+#tongShuAppView .ts-act-tag.suitable {
+  background: var(--bj-good-bg) !important;
+  border: 1px solid var(--bj-good-border) !important;
+  color: var(--bj-good-ink) !important;
+}
+
+#tongShuAppView .ts-act-tag.taboo {
+  background: var(--bj-bad-bg) !important;
+  border: 1px solid var(--bj-bad-border) !important;
+  color: var(--bj-bad-ink) !important;
+}
+
+/* Responsive Brand Header */
+@media (max-width: 767px) {
+  .bumji-pro-brand-bar {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+  .bumji-brand-right {
+    align-items: flex-start;
+    text-align: left;
+  }
+  .bumji-wordmark {
+    font-size: 16px;
+    letter-spacing: 0.22em;
+  }
+}
