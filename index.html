@@ -45,11 +45,7 @@
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
-  <link rel="stylesheet" href="styles.css?v=20261115_v5_0618">
-  <link rel="stylesheet" href="styles.css?v=20261202_v9">
-
-  <link rel="stylesheet" href="styles.css?v=20261115_v5_0618">
-  <link rel="stylesheet" href="styles.css?v=20261202_v9">
+  <link rel="stylesheet" href="styles.css?v=20261205_v10">
 
   <!-- Strict Mobile Fit Shield (Zero Horizontal Overflow Guarantee) -->
   <style id="strict-mobile-fit">
@@ -2144,13 +2140,13 @@
           </div>
         </div>
 
-        <!-- 12 Shichen Hourly Fortunes Section -->
-        <div class="ts-section-card">
+        <!-- 12 Shichen Hourly Fortunes Section (Ming Li / Chinese Metasoft Clock Description) -->
+        <div class="ts-section-card ts-clock-section">
           <div class="ts-section-header">
             <div>
               <h3 id="tsHourlySectionTitle"><i class="fa-solid fa-clock-rotate-left"></i> ฤกษ์ยามมงคลวันนี้ รายชั่วโมง
                 (12 ชั่วยาม • 时辰吉凶)</h3>
-              <p>คำนวณตามหลัก 6 ดาวมงคล (หวงเต้า) และ 6 ดาวร้าย (เฮยเต้า) ตลอด 24 ชั่วโมง</p>
+              <p>วิเคราะห์ละเอียดทุก 2 ชั่วโมง: เหมาะทำ / ไม่เหมาะทำ · ดาว 12 เทพหวงเต้า-เฮยเต้า · ดาวอุปถัมภ์ · ชงวัน · คงบ่วง</p>
             </div>
             <div class="ts-clock-badge-group">
               <span class="ts-live-badge pulse-dot" id="tsLiveClockText">เวลาปัจจุบัน --:-- น.</span>
@@ -2158,8 +2154,27 @@
             </div>
           </div>
 
-          <div class="ts-hours-grid" id="tsHoursGrid">
-            <!-- 12 hourly cards dynamically populated -->
+          <!-- Compact Day Pillar & Suitable/Avoid Overview Strip -->
+          <div class="ts-clock-day-overview" id="tsClockDayOverview"></div>
+
+          <!-- Clock Controls: Filter Pills + Extended Description Toggle -->
+          <div class="ts-clock-controls">
+            <div class="ts-clock-controls-left">
+              <span class="ts-clock-subhead"><i class="fa-solid fa-list-check"></i> ตารางฤกษ์ยามราย 2 ชั่วโมง (Clock Description)</span>
+              <div class="ts-hour-filter-bar" id="tsHourFilterBar">
+                <button type="button" class="ts-hour-filter-btn active" data-filter="all">ทั้งหมด (12 ยาม)</button>
+                <button type="button" class="ts-hour-filter-btn" data-filter="good">เฉพาะยามมงคล</button>
+                <button type="button" class="ts-hour-filter-btn" data-filter="avoid">ยามควรเลี่ยง</button>
+              </div>
+            </div>
+            <label class="ts-ext-toggle">
+              <input type="checkbox" id="tsExtendedDescToggle" checked>
+              <span>แสดงรายละเอียดดาวเต็ม (Extended Description)</span>
+            </label>
+          </div>
+
+          <div class="ts-hours-grid ts-clock-list" id="tsHoursGrid">
+            <!-- 12 hourly Ming Li rows dynamically populated -->
           </div>
         </div>
 
@@ -3411,7 +3426,7 @@
   <!-- Load TongShu Almanac Engine & Controller -->
   <!-- Load 12 Day Officers Database (Jian Chu 12 Shen) -->
   <script src="data/12-day-officers.js?v=20261110_v1"></script>
-  <script src="tongshu.js?v=20261030_tongshu_basic_v2"></script>
+  <script src="tongshu.js?v=20261205_v3"></script>
   <script src="qimen.js?v=20261106_career_business_v1"></script>
   <!-- Master BaZi Lineage Knowledge Database (คลังฐานข้อมูลโหราศาสตร์จีนปาจื่อ) -->
   <script src="data/bazi-knowledge/bazi-ten-gods-db.js?v=20261115_v5_0618"></script>
@@ -3420,12 +3435,15 @@
   <script src="data/bazi-knowledge/bazi-classical-shensha-db.js?v=20261115_v5_0618"></script>
   <script src="data/bazi-knowledge/bazi-hidden-stems-db.js?v=20261115_v5_0618"></script>
   <script src="data/bazi-knowledge/bazi-twelve-stages-db.js?v=20261115_v5_0618"></script>
+  <script src="data/bazi-knowledge/bazi-profiles-db.js?v=20261202_v8"></script>
+  <script src="data/bazi-knowledge/bazi-profiles-db.js?v=20261202_v9"></script>
   <script src="data/bazi-knowledge/bazi-profiles-db.js?v=20261203_v10"></script>
   <script src="data/bazi-knowledge/bazi-interactions-db.js?v=20261115_v5_0618"></script>
   <script src="data/bazi-knowledge/bazi-marriage-db.js?v=20261115_v5_0618"></script>
   <script src="data/bazi-knowledge/bazi-chart-patterns-db.js?v=20261115_v5_0618"></script>
   <script src="data/bazi-knowledge/bazi-annual-db.js?v=20261115_v5_0618"></script>
   <script src="data/bazi-knowledge/index.js?v=20261115_v5_0618"></script>
+  <script src="bazi.js?v=20261115_v5_0618"></script>
   <script src="bazi.js?v=20261203_v10"></script>
   <!-- Load 60 Jia Zi Personality Archetypes & 10 Cat Profiles Mapping -->
   <script src="data/jiazi-profiles.js?v=20261012_jiazi_v1"></script>

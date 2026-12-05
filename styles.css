@@ -25905,5 +25905,420 @@ img {
   border-top: 1px solid #70161d;
 }
 
+/* ==========================================================================
+   TONG SHU CLOCK DESCRIPTION — MING LI / CHINESE METASOFT HOURLY MATRIX
+   ========================================================================== */
+.ts-clock-day-overview {
+  display: grid;
+  grid-template-columns: 185px 1fr;
+  gap: 16px;
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  align-items: center;
+}
+
+.ts-clock-day-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  border-right: 1px solid #e2e8f0;
+  padding-right: 14px;
+}
+
+.ts-clock-day-badge {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.ts-clock-day-emoji {
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+.ts-clock-day-gz {
+  font-family: 'Noto Sans SC', serif;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.ts-clock-day-en {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.ts-clock-day-clash {
+  font-size: 11.5px;
+  color: #be123c;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  padding: 4px 9px;
+  border-radius: 8px;
+  line-height: 1.35;
+}
+
+.ts-clock-day-right {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+
+.ts-clock-day-pillars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 12.5px;
+  color: #334155;
+}
+
+.ts-clock-day-acts {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 9px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ts-clock-day-officer {
+  font-size: 12.5px;
+  color: #334155;
+  line-height: 1.5;
+}
+
+.ts-clock-day-officer strong {
+  color: #312e81;
+}
+
+.ts-clock-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.ts-clock-controls-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ts-clock-subhead {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #0f172a;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ts-clock-subhead i {
+  color: #6366f1;
+}
+
+.ts-hour-filter-bar {
+  display: inline-flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ts-hour-filter-btn {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-family: 'Prompt', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.ts-hour-filter-btn:hover {
+  border-color: #818cf8;
+  color: #4338ca;
+  background: #eef2ff;
+}
+
+.ts-hour-filter-btn.active {
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(99, 102, 241, 0.25);
+}
+
+.ts-ext-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  user-select: none;
+}
+
+.ts-ext-toggle input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: #6366f1;
+  cursor: pointer;
+}
+
+/* Vertical 1-Column Ming Li Clock Table */
+.ts-hours-grid.ts-clock-list {
+  display: flex !important;
+  flex-direction: column !important;
+  grid-template-columns: none !important;
+  gap: 0 !important;
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.ts-clock-row {
+  display: grid;
+  grid-template-columns: 164px 1fr;
+  border-bottom: 1px solid #e2e8f0;
+  background: #ffffff;
+  transition: background 0.16s ease;
+}
+
+.ts-clock-row:last-child {
+  border-bottom: none;
+}
+
+.ts-clock-row:hover {
+  background: #f8fafc;
+}
+
+.ts-clock-row.current-active {
+  background: linear-gradient(90deg, #eef2ff 0%, #ffffff 35%) !important;
+  box-shadow: inset 4px 0 0 #6366f1;
+}
+
+.ts-clock-left {
+  padding: 14px 12px;
+  border-right: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 4px;
+  background: #fafbff;
+}
+
+.ts-clock-row.current-active .ts-clock-left {
+  background: #eef2ff;
+}
+
+.ts-clock-time {
+  font-size: 13px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: 0.2px;
+}
+
+.ts-clock-animal-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 12px;
+  border: 1.5px solid #e2e8f0;
+  margin-top: 2px;
+}
+
+.ts-clock-emoji {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.ts-clock-gz {
+  font-family: 'Noto Sans SC', serif;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+/* Element Tints for Badges */
+.ts-clock-animal-badge.el-wood,
+.ts-clock-day-badge.el-wood   { background: #f0fdf4; border-color: #bbf7d0; color: #15803d; }
+.ts-clock-animal-badge.el-fire,
+.ts-clock-day-badge.el-fire   { background: #fff1f2; border-color: #fecdd3; color: #be123c; }
+.ts-clock-animal-badge.el-earth,
+.ts-clock-day-badge.el-earth  { background: #f5f3ff; border-color: #ddd6fe; color: #6d28d9; }
+.ts-clock-animal-badge.el-metal,
+.ts-clock-day-badge.el-metal  { background: #f1f5f9; border-color: #cbd5e1; color: #334155; }
+.ts-clock-animal-badge.el-water,
+.ts-clock-day-badge.el-water  { background: #f0f9ff; border-color: #bae6fd; color: #0369a1; }
+
+.ts-clock-pillar-en {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #475569;
+  margin-top: 1px;
+}
+
+.ts-clock-pillar-th {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.ts-clock-qpill {
+  margin-top: 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+
+.ts-clock-qpill.q-great { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+.ts-clock-qpill.q-good  { background: #f0f9ff; color: #0369a1; border-color: #bae6fd; }
+.ts-clock-qpill.q-mixed { background: #f8fafc; color: #475569; border-color: #cbd5e1; }
+.ts-clock-qpill.q-avoid { background: #fff1f2; color: #be123c; border-color: #fecdd3; }
+
+.ts-clock-right {
+  padding: 13px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ts-clock-acts-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ts-clock-act-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #1e293b;
+}
+
+.ts-act-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  border: 1.5px solid transparent;
+}
+
+.ts-act-icon.good {
+  background: #ecfdf5;
+  color: #059669;
+  border-color: #34d399;
+}
+
+.ts-act-icon.bad {
+  background: #fff1f2;
+  color: #e11d48;
+  border-color: #fb7185;
+}
+
+.ts-clock-act-text {
+  font-weight: 500;
+  word-break: break-word;
+}
+
+.ts-clock-stars-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px dashed #e2e8f0;
+}
+
+.ts-clock-star-line {
+  font-size: 12.3px;
+  line-height: 1.5;
+  color: #475569;
+}
+
+.ts-clock-star-line.good .ts-star-name {
+  color: #059669;
+  font-weight: 700;
+}
+
+.ts-clock-star-line.bad .ts-star-name {
+  color: #dc2626;
+  font-weight: 700;
+}
+
+.ts-clock-empty {
+  padding: 28px;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+@media (max-width: 767px) {
+  .ts-clock-day-overview {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .ts-clock-day-left {
+    border-right: none;
+    border-bottom: 1px solid #e2e8f0;
+    padding-right: 0;
+    padding-bottom: 10px;
+  }
+  .ts-clock-row {
+    grid-template-columns: 1fr;
+  }
+  .ts-clock-left {
+    border-right: none;
+    border-bottom: 1px solid #e2e8f0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    text-align: left;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .ts-clock-right {
+    padding: 11px 12px;
+  }
+}
+
+
 
 
