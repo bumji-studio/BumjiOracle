@@ -6224,6 +6224,7 @@
 
     init: function () {
       this.loadSavedProfiles();
+      this.initCloudProfilesSync();
       this.populateDateTimeDropdowns();
       this.setDefaultCurrentDateTimeInputs();
       this.syncDateInputToDropdowns();
@@ -7069,6 +7070,7 @@
         this.savedProfiles.unshift(profile);
       }
       this.saveProfilesToStorage();
+      this.syncProfileToCloud(profile);
       this.renderQuickProfileSelect();
     },
 
@@ -7109,6 +7111,230 @@
         this.savedProfiles = [];
       }
       this.updateSavedCountBadge();
+    },
+
+    // =========================================================================
+    // CLOUD SYNC (Firebase Firestore) + JSON BACKUP FOR SAVED CLIENT PROFILES
+    // =========================================================================
+    getFirestoreDb: function () {
+      try {
+        if (typeof firebase !== 'undefined' && firebase.firestore && window.isFirebaseConfigured && window.isFirebaseConfigured()) {
+          return firebase.firestore();
+        }
+      } catch (e) { }
+      return null;
+    },
+
+    updateCloudSyncBadge: function (status, text) {
+      const el = document.getElementById('baziCloudSyncStatus');
+      if (!el) return;
+      el.className = `bazi-cloud-sync-status ${status || 'idle'}`;
+      el.innerHTML = text;
+    },
+
+    sanitizeProfileDocId: function (id) {
+      return String(id || ('bazi_' + Date.now())).replace(/[^a-zA-Z0-9_-]/g, '_');
+    },
+
+    syncProfileToCloud: async function (profile) {
+      const db = this.getFirestoreDb();
+      if (!db || !profile || !profile.id) return false;
+      try {
+        const docId = this.sanitizeProfileDocId(profile.id);
+        await db.collection('bazi_saved_profiles').doc(docId).set({
+          id: docId,
+          name: profile.name || '',
+          gender: profile.gender || 'female',
+          birthDate: profile.birthDate || '',
+          birthTime: profile.birthTime || '12:00',
+          savedAt: profile.savedAt || new Date().toLocaleDateString('th-TH'),
+          updatedAt: profile.updatedAt || Date.now(),
+          deleted: false
+        }, { merge: true });
+        return true;
+      } catch (err) {
+        console.warn('[BaziCloudSync] Upload skipped:', err.message);
+        return false;
+      }
+    },
+
+    deleteProfileFromCloud: async function (id) {
+      const db = this.getFirestoreDb();
+      if (!db || !id) return;
+      try {
+        const docId = this.sanitizeProfileDocId(id);
+        await db.collection('bazi_saved_profiles').doc(docId).delete();
+      } catch (err) {
+        console.warn('[BaziCloudSync] Delete skipped:', err.message);
+      }
+    },
+
+    mergeRemoteProfiles: function (remoteList) {
+      if (!Array.isArray(remoteList) || remoteList.length === 0) return false;
+      let changed = false;
+      const byId = new Map();
+      const byKey = new Map();
+
+      (this.savedProfiles || []).forEach(p => {
+        if (!p || !p.name) return;
+        byId.set(p.id, p);
+        byKey.set(`${p.name.trim().toLowerCase()}|${p.birthDate || ''}|${p.birthTime || ''}`, p);
+      });
+
+      remoteList.forEach(rp => {
+        if (!rp || rp.deleted || !rp.name || !rp.birthDate) return;
+        const key = `${rp.name.trim().toLowerCase()}|${rp.birthDate || ''}|${rp.birthTime || ''}`;
+        const existing = byId.get(rp.id) || byKey.get(key);
+        if (!existing) {
+          this.savedProfiles.push({
+            id: rp.id,
+            name: rp.name,
+            gender: rp.gender || 'female',
+            birthDate: rp.birthDate,
+            birthTime: rp.birthTime || '12:00',
+            savedAt: rp.savedAt || '',
+            updatedAt: rp.updatedAt || 0
+          });
+          byId.set(rp.id, rp);
+          byKey.set(key, rp);
+          changed = true;
+        } else if ((rp.updatedAt || 0) > (existing.updatedAt || 0)) {
+          existing.name = rp.name;
+          existing.gender = rp.gender || existing.gender;
+          existing.birthDate = rp.birthDate;
+          existing.birthTime = rp.birthTime || existing.birthTime;
+          existing.savedAt = rp.savedAt || existing.savedAt;
+          existing.updatedAt = rp.updatedAt || existing.updatedAt;
+          changed = true;
+        }
+      });
+
+      if (changed) {
+        this.savedProfiles.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        this.saveProfilesToStorage();
+        this.renderQuickProfileSelect();
+        const modal = document.getElementById('baziSavedModal');
+        if (modal && !modal.classList.contains('hidden')) {
+          this.renderSavedProfilesList();
+        }
+      }
+      return changed;
+    },
+
+    initCloudProfilesSync: function () {
+      const db = this.getFirestoreDb();
+      if (!db) {
+        this.updateCloudSyncBadge('offline', '<i class="fa-solid fa-hard-drive"></i> โหมด Local (พร้อม Export/Import)');
+        return;
+      }
+
+      const self = this;
+      this.updateCloudSyncBadge('syncing', '<i class="fa-solid fa-arrows-rotate fa-spin"></i> กำลังซิงก์รายชื่อลูกดวงกับ Cloud...');
+
+      // 1. Push any existing local profiles UP to Cloud (non-destructive merge)
+      if (this.savedProfiles && this.savedProfiles.length > 0) {
+        Promise.all(this.savedProfiles.map(p => self.syncProfileToCloud(p))).catch(() => {});
+      }
+
+      // 2. Real-time pull from Cloud (merges Online <-> Localhost automatically!)
+      try {
+        if (this.unsubscribeCloudProfiles) {
+          try { this.unsubscribeCloudProfiles(); } catch (e) {}
+        }
+        this.unsubscribeCloudProfiles = db.collection('bazi_saved_profiles').onSnapshot(
+          (snapshot) => {
+            const remote = [];
+            snapshot.forEach(doc => {
+              const d = doc.data();
+              if (d && !d.deleted) {
+                remote.push({ id: d.id || doc.id, ...d });
+              }
+            });
+            self.mergeRemoteProfiles(remote);
+            self.updateCloudSyncBadge('synced', `<i class="fa-solid fa-cloud-check"></i> ซิงก์ Cloud อัตโนมัติแล้ว (${self.savedProfiles.length} ท่าน)`);
+          },
+          (err) => {
+            console.warn('[BaziCloudSync] Listener fallback:', err.message);
+            self.updateCloudSyncBadge('offline', '<i class="fa-solid fa-hard-drive"></i> โหมดในเครื่อง (ใช้ Export/Import ย้ายข้ามเว็บได้)');
+          }
+        );
+      } catch (e) {
+        console.warn('[BaziCloudSync] Init error:', e);
+      }
+    },
+
+    syncAllProfilesCloudNow: async function () {
+      const db = this.getFirestoreDb();
+      if (!db) {
+        this.showToast('ยังไม่ได้เชื่อมต่อ Cloud — สามารถใช้ปุ่ม Export / Import ไฟล์ JSON ได้ค่ะ');
+        return;
+      }
+      this.updateCloudSyncBadge('syncing', '<i class="fa-solid fa-arrows-rotate fa-spin"></i> กำลังซิงก์ข้อมูล...');
+      try {
+        // Upload local -> Cloud
+        for (const p of (this.savedProfiles || [])) {
+          await this.syncProfileToCloud(p);
+        }
+        // Pull Cloud -> local
+        const snap = await db.collection('bazi_saved_profiles').get();
+        const remote = [];
+        snap.forEach(doc => {
+          const d = doc.data();
+          if (d && !d.deleted) remote.push({ id: d.id || doc.id, ...d });
+        });
+        this.mergeRemoteProfiles(remote);
+        this.updateCloudSyncBadge('synced', `<i class="fa-solid fa-cloud-check"></i> ซิงก์ Cloud สำเร็จ (${this.savedProfiles.length} ท่าน)`);
+        this.showToast(`ซิงก์รายชื่อลูกดวงเรียบร้อย (${this.savedProfiles.length} ท่าน) ค่ะ`);
+      } catch (err) {
+        console.warn('[BaziCloudSync] Manual sync error:', err);
+        this.updateCloudSyncBadge('offline', '<i class="fa-solid fa-triangle-exclamation"></i> ซิงก์ไม่สำเร็จ (ตรวจสิทธิ์ Firestore หรือใช้ Export/Import)');
+        this.showToast('ซิงก์ Cloud ไม่สำเร็จ กรุณาใช้ปุ่ม Export/Import JSON แทนค่ะ');
+      }
+    },
+
+    exportSavedProfilesJson: function () {
+      const list = this.savedProfiles || [];
+      if (list.length === 0) {
+        this.showToast('ยังไม่มีรายชื่อลูกดวงที่บันทึกไว้สำหรับส่งออกค่ะ');
+        return;
+      }
+      const blob = new Blob([JSON.stringify(list, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const d = new Date().toISOString().slice(0, 10);
+      a.download = `bumji_saved_clients_${d}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      this.showToast(`ส่งออกไฟล์สำรองลูกดวง ${list.length} ท่านเรียบร้อยแล้วค่ะ`);
+    },
+
+    importSavedProfilesJson: function (event) {
+      const file = event && event.target && event.target.files ? event.target.files[0] : null;
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed)) throw new Error('Invalid format');
+          const beforeCount = this.savedProfiles.length;
+          this.mergeRemoteProfiles(parsed.map(p => ({ ...p, updatedAt: p.updatedAt || Date.now() })));
+          // Also upload imported profiles to Cloud
+          for (const p of this.savedProfiles) {
+            await this.syncProfileToCloud(p);
+          }
+          const added = Math.max(0, this.savedProfiles.length - beforeCount);
+          this.renderSavedProfilesList();
+          this.showToast(`นำเข้าข้อมูลลูกดวงสำเร็จ (รวมทั้งหมด ${this.savedProfiles.length} ท่าน, เพิ่มใหม่ ${added} ท่าน) ค่ะ`);
+        } catch (err) {
+          this.showToast('ไฟล์ไม่ถูกต้อง กรุณาเลือกไฟล์ .json ที่ส่งออกจากระบบค่ะ');
+        } finally {
+          if (event.target) event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
     },
 
     saveProfilesToStorage: function () {
@@ -7624,17 +7850,18 @@
       const birthTime = hourInput && hourInput.value ? hourInput.value : defaultTimeStr;
       const gender = genderSelect ? genderSelect.value : 'male';
 
+      // Check if duplicate name exists, keep existing ID so Cloud updates cleanly
+      const existingIdx = this.savedProfiles.findIndex(p => p.name === name);
       const profile = {
-        id: 'bazi_' + Date.now(),
+        id: existingIdx !== -1 ? this.savedProfiles[existingIdx].id : ('bazi_' + Date.now()),
         name,
         gender,
         birthDate,
         birthTime,
-        savedAt: new Date().toLocaleDateString('th-TH')
+        savedAt: new Date().toLocaleDateString('th-TH'),
+        updatedAt: Date.now()
       };
 
-      // Check if duplicate name exists, replace or append
-      const existingIdx = this.savedProfiles.findIndex(p => p.name === name);
       if (existingIdx !== -1) {
         this.savedProfiles[existingIdx] = profile;
       } else {
@@ -7642,11 +7869,12 @@
       }
 
       this.saveProfilesToStorage();
+      this.syncProfileToCloud(profile);
       this.renderQuickProfileSelect();
       const quickSel = document.getElementById('baziQuickProfileSelect');
       if (quickSel) quickSel.value = profile.id;
 
-      this.showToast(`บันทึกข้อมูลดวง "${name}" เรียบร้อยแล้วค่ะ`);
+      this.showToast(`บันทึกข้อมูลดวง "${name}" ลงเครื่องและ Cloud เรียบร้อยแล้วค่ะ`);
     },
 
     openSavedModal: function () {
@@ -7732,6 +7960,7 @@
 
       this.savedProfiles = this.savedProfiles.filter(item => item.id !== id);
       this.saveProfilesToStorage();
+      this.deleteProfileFromCloud(id);
       this.renderQuickProfileSelect();
       this.renderSavedProfilesList();
       this.showToast(`ลบข้อมูลลูกดวง "${name}" เรียบร้อยแล้วค่ะ`);

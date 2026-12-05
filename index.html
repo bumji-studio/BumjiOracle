@@ -46,7 +46,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
   <link rel="stylesheet" href="styles.css?v=20261205_v11">
-  <link rel="stylesheet" href="bumji-pro-theme.css?v=20261205_v1">
+  <link rel="stylesheet" href="bumji-pro-theme.css?v=20261205_v2">
 
   <!-- Strict Mobile Fit Shield (Zero Horizontal Overflow Guarantee) -->
   <style id="strict-mobile-fit">
@@ -2856,6 +2856,25 @@
       </div>
 
       <div class="bazi-saved-modal-body">
+        <!-- Cloud Sync & Backup/Restore Toolbar -->
+        <div class="bazi-saved-cloud-bar">
+          <span id="baziCloudSyncStatus" class="bazi-cloud-sync-status idle">
+            <i class="fa-solid fa-cloud"></i> พร้อมซิงก์ Cloud
+          </span>
+          <div class="bazi-saved-cloud-actions">
+            <button type="button" class="bazi-cloud-btn" onclick="window.BaziApp.syncAllProfilesCloudNow()" title="ซิงก์รายชื่อลูกดวงระหว่างเว็บ Online กับเครื่องนี้ทันที">
+              <i class="fa-solid fa-arrows-rotate"></i> ซิงก์ Cloud
+            </button>
+            <button type="button" class="bazi-cloud-btn" onclick="window.BaziApp.exportSavedProfilesJson()" title="ดาวน์โหลดไฟล์สำรองรายชื่อลูกดวง (.json)">
+              <i class="fa-solid fa-download"></i> Export
+            </button>
+            <label class="bazi-cloud-btn" title="นำเข้าไฟล์สำรองรายชื่อลูกดวง (.json)">
+              <i class="fa-solid fa-upload"></i> Import
+              <input type="file" accept=".json,application/json" style="display:none;" onchange="window.BaziApp.importSavedProfilesJson(event)">
+            </label>
+          </div>
+        </div>
+
         <div class="modal-search-bar" style="margin-bottom: 14px;">
           <i class="fa-solid fa-magnifying-glass search-icon"></i>
           <input type="text" id="baziSavedSearchInput" placeholder="ค้นหาชื่อลูกดวง, วันเกิด หรือธาตุดิถี...">
@@ -3488,7 +3507,7 @@
   <script src="data/bazi-knowledge/bazi-chart-patterns-db.js?v=20261115_v5_0618"></script>
   <script src="data/bazi-knowledge/bazi-annual-db.js?v=20261115_v5_0618"></script>
   <script src="data/bazi-knowledge/index.js?v=20261115_v5_0618"></script>
-  <script src="bazi.js?v=20261203_v10"></script>
+  <script src="bazi.js?v=20261205_v11"></script>
   <!-- Load 60 Jia Zi Personality Archetypes & 10 Cat Profiles Mapping -->
   <script src="data/jiazi-profiles.js?v=20261012_jiazi_v1"></script>
   <script src="data/cat-profiles.js?v=20261012_cat_composite_v4"></script>
