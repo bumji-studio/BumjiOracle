@@ -339,6 +339,25 @@
     1: [7, 10], 7: [1, 10], 10: [1, 7], // 丑未戌三刑
     4: [4], 6: [6], 9: [9], 11: [11] // 自刑
   };
+  // 7. Yang & Yin Nobleman split (阳贵人 / 阴贵人) + Rising Nobleman (进阳贵 / 进阴贵) by Day Stem
+  const YANG_YIN_NOBLE_MAP = {
+    0: { yang: 7, yin: 1 },  // 甲: Yang=未, Yin=丑
+    1: { yang: 8, yin: 0 },  // 乙: Yang=申, Yin=子
+    2: { yang: 9, yin: 11 }, // 丙: Yang=酉, Yin=亥
+    3: { yang: 11, yin: 9 }, // 丁: Yang=亥, Yin=酉
+    4: { yang: 1, yin: 7 },  // 戊: Yang=丑, Yin=未
+    5: { yang: 0, yin: 8 },  // 己: Yang=子, Yin=申
+    6: { yang: 1, yin: 7 },  // 庚: Yang=丑, Yin=未
+    7: { yang: 2, yin: 6 },  // 辛: Yang=寅, Yin=午
+    8: { yang: 3, yin: 5 },  // 壬: Yang=卯, Yin=巳
+    9: { yang: 5, yin: 3 }   // 癸: Yang=巳, Yin=卯
+  };
+  // 8. 天官贵人 (Heavenly Officer / Direct Officer Branch) by Day Stem
+  const HEAVENLY_OFFICER_MAP = [9, 8, 0, 11, 3, 2, 6, 5, 1, 10]; // 甲酉 乙申 丙子 丁亥 戊卯 己寅 庚午 辛巳 壬丑 癸戌
+  // 9. 长生 / 福星时 (Fortunate / Birth Hour) by Day Stem
+  const FORTUNATE_HOUR_MAP = [11, 6, 2, 9, 2, 9, 5, 0, 8, 3]; // 甲亥 乙午 丙寅 丁酉 戊寅 己酉 庚巳 辛子 壬申 癸卯
+  // 10. 天干相冲 (Heavenly Stem Clash Hour: 甲庚, 乙辛, 丙壬, 丁癸)
+  const STEM_CLASH_MAP = { 0: 6, 6: 0, 1: 7, 7: 1, 2: 8, 8: 2, 3: 9, 9: 3 };
 
   // 24 Solar Terms (节气) Approximations
   const SOLAR_TERMS = [
@@ -578,11 +597,16 @@
       const dayVoidBranches = [(xunStartBranch + 10) % 12, (xunStartBranch + 11) % 12];
       // Road Block Void branches (截路空亡)
       const roadVoidBranches = ROAD_VOID_HOUR_MAP[dayStemIdx % 5] || [];
-      // Nobleman, Prosperity (Lu), Messenger Horse, Happy Spirit
+      // Nobleman (Yang/Yin + Rising), Prosperity (Lu), Messenger Horse, Happy Spirit, Heavenly Officer, Fortunate Hour
       const noblemanBranches = NOBLEMAN_HOUR_MAP[dayStemIdx] || [];
+      const yangYinNoble = YANG_YIN_NOBLE_MAP[dayStemIdx] || { yang: -1, yin: -1 };
+      const risingYangBranch = yangYinNoble.yang >= 0 ? ((yangYinNoble.yang + 11) % 12) : -1;
+      const risingYinBranch = yangYinNoble.yin >= 0 ? ((yangYinNoble.yin + 11) % 12) : -1;
       const luBranch = LU_SHEN_HOUR_MAP[dayStemIdx];
       const travelHorseBranch = TRAVEL_HORSE_HOUR_MAP[dayBranchIdx];
       const happySpiritBranches = HAPPY_SPIRIT_HOUR_MAP[dayStemIdx % 5] || [];
+      const heavenlyOfficerBranch = HEAVENLY_OFFICER_MAP[dayStemIdx];
+      const fortunateBranch = FORTUNATE_HOUR_MAP[dayStemIdx];
 
       const hours = SHICHEN_TABLE.map((sh, i) => {
         // Five Rats Escape (五鼠遁) for Hour Stem
@@ -596,29 +620,62 @@
         const deityOffset = (i - qingLongStart + 12) % 12;
         const deity = HOUR_DEITIES[deityOffset];
 
-        // Evaluate all classical stars & day-hour interactions
+        // Evaluate all classical stars & day-hour interactions (Ming Li + Chinese Metasoft)
         const stars = [];
         const goodSet = new Set();
         const badSet = new Set();
 
+        const isYearBreaker = ((i + 6) % 12) === yearBranchIdx;
+        const isMonthBreaker = ((i + 6) % 12) === monthBranchIdx;
         const isDayBreaker = ((i + 6) % 12) === dayBranchIdx;
         const isFiveUnsuitable = hourStemIdx === ((dayStemIdx + 6) % 10); // 五不遇时 (7K controls DM)
-        const isEmptyHour = dayVoidBranches.includes(i);
-        const isRoadVoid = roadVoidBranches.includes(i);
+        const isStemClash = STEM_CLASH_MAP[dayStemIdx] === hourStemIdx;   // 天干相冲
+        const isEmptyHour = dayVoidBranches.includes(i);                  // 旬空 Group Emptiness
+        const isRoadVoid = roadVoidBranches.includes(i);                  // 截路空亡 Road Emptiness
         const isNobleman = noblemanBranches.includes(i);
+        const isYangNoble = i === yangYinNoble.yang;
+        const isYinNoble = i === yangYinNoble.yin;
+        const isRisingYang = i === risingYangBranch;
+        const isRisingYin = i === risingYinBranch;
+        const isHeavenlyDazzling = hourStemIdx === dayStemIdx;            // 天显/日干同气
         const isProsperity = i === luBranch;
+        const isDayEstablish = i === dayBranchIdx;                        // 日建 Day Establish
         const isTravelHorse = i === travelHorseBranch;
         const isHappySpirit = happySpiritBranches.includes(i);
+        const isHeavenlyOfficer = i === heavenlyOfficerBranch;
+        const isFortunateHour = i === fortunateBranch;
         const isSixHarmony = SIX_HARMONY_IDX[dayBranchIdx] === i;
         const isThreeHarmony = THREE_HARMONY_GROUPS.some(g => g.includes(dayBranchIdx) && g.includes(i) && i !== dayBranchIdx);
         const isSixHarm = SIX_HARM_IDX[dayBranchIdx] === i;
         const isPunishment = (PUNISHMENT_MAP[dayBranchIdx] || []).includes(i);
         const isStemCombo = ((dayStemIdx + 5) % 10) === hourStemIdx;
 
-        // Severe Negative Blockers first
+        // --- NEGATIVE / CAUTION STARS ---
+        if (isYearBreaker) {
+          stars.push({
+            type: 'bad',
+            shortEn: 'Year Breaker',
+            shortTh: 'ชงปี (岁破)',
+            name: 'ยามชงปี (Year Breaker · 岁破时)',
+            desc: 'กิ่งยามปะทะกับปีจรประจำปี ระวังอุปสรรคจากผู้ใหญ่หรือเรื่องใหญ่ระดับภาพรวม'
+          });
+          badSet.add('งานพิธีใหญ่/ขึ้นบ้านใหม่');
+        }
+        if (isMonthBreaker) {
+          stars.push({
+            type: 'bad',
+            shortEn: 'Month Breaker',
+            shortTh: 'ชงเดือน (月破)',
+            name: 'ยามชงเดือน (Month Breaker · 月破时)',
+            desc: 'กิ่งยามปะทะกับเดือนปัจจุบัน ไม่เหมาะกับการเปิดกิจการหรือวางแผนงานหลักระยะยาว'
+          });
+          badSet.add('เปิดธุรกิจ/วางแผนใหญ่');
+        }
         if (isDayBreaker) {
           stars.push({
             type: 'bad',
+            shortEn: 'Day Breaker',
+            shortTh: 'ชงวัน (日破)',
             name: 'ยามชงวัน (Day Breaker · 日破时)',
             desc: 'พลังยามปะทะตรงข้ามกับพลังวัน ห้ามเลือกเวลานี้สำหรับกิจการสำคัญทุกชนิด'
           });
@@ -627,15 +684,29 @@
         if (isFiveUnsuitable) {
           stars.push({
             type: 'bad',
-            name: 'ยามต้องห้าม 5 ไม่สมหวัง (Bad Hour · 五不遇时)',
+            shortEn: '5 Not Meet Hour',
+            shortTh: '5 ไม่สมหวัง (五不遇)',
+            name: 'ยามต้องห้าม 5 ไม่สมหวัง (5 Not Meet Hour · 五不遇时)',
             desc: 'ราศีบนยามข่มดิถีวันโดยตรง พลังขัดแย้งกัน ไม่ควรใช้สำหรับเรื่องสำคัญหรือการตัดสินใจใหญ่'
           });
           badSet.add('ไม่เหมาะกับกิจการสำคัญทุกชนิด');
         }
+        if (isStemClash) {
+          stars.push({
+            type: 'bad',
+            shortEn: 'Stem Clash Hour',
+            shortTh: 'ราศีบนชง (干冲)',
+            name: 'ยามราศีบนชงวัน (Stem Clash Hour · 天干相冲)',
+            desc: 'ราศีบนของยามปะทะตรงกับราศีบนของวัน ระวังปากเสียง ความเห็นขัดแย้ง หรือเจรจาไม่ลงตัว'
+          });
+          badSet.add('เจรจาข้อตกลงสำคัญ');
+        }
         if (isEmptyHour) {
           stars.push({
             type: 'bad',
-            name: 'ยามว่างเปล่า (Empty Hour · 日空亡)',
+            shortEn: 'Group Emptiness',
+            shortTh: 'คงบ่วง (旬空)',
+            name: 'ยามคงบ่วง/ว่างเปล่า (Group Emptiness / Empty Hour · 日空亡)',
             desc: 'ตกคงบ่วงประจำวัน เวลานี้ไม่เป็นมงคลต่อการเดินทางไกล ธุรกรรมการเงิน ลงทุน หรือเซ็นสัญญา'
           });
           ['เดินทางไกล', 'ลงทุน/ธุรกรรมการเงิน', 'ซื้ออสังหาฯ', 'เปิดธุรกิจ', 'เซ็นสัญญา'].forEach(a => badSet.add(a));
@@ -643,31 +714,40 @@
         if (isRoadVoid) {
           stars.push({
             type: 'bad',
-            name: 'ยามทางตัน/อุปสรรค (Void of Roads · 截路空亡)',
+            shortEn: 'Road Emptiness',
+            shortTh: 'ทางตัน (截路空亡)',
+            name: 'ยามทางตัน/อุปสรรค (Road Emptiness / Void of Roads · 截路空亡)',
             desc: 'มีอุปสรรคระหว่างทาง งานหรือการเดินทางอาจล่าช้าติดขัด ไม่เหมาะกับนัดหมายเร่งด่วน'
           });
           ['เดินทางไกล', 'นัดหมายสำคัญที่ห้ามล่าช้า', 'ธุรกรรมเร่งด่วน'].forEach(a => badSet.add(a));
         }
+        if (isPunishment && !isDayBreaker) {
+          stars.push({
+            type: 'bad',
+            shortEn: 'Day Punishment',
+            shortTh: 'เฮ้งวัน (日刑)',
+            name: 'ยามเฮ้งวัน/กดดัน (Day Punishment · 日刑)',
+            desc: 'กิ่งยามเฮ้งกับกิ่งวัน ระวังความตึงเครียดทางอารมณ์ เอกสารผิดพลาด หรือข้อพิพาทเล็กน้อย'
+          });
+          ['ขึ้นศาล/ข้อพิพาท', 'เซ็นสัญญาที่มีความเสี่ยง'].forEach(a => badSet.add(a));
+        }
         if (isSixHarm) {
           stars.push({
             type: 'bad',
-            name: 'ยามไห่/เบียดเบียน (Harm · 六害)',
+            shortEn: 'Day Harm',
+            shortTh: 'ไห่วัน (日害)',
+            name: 'ยามไห่วัน/เบียดเบียน (Day Harm · 六害)',
             desc: 'ระวังอุปสรรคซ่อนเร้น ความผิดพลาดกะทันหัน หรือความเสียหายจากความเข้าใจผิด'
           });
           ['เปิดธุรกิจ', 'แต่งงาน/สู่ขอ', 'ประชุมเจรจาสำคัญ', 'เซ็นสัญญา'].forEach(a => badSet.add(a));
         }
-        if (isPunishment && !isSixHarm && !isDayBreaker) {
-          stars.push({
-            type: 'bad',
-            name: 'ยามเฮ้ง/กดดัน (Punishment · 刑)',
-            desc: 'ระวังความตึงเครียดทางอารมณ์ เอกสารผิดพลาด หรือข้อพิพาทเล็กน้อย'
-          });
-          ['ขึ้นศาล/ข้อพิพาท', 'เซ็นสัญญาที่มีความเสี่ยง'].forEach(a => badSet.add(a));
-        }
 
-        // 12 Yellow / Black Path Officer Star
+        // --- 12 YELLOW / BLACK PATH OFFICER STAR ---
         stars.push({
           type: deity.type === '吉' ? 'good' : 'bad',
+          isDeity: true,
+          shortEn: deity.en,
+          shortTh: deity.th,
           name: `${deity.th} (${deity.en})`,
           desc: deity.desc
         });
@@ -677,27 +757,95 @@
           deity.badActs.forEach(a => badSet.add(a));
         }
 
-        // Auspicious Special Stars
-        if (isNobleman) {
+        // --- AUSPICIOUS SPECIAL STARS ---
+        if (isHeavenlyDazzling) {
           stars.push({
             type: 'good',
-            name: 'ยามผู้ใหญ่อุปถัมภ์ (Heavenly Nobleman · 天乙贵人)',
+            shortEn: 'Heavenly Dazzling',
+            shortTh: 'ฟ้าส่องสว่าง (天显)',
+            name: 'ยามฟ้าส่องสว่าง (Heavenly Dazzling · 天显时)',
+            desc: 'ราศีบนยามประสานธาตุเดียวกับดิถีวัน ช่วยเสริมความชัดเจน ความมั่นใจ และเปิดตัวได้โดดเด่น'
+          });
+          goodSet.add('นำเสนองาน/สร้างภาพลักษณ์');
+        }
+        if (isNobleman) {
+          const noblePolEn = isYangNoble ? 'Yang Noble' : 'Yin Noble';
+          const noblePolTh = isYangNoble ? 'กุ้ยนั้งหยาง (阳贵人)' : 'กุ้ยนั้งหยิน (阴贵人)';
+          stars.push({
+            type: 'good',
+            shortEn: `Heavenly Nobleman · ${noblePolEn}`,
+            shortTh: `ผู้ใหญ่อุปถัมภ์ · ${noblePolTh}`,
+            name: `ยามผู้ใหญ่อุปถัมภ์ — ${noblePolTh} (Heavenly Nobleman · 天乙贵人)`,
             desc: 'ยามมงคลยิ่ง นำพาพลังบวกและผู้ช่วยเหลือมาคลี่คลายปัญหา เปลี่ยนร้ายให้กลายเป็นดี เหมาะขอความช่วยเหลือและพบผู้ใหญ่'
           });
           ['ขอความช่วยเหลือจากผู้ใหญ่', 'พบลูกค้า VIP', 'แก้ไขปัญหาติดขัด', 'ลงทุน/ธุรกรรมการเงิน', 'เซ็นสัญญา'].forEach(a => goodSet.add(a));
         }
+        if (isRisingYang) {
+          stars.push({
+            type: 'good',
+            shortEn: 'Nobleman Rising Yang',
+            shortTh: 'กุ้ยนั้งหยางขึ้น (进阳贵)',
+            name: 'ยามกุ้ยนั้งหยางกำลังขึ้น (Nobleman Rising Yang · 进阳贵)',
+            desc: 'พลังงานผู้ใหญ่อุปถัมภ์ฝ่ายหยางกำลังก่อตัว ช่วยหนุนการประสานงานและการเจรจาแบบเปิดเผย'
+          });
+          goodSet.add('ประสานงาน/เตรียมการเจรจา');
+        }
+        if (isRisingYin) {
+          stars.push({
+            type: 'good',
+            shortEn: 'Nobleman Rising Yin',
+            shortTh: 'กุ้ยนั้งหยินขึ้น (进阴贵)',
+            name: 'ยามกุ้ยนั้งหยินกำลังขึ้น (Nobleman Rising Yin · 进阴贵)',
+            desc: 'พลังงานผู้ใหญ่อุปถัมภ์ฝ่ายหยินกำลังก่อตัว ช่วยหนุนการปรึกษาเบื้องหลังและการวางแผนเงียบๆ'
+          });
+          goodSet.add('วางแผน/ขอคำปรึกษาส่วนตัว');
+        }
         if (isProsperity) {
           stars.push({
             type: 'good',
-            name: 'ยามโชคลาภรุ่งเรือง (Prosperity Hour · 禄神时)',
+            shortEn: 'Prosperity · Wealth Hour',
+            shortTh: 'ลกซิ้ง/ยามทรัพย์ (禄神)',
+            name: 'ยามโชคลาภรุ่งเรือง (Prosperity & Wealth Hour · 禄神时)',
             desc: 'ยามแห่งความมั่งคั่งและผลกำไร เหมาะมากสำหรับธุรกิจ การค้า ธุรกรรมการเงิน การลงทุน และการเซ็นสัญญา'
           });
           ['เซ็นสัญญา', 'เปิดธุรกิจ', 'ประชุมเจรจา', 'ลงทุน/ธุรกรรมการเงิน', 'ซื้ออสังหาฯ', 'เริ่มโปรเจกต์ใหม่'].forEach(a => goodSet.add(a));
         }
+        if (isDayEstablish) {
+          stars.push({
+            type: 'good',
+            shortEn: 'Day Establish',
+            shortTh: 'ยามวันตั้ง (日建)',
+            name: 'ยามวันตั้งมั่น (Day Establish · 日建时)',
+            desc: 'กิ่งยามตรงกับกิ่งวัน เสริมความหนักแน่นและพลังเริ่มต้น เหมาะแก่การเริ่มลงมือทำโครงการใหม่'
+          });
+          goodSet.add('เริ่มโปรเจกต์ใหม่');
+        }
+        if (isHeavenlyOfficer) {
+          stars.push({
+            type: 'good',
+            shortEn: 'Heavenly Officer',
+            shortTh: 'เทพขุนนาง (天官)',
+            name: 'ยามเทพขุนนาง (Heavenly Officer · 天官贵人)',
+            desc: 'มงคลด้านตำแหน่งหน้าที่ การติดต่อราชการ การขออนุมัติเอกสาร และการเข้าพบผู้มีอำนาจ'
+          });
+          goodSet.add('ติดต่อราชการ/ขออนุมัติ');
+        }
+        if (isFortunateHour) {
+          stars.push({
+            type: 'good',
+            shortEn: 'Fortunate Hour',
+            shortTh: 'ยามมงคลกำเนิด (长生/福星)',
+            name: 'ยามมงคลก่อเกิด (Fortunate / Birth Hour · 长生福星)',
+            desc: 'พลังการเติบโตและโชคลาภอันยั่งยืน เหมาะกับการเริ่มต้นสิ่งดีๆ และวางรากฐานระยะยาว'
+          });
+          goodSet.add('วางรากฐาน/เริ่มสิ่งใหม่');
+        }
         if (isSixHarmony) {
           stars.push({
             type: 'good',
-            name: 'ยามลักฮะสมพงศ์ (Combination of Branches · 六合)',
+            shortEn: 'Six Combo',
+            shortTh: 'ลักฮะสมพงศ์ (六合)',
+            name: 'ยามลักฮะสมพงศ์ (Six Combo · 六合)',
             desc: 'กิ่งยามสมพงศ์กับกิ่งวัน เสริมความราบรื่น เหมาะกับการเจรจา นำเสนองาน ประชุม นัดเดท และสร้างความสัมพันธ์'
           });
           ['ประชุมเจรจา', 'นัดเดท/สร้างความสัมพันธ์', 'นำเสนองาน/ประสานงาน'].forEach(a => goodSet.add(a));
@@ -705,7 +853,9 @@
         if (isThreeHarmony) {
           stars.push({
             type: 'good',
-            name: 'ยามซาฮะสามัคคี (Three Harmonies · 三合)',
+            shortEn: 'Three Harmony',
+            shortTh: 'ซาฮะสามัคคี (三合)',
+            name: 'ยามซาฮะสามัคคี (Three Harmony · 三合)',
             desc: 'ยามแห่งความปรองดองและการร่วมมือ เหมาะสร้างเครือข่ายพันธมิตร นัดประชุม นัดเดท และเจรจาร่วมทุน'
           });
           ['ประชุมเจรจา', 'นัดเดท/ความรัก', 'สร้างเครือข่ายพันธมิตร', 'ลงทุน/ธุรกรรมการเงิน', 'เซ็นสัญญา'].forEach(a => goodSet.add(a));
@@ -713,7 +863,9 @@
         if (isStemCombo) {
           stars.push({
             type: 'good',
-            name: 'ยามราศีบนสมพงศ์ (Combination of Stems · 天干五合)',
+            shortEn: 'Stem Combo Hour',
+            shortTh: 'ราศีบนสมพงศ์ (干合)',
+            name: 'ยามราศีบนสมพงศ์ (Stem Combo Hour · 天干五合)',
             desc: 'ราศีบนยามประสานกับดิถีวัน เปิดรับความร่วมมืออย่างสันติ เหมาะกับการขอความช่วยเหลือและจับคู่ธุรกิจ'
           });
           ['ขอความช่วยเหลือจากผู้ใหญ่', 'เจรจาประสานงาน'].forEach(a => goodSet.add(a));
@@ -721,7 +873,9 @@
         if (isTravelHorse) {
           stars.push({
             type: 'good',
-            name: 'ยามม้าเดินทาง (Messenger Horse · 驿马时)',
+            shortEn: 'Sky Horse',
+            shortTh: 'ม้าสวรรค์ (驿马)',
+            name: 'ยามม้าเดินทาง (Sky Horse / Messenger Horse · 驿马时)',
             desc: 'ยามแห่งความคล่องตัวและรวดเร็ว เหมาะเริ่มต้นการเดินทางหรือกิจกรรมที่ต้องการเห็นผลลัพธ์ไว'
           });
           if (!isDayBreaker && !isRoadVoid && !isEmptyHour) {
@@ -732,6 +886,8 @@
         if (isHappySpirit) {
           stars.push({
             type: 'good',
+            shortEn: 'Happy Spirit',
+            shortTh: 'เทพยินดี (喜神)',
             name: 'ยามเทพมงคลยินดี (Happy Spirit · 喜神时)',
             desc: 'ยามแห่งความสุขสมหวัง เหมาะกับงานมงคลรื่นเริง นัดเดท ฉลองครบรอบ หรือแต่งงาน'
           });
@@ -1155,8 +1311,9 @@
         clashZodiac: document.getElementById('tsClashZodiac'),
         shaDir: document.getElementById('tsShaDir'),
 
-        // Hourly Fortune (Ming Li Clock Description)
+        // Hourly Fortune (Ming Li Clock Description + Metasoft 12-Hour Stars Matrix)
         clockDayOverview: document.getElementById('tsClockDayOverview'),
+        hoursStarsMatrix: document.getElementById('tsHoursStarsMatrix'),
         hourFilterBar: document.getElementById('tsHourFilterBar'),
         extendedDescToggle: document.getElementById('tsExtendedDescToggle'),
         hoursGrid: document.getElementById('tsHoursGrid'),
@@ -1491,6 +1648,97 @@
         `;
       }
 
+      // 12-Column Chinese Metasoft Hourly Stars Matrix (ตารางรวมดาวประจำยาม 12 ชั่วยาม)
+      if (this.el.hoursStarsMatrix) {
+        const headerCells = info.hours.map(h => `
+          <th class="ts-mx-col ${h.isCurrent ? 'mx-now' : ''}" data-hour-idx="${h.idx}" title="คลิกเพื่อเลื่อนดูรายละเอียด ยาม ${h.py} (${h.timeRange})">
+            <div class="ts-mx-time">${h.timeRange.replace(' - ', '–')}</div>
+            <div class="ts-mx-gz el-${h.hourStem.elKey}">${h.hourGanZhi}</div>
+            <div class="ts-mx-py">${h.py} · ${h.hourBranch.thShort}</div>
+          </th>
+        `).join('');
+
+        const deityCells = info.hours.map(h => {
+          const cls = h.deity.type === '吉' ? 'mx-deity-good' : 'mx-deity-bad';
+          return `
+            <td class="ts-mx-deity-cell ${cls} ${h.isCurrent ? 'mx-now' : ''}" data-hour-idx="${h.idx}" title="${h.deity.desc}">
+              <div class="ts-mx-deity-en">${h.deity.en}</div>
+              <div class="ts-mx-deity-th">${h.deity.th}</div>
+            </td>
+          `;
+        }).join('');
+
+        const starsCells = info.hours.map(h => {
+          const specialStars = h.stars.filter(st => !st.isDeity);
+          const goodStars = specialStars.filter(st => st.type === 'good');
+          const badStars = specialStars.filter(st => st.type === 'bad');
+          const itemsHtml = [
+            ...goodStars.map(st => `
+              <div class="ts-mx-star good" title="${st.name}: ${st.desc}">
+                <span class="ts-mx-star-en">${st.shortEn || st.name}</span>
+                <span class="ts-mx-star-th">${st.shortTh || ''}</span>
+              </div>
+            `),
+            ...badStars.map(st => `
+              <div class="ts-mx-star bad" title="${st.name}: ${st.desc}">
+                <span class="ts-mx-star-en">${st.shortEn || st.name}</span>
+                <span class="ts-mx-star-th">${st.shortTh || ''}</span>
+              </div>
+            `)
+          ].join('');
+
+          return `
+            <td class="ts-mx-stars-cell ${h.isCurrent ? 'mx-now' : ''}" data-hour-idx="${h.idx}">
+              ${itemsHtml || '<span class="ts-mx-none">—</span>'}
+            </td>
+          `;
+        }).join('');
+
+        this.el.hoursStarsMatrix.innerHTML = `
+          <div class="ts-mx-header-bar">
+            <span><i class="fa-solid fa-stars"></i> ตารางรวมดาวประจำยาม 12 ชั่วยาม (Hourly Shen Sha · คลิกที่ช่องเพื่อเลื่อนดูรายละเอียดด้านล่าง)</span>
+            <span class="ts-mx-legend">
+              <span class="ts-mx-leg-dot good"></span> ดาวมงคล (Auspicious)
+              <span class="ts-mx-leg-dot bad"></span> ดาวต้องระวัง/ชง (Caution)
+            </span>
+          </div>
+          <div class="ts-mx-scroll">
+            <table class="ts-mx-table">
+              <thead>
+                <tr>${headerCells}</tr>
+              </thead>
+              <tbody>
+                <tr class="ts-mx-row-deity">${deityCells}</tr>
+                <tr class="ts-mx-row-stars">${starsCells}</tr>
+              </tbody>
+            </table>
+          </div>
+        `;
+
+        // Click any column to jump smoothly to that hour's detailed Ming Li row below
+        this.el.hoursStarsMatrix.querySelectorAll('[data-hour-idx]').forEach(cell => {
+          cell.addEventListener('click', () => {
+            const idx = cell.getAttribute('data-hour-idx');
+            // Reset filter to 'all' if currently hidden
+            if (this.hourFilter !== 'all') {
+              this.hourFilter = 'all';
+              if (this.el.hourFilterBar) {
+                this.el.hourFilterBar.querySelectorAll('.ts-hour-filter-btn').forEach(b => {
+                  b.classList.toggle('active', b.getAttribute('data-filter') === 'all');
+                });
+              }
+              this.renderDailyAlmanac();
+            }
+            const targetRow = document.getElementById(`tsClockRow_${idx}`);
+            if (targetRow) {
+              targetRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              targetRow.classList.add('ts-row-flash');
+              setTimeout(() => targetRow.classList.remove('ts-row-flash'), 1200);
+            }
+          });
+        });
+      }
+
       // 12 Shichen Hours — Ming Li / Chinese Metasoft Clock Description Table
       if (this.el.hoursGrid) {
         const filteredHours = info.hours.filter(h => {
@@ -1538,7 +1786,7 @@
             : '';
 
           return `
-            <div class="${rowClass}">
+            <div class="${rowClass}" id="tsClockRow_${h.idx}">
               <div class="ts-clock-left">
                 <div class="ts-clock-time">${h.timeRange}</div>
                 ${h.isCurrent ? '<span class="ts-hour-now-pill"><i class="fa-solid fa-circle-dot"></i> ยามขณะนี้</span>' : ''}
