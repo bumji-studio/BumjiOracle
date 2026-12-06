@@ -556,19 +556,42 @@
 
       const lunarDateString = `农历${isLeapMonth ? '闰' : ''}${lunarMonthNum}月${lunarDayNum < 10 ? '初' + lunarDayNum : lunarDayNum}日 (${lunarDayName})`;
 
-      // 3. Solar Year Pillar & Solar Month Pillar (ใช้สารทจีน 節氣 แม่นยำตรงกับ Ming Li / Chinese Metasoft)
-      const jieStartDays = [6, 4, 6, 5, 6, 6, 7, 8, 8, 8, 7, 7];
-      // Solar BaZi year changes at 立春 (Feb 4)
-      const baziYear = (month < 1 || (month === 1 && day < 4)) ? (year - 1) : year;
+      // 3. Solar Year Pillar & Solar Month Pillar (คำนวณสารทจีน 12 節氣 ด้วยสูตรดาราศาสตร์ Jean Meeus แม่นยำระดับนาที)
+      const getSolarJieDate = (yr, mIdx) => {
+        const targetLon = ((mIdx * 30) + 285) % 360;
+        const approxDays = [6, 4, 6, 5, 6, 6, 7, 8, 8, 8, 7, 7];
+        let jd = Date.UTC(yr, mIdx, approxDays[mIdx], 12, 0, 0) / 86400000 + 2440587.5;
+        for (let k = 0; k < 6; k++) {
+          const T = (jd - 2451545.0) / 36525.0;
+          const L0 = (280.46646 + 36000.76983 * T + 0.0003032 * T * T) % 360;
+          const M = (357.52911 + 35999.05029 * T - 0.0001537 * T * T) * Math.PI / 180;
+          const C = (1.914602 - 0.004817 * T) * Math.sin(M) +
+            (0.019993 - 0.000101 * T) * Math.sin(2 * M) +
+            0.000289 * Math.sin(3 * M);
+          const omega = (125.04 - 1934.136 * T) * Math.PI / 180;
+          const lon = (L0 + C - 0.00569 - 0.00478 * Math.sin(omega) + 3600) % 360;
+          let diff = targetLon - lon;
+          if (diff > 180) diff -= 360;
+          if (diff < -180) diff += 360;
+          jd += diff / 0.9856;
+        }
+        return new Date((jd - 2440587.5) * 86400000);
+      };
+
+      // Use noon Bangkok time (UTC+7 -> 05:00 UTC) for daily solar term boundary comparison
+      const dayNoonUTC = new Date(Date.UTC(year, month, day, 5, 0, 0));
+      const lichunDate = getSolarJieDate(year, 1);
+      const baziYear = dayNoonUTC < lichunDate ? (year - 1) : year;
       const yearStemIdx = ((baziYear - 4) % 10 + 10) % 10;
       const yearBranchIdx = ((baziYear - 4) % 12 + 12) % 12;
       const yearStem = STEMS[yearStemIdx];
       const yearBranch = BRANCHES[yearBranchIdx];
       const yearGanZhi = yearStem.zh + yearBranch.zh;
 
-      // Solar Month Branch (Feb 4+ -> 寅 idx 2, ..., Nov 7+ -> 亥 idx 11, Dec 7+ -> 子 idx 0, Jan 6+ -> 丑 idx 1)
+      // Exact Solar Month Branch from astronomical Jieqi boundary of this month
+      const curMonthJie = getSolarJieDate(year, month);
       let solarMonthIdx = month; // 0=Jan..11=Dec
-      if (day < jieStartDays[month]) {
+      if (dayNoonUTC < curMonthJie) {
         solarMonthIdx = (month + 11) % 12;
       }
       // Map solarMonthIdx (1=Feb -> 寅=2, 2=Mar -> 卯=3, ..., 10=Nov -> 亥=11, 11=Dec -> 子=0, 0=Jan -> 丑=1)
@@ -1030,8 +1053,9 @@
         };
       });
 
-      // 8B. Real Daily Sha / Breaker Warnings & Calendar Activity Icons (Ming Li Formula-Driven)
+      // 8B. Real Daily Sha / Breaker Warnings, Classical Day Shen Sha (协纪辨方书) & Calendar Activity Icons
       const dayWarnings = [];
+      const dayAuspiciousStars = [];
       const isYearBreakerDay = ((dayBranchIdx + 6) % 12) === yearBranchIdx;
       const isMonthBreakerDay = ((dayBranchIdx + 6) % 12) === monthBranchIdx;
       const isMonthYearClash = ((monthBranchIdx + 6) % 12) === yearBranchIdx;
@@ -1055,20 +1079,73 @@
       if (isMonthBreakerDay) dayWarnings.push('ชงเดือน (Clash day/month · 月破)');
       if (isMonthYearClash) dayWarnings.push('เดือนชงปี (Direct clash month/year)');
 
+      // Classical Day Shen Sha (协纪辨方书):
+      // 1) 月德贵人 (Monthly Virtue Star): 寅午戌->丙, 申子辰->壬, 亥卯未->甲, 巳酉丑->庚
+      const monthVirtueStemMap = { 2: 2, 6: 2, 10: 2, 8: 8, 0: 8, 4: 8, 11: 0, 3: 0, 7: 0, 5: 6, 9: 6, 1: 6 };
+      const isMonthlyVirtue = dayStemIdx === monthVirtueStemMap[monthBranchIdx];
+      if (isMonthlyVirtue) dayAuspiciousStars.push('ดาวคุณธรรมเดือน (Monthly Virtue · 月德)');
+
+      // 2) 天德贵人 (Heavenly Virtue Star): 寅丁 卯申 辰壬 巳辛 午亥 未甲 申癸 酉寅 戌丙 亥乙 子巳 丑庚
+      const heavenVirtueMap = {
+        2: { s: 3 }, 3: { b: 8 }, 4: { s: 8 }, 5: { s: 7 }, 6: { b: 11 }, 7: { s: 0 },
+        8: { s: 9 }, 9: { b: 2 }, 10: { s: 2 }, 11: { s: 1 }, 0: { b: 5 }, 1: { s: 6 }
+      };
+      const hvRule = heavenVirtueMap[monthBranchIdx];
+      const isHeavenlyVirtue = hvRule && ((hvRule.s !== undefined && dayStemIdx === hvRule.s) || (hvRule.b !== undefined && dayBranchIdx === hvRule.b));
+      if (isHeavenlyVirtue) dayAuspiciousStars.push('ดาวคุณธรรมฟ้า (Heavenly Virtue · 天德)');
+
+      // 3) 天赦日 (Heavenly Pardon Day): Spring 戊寅, Summer 甲午, Autumn 戊申, Winter 甲子
+      const seasonIdx = [2, 3, 4].includes(monthBranchIdx) ? 0 : [5, 6, 7].includes(monthBranchIdx) ? 1 : [8, 9, 10].includes(monthBranchIdx) ? 2 : 3;
+      const isHeavenlyPardon = (seasonIdx === 0 && dayGanZhi === '戊寅') || (seasonIdx === 1 && dayGanZhi === '甲午') || (seasonIdx === 2 && dayGanZhi === '戊申') || (seasonIdx === 3 && dayGanZhi === '甲子');
+      if (isHeavenlyPardon) dayAuspiciousStars.push('วันฟ้าอภัยโทษ (Heavenly Pardon · 天赦日)');
+
+      // 4) 四废日 (Four Waste Days): Spring 庚申/辛酉, Summer 壬子/癸亥, Autumn 甲寅/乙卯, Winter 丙午/丁巳
+      const isFourWasteDay = (seasonIdx === 0 && (dayGanZhi === '庚申' || dayGanZhi === '辛酉')) ||
+        (seasonIdx === 1 && (dayGanZhi === '壬子' || dayGanZhi === '癸亥')) ||
+        (seasonIdx === 2 && (dayGanZhi === '甲寅' || dayGanZhi === '乙卯')) ||
+        (seasonIdx === 3 && (dayGanZhi === '丙午' || dayGanZhi === '丁巳'));
+      if (isFourWasteDay) dayWarnings.push('วันสี่สูญเปล่า (Four Waste · 四废日)');
+
+      // 5) 十恶大败日 (Ten Fierce Defeat Days — bad for wealth/finance)
+      const TEN_DEFEAT_DAYS = ['甲辰', '乙巳', '丙申', '丁亥', '戊戌', '己丑', '庚辰', '辛巳', '壬申', '癸亥'];
+      const isTenDefeatDay = TEN_DEFEAT_DAYS.includes(dayGanZhi);
+      if (isTenDefeatDay) dayWarnings.push('วันสิบชั่วใหญ่ (十恶大败 · ระวังการเงิน)');
+
+      // 6) 病符 / 死气 (Disease Day): dayBranch === (monthBranch + 3) % 12
+      const isDiseaseDay = dayBranchIdx === ((monthBranchIdx + 3) % 12);
+
       const baseOfficerIcons = OFFICER_ACTIVITY_ICONS[officerIdx] || { good: ['prayer'], bad: ['lawsuit'] };
       const dayGoodSet = new Set(baseOfficerIcons.good);
       const dayBadSet = new Set(baseOfficerIcons.bad);
 
-      // Apply real classical Sha / Breaker / 28-Mansion modifiers
-      const notSuitableImportant = !!(baseOfficerIcons.severe || isYearBreakerDay || isMonthBreakerDay);
+      // Apply real classical Sha / Breaker / Day Shen Sha / 28-Mansion modifiers
+      const notSuitableImportant = !!(baseOfficerIcons.severe || isYearBreakerDay || isMonthBreakerDay || isFourWasteDay);
 
-      if (notSuitableImportant) {
-        // Severe clash/breaker/Po/Bi day: only rest/prayer/demolish safe; mark not suitable for important deeds
+      if (notSuitableImportant && !isHeavenlyPardon) {
+        // Severe clash/breaker/Po/Bi/Four-Waste day: only rest/prayer/demolish safe
         dayGoodSet.clear();
         dayGoodSet.add('rest');
         if (officerIdx === 6) dayGoodSet.add('demolish');
         ['business', 'contract', 'wedding', 'finance', 'property', 'travel'].forEach(k => dayBadSet.add(k));
       } else {
+        if (isMonthlyVirtue || isHeavenlyVirtue) {
+          dayGoodSet.add('meeting');
+          dayGoodSet.add('prayer');
+          if (!hasYearSha && !hasMonthSha) dayGoodSet.add('love');
+        }
+        if (isHeavenlyPardon) {
+          ['prayer', 'contract', 'business', 'meeting', 'medical'].forEach(k => dayGoodSet.add(k));
+        }
+        if (isDiseaseDay) {
+          dayGoodSet.delete('medical');
+          dayBadSet.add('medical');
+        }
+        if (isTenDefeatDay) {
+          dayGoodSet.delete('finance');
+          dayGoodSet.delete('business');
+          dayBadSet.add('finance');
+          dayBadSet.add('business');
+        }
         if (hasYearSha || hasMonthSha) {
           // Three Killings days penalize renovation, property, travel, wedding, big finance/business
           ['renovation', 'property', 'travel', 'wedding', 'finance', 'business'].forEach(k => {
@@ -1138,6 +1215,8 @@
         isYellowPath,
         dayStatusTitle,
         dayWarnings,
+        dayAuspiciousStars,
+        isDiseaseDay,
         notSuitableImportant,
         dayGoodIcons,
         dayBadIcons,
