@@ -359,6 +359,50 @@
   // 10. 天干相冲 (Heavenly Stem Clash Hour: 甲庚, 乙辛, 丙壬, 丁癸)
   const STEM_CLASH_MAP = { 0: 6, 6: 0, 1: 7, 7: 1, 2: 8, 8: 2, 3: 9, 9: 3 };
 
+  // 11. Classical Three Killings (三煞 — 劫煞 Robbery Sha / 灾煞 Disaster Sha / 岁煞 Sha) by Year/Month Branch
+  const THREE_KILLINGS_BY_BRANCH = {
+    2: { robbery: 11, disaster: 0, sha: 1 },  6: { robbery: 11, disaster: 0, sha: 1 }, 10: { robbery: 11, disaster: 0, sha: 1 }, // 寅午戌 -> 亥子丑
+    8: { robbery: 5, disaster: 6, sha: 7 },   0: { robbery: 5, disaster: 6, sha: 7 },  4: { robbery: 5, disaster: 6, sha: 7 },  // 申子辰 -> 巳午未
+    11: { robbery: 8, disaster: 9, sha: 10 }, 3: { robbery: 8, disaster: 9, sha: 10 }, 7: { robbery: 8, disaster: 9, sha: 10 }, // 亥卯未 -> 申酉戌
+    5: { robbery: 2, disaster: 3, sha: 4 },   9: { robbery: 2, disaster: 3, sha: 4 },  1: { robbery: 2, disaster: 3, sha: 4 }   // 巳酉丑 -> 寅卯辰
+  };
+
+  // 12. Monthly Calendar Activity Icon Dictionary (Ming Li Icon System — 100% Real-Calculation Driven)
+  const CAL_ACTIVITY_ICONS = {
+    contract:   { icon: 'fa-file-signature',  label: 'เซ็นสัญญา / ตกลงข้อสัญญา' },
+    business:   { icon: 'fa-store',           label: 'เปิดธุรกิจ / เปิดร้าน / เปิดตัว' },
+    finance:    { icon: 'fa-sack-dollar',     label: 'ลงทุน / ธุรกรรมการเงิน / เก็บทรัพย์' },
+    meeting:    { icon: 'fa-people-group',    label: 'ประชุมเจรจา / พบผู้ใหญ่ / พันธมิตร' },
+    love:       { icon: 'fa-heart',           label: 'นัดเดท / ความรัก / เสริมเสน่ห์' },
+    wedding:    { icon: 'fa-ring',            label: 'แต่งงาน / หมั้นหมาย / สู่ขอ' },
+    travel:     { icon: 'fa-plane-departure', label: 'เดินทางไกล / ท่องเที่ยว' },
+    property:   { icon: 'fa-house-chimney',   label: 'ซื้อบ้าน-ที่ดิน / ย้ายเข้าบ้านใหม่' },
+    renovation: { icon: 'fa-hammer',          label: 'ซ่อมแซม / ต่อเติม / ปรับฮวงจุ้ย' },
+    demolish:   { icon: 'fa-trowel-bricks',   label: 'รื้อถอน / ขุดเจาะ / ตัดแต่ง' },
+    medical:    { icon: 'fa-suitcase-medical',label: 'รักษาโรค / พบแพทย์ / ผ่าตัด' },
+    study:      { icon: 'fa-book-open',       label: 'การศึกษา / เริ่มเรียน / สอบ' },
+    prayer:     { icon: 'fa-hands-praying',   label: 'ทำบุญ / ไหว้พระ / สะเดาะเคราะห์' },
+    lawsuit:    { icon: 'fa-scale-balanced',  label: 'ขึ้นศาล / คดีความ / ฟ้องร้อง' },
+    funeral:    { icon: 'fa-cross',           label: 'งานอวมงคล / ฌาปนกิจ' },
+    rest:       { icon: 'fa-umbrella-beach',  label: 'พักผ่อน / เก็บตัว / วางแผนเงียบๆ' }
+  };
+
+  // Authentic Classical 12 Day Officer -> Activity Icons Base Mapping (建除十二神)
+  const OFFICER_ACTIVITY_ICONS = {
+    0:  { good: ['business', 'contract', 'meeting', 'travel', 'study', 'prayer'], bad: ['demolish', 'renovation', 'funeral'] }, // 建 Establish
+    1:  { good: ['medical', 'prayer', 'renovation', 'demolish', 'rest'], bad: ['wedding', 'contract', 'business', 'finance'] }, // 除 Remove
+    2:  { good: ['finance', 'business', 'wedding', 'contract', 'meeting', 'property', 'prayer'], bad: ['lawsuit', 'medical', 'funeral'] }, // 滿 Full
+    3:  { good: ['meeting', 'love', 'travel', 'wedding', 'renovation', 'prayer'], bad: ['lawsuit', 'funeral', 'demolish'] }, // 平 Balance
+    4:  { good: ['contract', 'wedding', 'property', 'business', 'meeting', 'finance', 'study'], bad: ['lawsuit', 'medical', 'travel'] }, // 定 Settle
+    5:  { good: ['contract', 'prayer', 'study', 'meeting', 'renovation'], bad: ['property', 'business', 'travel'] }, // 執 Initiate
+    6:  { good: ['demolish', 'medical', 'prayer'], bad: ['wedding', 'business', 'contract', 'finance', 'property', 'travel', 'meeting'], severe: true }, // 破 Destruction
+    7:  { good: ['prayer', 'rest', 'medical'], bad: ['travel', 'renovation', 'business', 'wedding', 'finance'] }, // 危 Danger
+    8:  { good: ['business', 'contract', 'wedding', 'finance', 'property', 'travel', 'meeting', 'study', 'medical'], bad: ['lawsuit', 'funeral'] }, // 成 Success
+    9:  { good: ['finance', 'property', 'contract', 'business', 'study', 'prayer'], bad: ['funeral', 'medical', 'travel'] }, // 收 Receive
+    10: { good: ['business', 'contract', 'wedding', 'property', 'travel', 'meeting', 'study', 'finance'], bad: ['funeral', 'demolish'] }, // 開 Open
+    11: { good: ['rest', 'prayer', 'demolish'], bad: ['business', 'wedding', 'contract', 'meeting', 'medical'], severe: true } // 閉 Close
+  };
+
   // 24 Solar Terms (节气) Approximations
   const SOLAR_TERMS = [
     { name: '小寒 (เสี่ยวหาน - หนาวน้อย)', m: 1, d: 6 },
@@ -986,6 +1030,69 @@
         };
       });
 
+      // 8B. Real Daily Sha / Breaker Warnings & Calendar Activity Icons (Ming Li Formula-Driven)
+      const dayWarnings = [];
+      const isYearBreakerDay = ((dayBranchIdx + 6) % 12) === yearBranchIdx;
+      const isMonthBreakerDay = ((dayBranchIdx + 6) % 12) === monthBranchIdx;
+      const isMonthYearClash = ((monthBranchIdx + 6) % 12) === yearBranchIdx;
+
+      const yrTK = THREE_KILLINGS_BY_BRANCH[yearBranchIdx];
+      const moTK = THREE_KILLINGS_BY_BRANCH[monthBranchIdx];
+      let hasYearSha = false;
+      let hasMonthSha = false;
+
+      if (yrTK) {
+        if (dayBranchIdx === yrTK.robbery) { dayWarnings.push('Robbery Sha ปี (劫煞)'); hasYearSha = true; }
+        else if (dayBranchIdx === yrTK.disaster) { dayWarnings.push('Disaster Sha ปี (灾煞)'); hasYearSha = true; }
+        else if (dayBranchIdx === yrTK.sha) { dayWarnings.push('Sha ปี (岁煞)'); hasYearSha = true; }
+      }
+      if (moTK) {
+        if (dayBranchIdx === moTK.robbery) { dayWarnings.push('Robbery Sha เดือน (劫煞)'); hasMonthSha = true; }
+        else if (dayBranchIdx === moTK.disaster) { dayWarnings.push('Disaster Sha เดือน (灾煞)'); hasMonthSha = true; }
+        else if (dayBranchIdx === moTK.sha) { dayWarnings.push('Sha เดือน (月煞)'); hasMonthSha = true; }
+      }
+      if (isYearBreakerDay) dayWarnings.push('ชงปี (Direct clash day/year · 岁破)');
+      if (isMonthBreakerDay) dayWarnings.push('ชงเดือน (Clash day/month · 月破)');
+      if (isMonthYearClash) dayWarnings.push('เดือนชงปี (Direct clash month/year)');
+
+      const baseOfficerIcons = OFFICER_ACTIVITY_ICONS[officerIdx] || { good: ['prayer'], bad: ['lawsuit'] };
+      const dayGoodSet = new Set(baseOfficerIcons.good);
+      const dayBadSet = new Set(baseOfficerIcons.bad);
+
+      // Apply real classical Sha / Breaker / 28-Mansion modifiers
+      const notSuitableImportant = !!(baseOfficerIcons.severe || isYearBreakerDay || isMonthBreakerDay);
+
+      if (notSuitableImportant) {
+        // Severe clash/breaker/Po/Bi day: only rest/prayer/demolish safe; mark not suitable for important deeds
+        dayGoodSet.clear();
+        dayGoodSet.add('rest');
+        if (officerIdx === 6) dayGoodSet.add('demolish');
+        ['business', 'contract', 'wedding', 'finance', 'property', 'travel'].forEach(k => dayBadSet.add(k));
+      } else {
+        if (hasYearSha || hasMonthSha) {
+          // Three Killings days penalize renovation, property, travel, wedding, big finance/business
+          ['renovation', 'property', 'travel', 'wedding', 'finance', 'business'].forEach(k => {
+            dayGoodSet.delete(k);
+            dayBadSet.add(k);
+          });
+          if (dayGoodSet.size === 0) dayGoodSet.add('rest');
+        }
+        if (mansion.auspice.includes('凶')) {
+          dayBadSet.add('lawsuit');
+          if (!dayGoodSet.has('finance') && officer.rating <= 3) dayBadSet.add('finance');
+        } else if (mansion.auspice.includes('吉ยิ่ง')) {
+          dayGoodSet.add('prayer');
+          if (!hasYearSha && !hasMonthSha) dayGoodSet.add('meeting');
+        }
+      }
+
+      // Ensure zero overlap between Good and Bad icons
+      dayBadSet.forEach(k => dayGoodSet.delete(k));
+      if (dayGoodSet.size === 0) dayGoodSet.add('rest');
+
+      const dayGoodIcons = Array.from(dayGoodSet).map(k => ({ key: k, ...CAL_ACTIVITY_ICONS[k] }));
+      const dayBadIcons = Array.from(dayBadSet).map(k => ({ key: k, ...CAL_ACTIVITY_ICONS[k] }));
+
       // 9. Deity Connection from JiuTian Arcana (defaultCards)
       const deityOracle = TongShuEngine.pickDeityForDay(dayStemIdx, dayBranchIdx, officerIdx);
 
@@ -1030,6 +1137,10 @@
         baseScore,
         isYellowPath,
         dayStatusTitle,
+        dayWarnings,
+        notSuitableImportant,
+        dayGoodIcons,
+        dayBadIcons,
         hours,
         deityOracle
       };
@@ -1900,14 +2011,39 @@
       const calData = TongShuEngine.getMonthDays(year, month);
       if (!this.el.calDaysGrid) return;
 
+      // Render Activity Icons Legend Strip above Calendar Grid
+      let legendStrip = document.getElementById('tsCalIconLegend');
+      if (!legendStrip && this.el.calDaysGrid.parentElement) {
+        legendStrip = document.createElement('div');
+        legendStrip.id = 'tsCalIconLegend';
+        legendStrip.className = 'ts-cal-icon-legend';
+        this.el.calDaysGrid.parentElement.insertBefore(legendStrip, this.el.calDaysGrid);
+      }
+      if (legendStrip) {
+        const legendKeys = ['contract', 'business', 'finance', 'meeting', 'love', 'wedding', 'travel', 'property', 'renovation', 'demolish', 'medical', 'study', 'prayer', 'lawsuit', 'funeral', 'rest'];
+        legendStrip.innerHTML = `
+          <div class="ts-cal-legend-title">
+            <span class="ts-cal-leg-badge good"><i class="fa-solid fa-plus"></i> มงคล / เหมาะทำ</span>
+            <span class="ts-cal-leg-badge bad"><i class="fa-solid fa-minus"></i> ไม่มงคล / ควรเลี่ยง</span>
+            <span class="ts-cal-leg-hint">ชี้เมาส์ที่ไอคอนเพื่อดูชื่อกิจกรรม · คลิกวันที่เพื่อดูฤกษ์ 12 ชั่วยาม</span>
+          </div>
+          <div class="ts-cal-legend-icons">
+            ${legendKeys.map(k => {
+              const item = CAL_ACTIVITY_ICONS[k];
+              return `<span class="ts-cal-legend-item" title="${item.label}"><i class="fa-solid ${item.icon}"></i> ${item.label.split(' / ')[0]}</span>`;
+            }).join('')}
+          </div>
+        `;
+      }
+
       const weekdaysHeader = `
-        <div class="ts-cal-cell-header sunday">อา.</div>
-        <div class="ts-cal-cell-header">จ.</div>
-        <div class="ts-cal-cell-header">อ.</div>
-        <div class="ts-cal-cell-header">พ.</div>
-        <div class="ts-cal-cell-header">พฤ.</div>
-        <div class="ts-cal-cell-header">ศ.</div>
-        <div class="ts-cal-cell-header saturday">ส.</div>
+        <div class="ts-cal-cell-header sunday">อาทิตย์</div>
+        <div class="ts-cal-cell-header">จันทร์</div>
+        <div class="ts-cal-cell-header">อังคาร</div>
+        <div class="ts-cal-cell-header">พุธ</div>
+        <div class="ts-cal-cell-header">พฤหัสบดี</div>
+        <div class="ts-cal-cell-header">ศุกร์</div>
+        <div class="ts-cal-cell-header saturday">เสาร์</div>
       `;
 
       let cellsHtml = '';
@@ -1916,66 +2052,92 @@
         cellsHtml += `<div class="ts-cal-day-cell empty"></div>`;
       }
 
-      const todayStr = new Date().toISOString().slice(0, 10);
-      const selectedStr = this.currentDate.toISOString().slice(0, 10);
+      const nowObj = new Date();
+      const todayStr = `${nowObj.getFullYear()}-${String(nowObj.getMonth() + 1).padStart(2, '0')}-${String(nowObj.getDate()).padStart(2, '0')}`;
+      const selectedStr = `${this.currentDate.getFullYear()}-${String(this.currentDate.getMonth() + 1).padStart(2, '0')}-${String(this.currentDate.getDate()).padStart(2, '0')}`;
 
       calData.days.forEach(d => {
         const info = d.info;
         const iso = info.isoDate;
         const isToday = iso === todayStr;
         const isSelected = iso === selectedStr;
-        const dotClass = info.isYellowPath ? 'dot-gold' : 'dot-caution';
 
-        let cellClass = 'ts-cal-day-cell';
+        let cellClass = 'ts-cal-day-cell ts-cal-mingli-cell';
         if (isToday) cellClass += ' is-today';
         if (isSelected) cellClass += ' is-selected';
+        if (info.notSuitableImportant) cellClass += ' is-avoid-day';
 
-        // Auspicious & moderate hours calculation for this day
-        const auspiciousHours = info.hours
-          .filter(h => h.isAuspicious)
-          .map(h => {
-            const isModerate = h.deity.zh === '司命';
-            const levelClass = isModerate ? 'moderate' : 'auspicious';
-            const levelText = isModerate ? 'ปานกลาง' : 'มงคล';
-            const timeStr = `${h.startH}.00-${h.endH}.00`;
-            return {
-              ...h,
-              levelClass,
-              levelText,
-              timeStr
-            };
-          });
-
-        // Prioritize daytime/active waking hours (07:00 - 22:00)
-        const daytimeHours = auspiciousHours.filter(h => h.startH >= 7 && h.startH <= 22);
-        const displayHours = (daytimeHours.length >= 2 ? daytimeHours : auspiciousHours).slice(0, 2);
-        const remainingCount = auspiciousHours.length - displayHours.length;
-
-        const hoursTooltip = auspiciousHours.map(h => `• ${h.timeStr} ${h.levelText} (${h.deity.th})`).join('\n');
-        const cellTitle = `${info.gregorianThai}\n${info.dayStatusTitle}\n\nช่วงเวลามงคล:\n${hoursTooltip}`;
+        const auspiciousCount = info.hours.filter(h => h.isAuspicious).length;
         const lunarText = info.lunarDayNum === 1 ? '初一' : (info.lunarDayNum === 15 ? '十五' : `${info.lunarDayNum}ค่ำ`);
+        const officerNum = (info.officerIdx || 0) + 1;
+
+        const warningsHtml = (info.dayWarnings && info.dayWarnings.length > 0)
+          ? `
+            <div class="ts-cal-warnings">
+              ${info.dayWarnings.map(w => `<div class="ts-cal-warn-strip" title="${w}">${w}</div>`).join('')}
+            </div>
+          `
+          : '';
+
+        const goodIconsHtml = (info.dayGoodIcons && info.dayGoodIcons.length > 0)
+          ? `
+            <div class="ts-cal-act-row good">
+              <span class="ts-cal-act-sign good" title="กิจกรรมมงคล / เหมาะทำ"><i class="fa-solid fa-plus"></i></span>
+              <div class="ts-cal-icons-wrap">
+                ${info.dayGoodIcons.map(ic => `<span class="ts-cal-icon good" title="เหมาะทำ: ${ic.label}"><i class="fa-solid ${ic.icon}"></i></span>`).join('')}
+              </div>
+            </div>
+          `
+          : '';
+
+        const badContentHtml = info.notSuitableImportant
+          ? `<span class="ts-cal-not-suitable-txt">ไม่เหมาะกับกิจการสำคัญ</span>`
+          : `
+            <div class="ts-cal-icons-wrap">
+              ${(info.dayBadIcons || []).map(ic => `<span class="ts-cal-icon bad" title="ควรเลี่ยง: ${ic.label}"><i class="fa-solid ${ic.icon}"></i></span>`).join('')}
+            </div>
+          `;
+
+        const badIconsHtml = (info.notSuitableImportant || (info.dayBadIcons && info.dayBadIcons.length > 0))
+          ? `
+            <div class="ts-cal-act-row bad">
+              <span class="ts-cal-act-sign bad" title="กิจกรรมไม่มงคล / ควรเลี่ยง"><i class="fa-solid fa-minus"></i></span>
+              ${badContentHtml}
+            </div>
+          `
+          : '';
+
+        const goodSummaryTxt = (info.dayGoodIcons || []).map(i => i.label.split(' / ')[0]).join(', ');
+        const badSummaryTxt = info.notSuitableImportant ? 'ไม่เหมาะกับกิจการสำคัญ' : (info.dayBadIcons || []).map(i => i.label.split(' / ')[0]).join(', ');
+        const cellTitle = `${info.gregorianThai}\nเสาวัน: ${info.dayGanZhi} (${info.dayStem.elTh}·${info.dayBranch.thShort}) | ${officerNum}. ${info.officer.th}\nชงปี: ${info.clashZodiac}\nเหมาะทำ: ${goodSummaryTxt}\nควรเลี่ยง: ${badSummaryTxt}\nยามมงคล: ${auspiciousCount} ช่วง (คลิกเพื่อดูรายละเอียด 12 ชั่วยาม)`;
 
         cellsHtml += `
           <div class="${cellClass}" data-date="${iso}" title="${cellTitle}">
-            <div class="ts-cal-day-top">
-              <div class="ts-cal-num-wrap">
-                <span class="ts-cal-gregorian-num">${d.dayNum}</span>
-                <span class="ts-cal-lunar-mini">${lunarText}</span>
-              </div>
-              <div class="ts-cal-top-right">
-                <span class="ts-cal-officer-mini">${info.officer.zh}</span>
-                <span class="ts-cal-status-dot ${dotClass}" title="${info.officer.th}"></span>
-              </div>
+            <div class="ts-cal-ml-top">
+              <span class="ts-cal-lunar-pill">${lunarText}</span>
+              <span class="ts-cal-big-num">${d.dayNum}</span>
             </div>
-            <div class="ts-cal-hours-box">
-              ${displayHours.map(h => `
-                <div class="ts-cal-hour-row" title="${h.timeStr} ${h.levelText} (${h.deity.th})">
-                  <span class="ts-cal-hdot ${h.levelClass}"></span>
-                  <span class="ts-cal-htime">${h.timeStr}</span>
-                  <span class="ts-cal-hlabel ${h.levelClass}">${h.levelText}</span>
-                </div>
-              `).join('')}
-              ${remainingCount > 0 ? `<div class="ts-cal-more-hours">+${remainingCount} ยาม</div>` : ''}
+
+            <div class="ts-cal-ml-meta">
+              <div class="ts-cal-day-pillar">
+                <span class="ts-cal-gz el-${info.dayStem.elKey}">${info.dayGanZhi}</span>
+                <span>${info.dayBranch.thShort} · ${info.dayStem.elTh}</span>
+              </div>
+              <div class="ts-cal-officer-line">
+                <strong>${officerNum}. ${info.officer.py} (${info.officer.zh})</strong> ${info.officer.en}
+              </div>
+              ${warningsHtml}
+              <div class="ts-cal-clash-line">ชงปี: ${info.clashZodiac}</div>
+            </div>
+
+            <div class="ts-cal-ml-acts">
+              ${goodIconsHtml}
+              ${badIconsHtml}
+            </div>
+
+            <div class="ts-cal-ml-footer">
+              <span class="ts-cal-good-hrs">${auspiciousCount > 0 ? `ยามมงคล ${auspiciousCount} ช่วง` : 'เน้นพักผ่อน'}</span>
+              <span class="ts-cal-view-arrow">12 ยาม →</span>
             </div>
           </div>
         `;
