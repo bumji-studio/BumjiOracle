@@ -494,6 +494,28 @@
   // 2. CORE CALCULATION ENGINE
   // ==========================================================================
 
+  // Shared Astronomical Solar Term (12 節氣) Calculator — Jean Meeus Formula
+  function getSolarJieDate(yr, mIdx) {
+    const targetLon = ((mIdx * 30) + 285) % 360;
+    const approxDays = [6, 4, 6, 5, 6, 6, 7, 8, 8, 8, 7, 7];
+    let jd = Date.UTC(yr, mIdx, approxDays[mIdx], 12, 0, 0) / 86400000 + 2440587.5;
+    for (let k = 0; k < 6; k++) {
+      const T = (jd - 2451545.0) / 36525.0;
+      const L0 = (280.46646 + 36000.76983 * T + 0.0003032 * T * T) % 360;
+      const M = (357.52911 + 35999.05029 * T - 0.0001537 * T * T) * Math.PI / 180;
+      const C = (1.914602 - 0.004817 * T) * Math.sin(M) +
+        (0.019993 - 0.000101 * T) * Math.sin(2 * M) +
+        0.000289 * Math.sin(3 * M);
+      const omega = (125.04 - 1934.136 * T) * Math.PI / 180;
+      const lon = (L0 + C - 0.00569 - 0.00478 * Math.sin(omega) + 3600) % 360;
+      let diff = targetLon - lon;
+      if (diff > 180) diff -= 360;
+      if (diff < -180) diff += 360;
+      jd += diff / 0.9856;
+    }
+    return new Date((jd - 2440587.5) * 86400000);
+  }
+
   const TongShuEngine = {
     /**
      * Compute comprehensive Chinese Almanac info for any JavaScript Date
@@ -556,28 +578,7 @@
 
       const lunarDateString = `农历${isLeapMonth ? '闰' : ''}${lunarMonthNum}月${lunarDayNum < 10 ? '初' + lunarDayNum : lunarDayNum}日 (${lunarDayName})`;
 
-      // 3. Solar Year Pillar & Solar Month Pillar (คำนวณสารทจีน 12 節氣 ด้วยสูตรดาราศาสตร์ Jean Meeus แม่นยำระดับนาที)
-      const getSolarJieDate = (yr, mIdx) => {
-        const targetLon = ((mIdx * 30) + 285) % 360;
-        const approxDays = [6, 4, 6, 5, 6, 6, 7, 8, 8, 8, 7, 7];
-        let jd = Date.UTC(yr, mIdx, approxDays[mIdx], 12, 0, 0) / 86400000 + 2440587.5;
-        for (let k = 0; k < 6; k++) {
-          const T = (jd - 2451545.0) / 36525.0;
-          const L0 = (280.46646 + 36000.76983 * T + 0.0003032 * T * T) % 360;
-          const M = (357.52911 + 35999.05029 * T - 0.0001537 * T * T) * Math.PI / 180;
-          const C = (1.914602 - 0.004817 * T) * Math.sin(M) +
-            (0.019993 - 0.000101 * T) * Math.sin(2 * M) +
-            0.000289 * Math.sin(3 * M);
-          const omega = (125.04 - 1934.136 * T) * Math.PI / 180;
-          const lon = (L0 + C - 0.00569 - 0.00478 * Math.sin(omega) + 3600) % 360;
-          let diff = targetLon - lon;
-          if (diff > 180) diff -= 360;
-          if (diff < -180) diff += 360;
-          jd += diff / 0.9856;
-        }
-        return new Date((jd - 2440587.5) * 86400000);
-      };
-
+      // 3. Solar Year Pillar & Solar Month Pillar (ใช้สูตรดาราศาสตร์ Jean Meeus แม่นยำระดับนาที)
       // Use noon Bangkok time (UTC+7 -> 05:00 UTC) for daily solar term boundary comparison
       const dayNoonUTC = new Date(Date.UTC(year, month, day, 5, 0, 0));
       const lichunDate = getSolarJieDate(year, 1);
@@ -1402,6 +1403,497 @@
         totalDays,
         days
       };
+    },
+
+    // ========================================================================
+    // PERSONAL DATE SELECTION ENGINE (个人择日 — BaZi × TongShu Matching)
+    // ========================================================================
+    buildPersonalProfile: function (params) {
+      const {
+        name = 'เจ้าชะตา',
+        birthDate, // 'YYYY-MM-DD'
+        birthHour = 12,
+        birthMinute = 0,
+        gender = 'female',
+        isUnknownTime = false
+      } = params || {};
+
+      if (!birthDate || !/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return null;
+      const parts = birthDate.split('-').map(n => parseInt(n, 10));
+      const y = parts[0], m = parts[1] - 1, d = parts[2];
+
+      // Use astronomical Jieqi (Bangkok UTC+7 converted accurately to UTC)
+      const birthUTC = new Date(Date.UTC(y, m, d, birthHour - 7, birthMinute, 0));
+      const lichunDate = getSolarJieDate(y, 1);
+      const baziYear = birthUTC < lichunDate ? (y - 1) : y;
+      const yearStemIdx = ((baziYear - 4) % 10 + 10) % 10;
+      const yearBranchIdx = ((baziYear - 4) % 12 + 12) % 12;
+
+      const curMonthJie = getSolarJieDate(y, m);
+      let solarMonthIdx = m;
+      if (birthUTC < curMonthJie) solarMonthIdx = (m + 11) % 12;
+      const monthBranchIdx = (solarMonthIdx + 1) % 12;
+      const monthStemIdx = (((yearStemIdx % 5) * 2 + 2) + ((monthBranchIdx - 2 + 12) % 12)) % 10;
+
+      const baseUTC = Date.UTC(2000, 0, 1);
+      const targetUTC = Date.UTC(y, m, d);
+      const diffDays = Math.round((targetUTC - baseUTC) / 86400000);
+      const dayCycle = ((54 + diffDays) % 60 + 60) % 60;
+      const dayStemIdx = dayCycle % 10;
+      const dayBranchIdx = dayCycle % 12;
+
+      const hourBranchIdx = isUnknownTime ? -1 : Math.floor(((birthHour + 1) % 24) / 2);
+      const hourStemIdx = isUnknownTime ? -1 : (((dayStemIdx % 5) * 2) + hourBranchIdx) % 10;
+
+      // Try pulling exact Favorable Elements (喜用神) & DM strength from BaziEngine if loaded
+      let favorableElements = [];
+      let isStrongDM = null;
+      let baziChart = null;
+      if (typeof window !== 'undefined' && window.BaziEngine && typeof window.BaziEngine.calculateChart === 'function') {
+        try {
+          baziChart = window.BaziEngine.calculateChart({
+            birthDate,
+            birthHour: isUnknownTime ? 12 : birthHour,
+            birthMinute: isUnknownTime ? 0 : birthMinute,
+            gender,
+            name,
+            isUnknownTime
+          });
+          if (baziChart && Array.isArray(baziChart.favorableElements)) {
+            favorableElements = baziChart.favorableElements.slice();
+          }
+          if (baziChart && typeof baziChart.isStrong === 'boolean') {
+            isStrongDM = baziChart.isStrong;
+          }
+        } catch (e) {
+          console.warn('[TongShu Personal] BaziEngine fallback:', e);
+        }
+      }
+
+      // Fallback favorable elements calculation if BaziEngine unavailable
+      if (favorableElements.length === 0) {
+        const elCycle = ['wood', 'fire', 'earth', 'metal', 'water'];
+        const dmEl = STEMS[dayStemIdx].elKey;
+        const dmIdx = elCycle.indexOf(dmEl);
+        const resEl = elCycle[(dmIdx + 4) % 5];
+        const outEl = elCycle[(dmIdx + 1) % 5];
+        const weaEl = elCycle[(dmIdx + 2) % 5];
+        const powEl = elCycle[(dmIdx + 3) % 5];
+        const monthEl = BRANCHES[monthBranchIdx].elKey;
+        const strongFallback = (monthEl === dmEl || monthEl === resEl);
+        isStrongDM = strongFallback;
+        favorableElements = strongFallback ? [outEl, weaEl, powEl] : [resEl, dmEl];
+      }
+
+      const NOBLEMAN_BY_STEM = {
+        0: [1, 7], 4: [1, 7], 6: [1, 7],
+        1: [0, 8], 5: [0, 8],
+        2: [11, 9], 3: [11, 9],
+        8: [3, 5], 9: [3, 5],
+        7: [2, 6]
+      };
+      const PROSPERITY_BY_STEM = { 0: 2, 1: 3, 2: 5, 3: 6, 4: 5, 5: 6, 6: 8, 7: 9, 8: 11, 9: 0 };
+      const ACADEMIC_BY_STEM = { 0: 5, 1: 6, 2: 8, 3: 9, 4: 8, 5: 9, 6: 11, 7: 0, 8: 2, 9: 3 };
+      const SKY_HORSE_BY_BRANCH = { 8: 2, 0: 2, 4: 2, 2: 8, 6: 8, 10: 8, 5: 11, 9: 11, 1: 11, 11: 5, 3: 5, 7: 5 };
+      const PEACH_BY_BRANCH = { 8: 9, 0: 9, 4: 9, 2: 3, 6: 3, 10: 3, 5: 6, 9: 6, 1: 6, 11: 0, 3: 0, 7: 0 };
+
+      return {
+        name: (name || 'เจ้าชะตา').trim(),
+        birthDate,
+        birthHour,
+        birthMinute,
+        gender,
+        isUnknownTime,
+        yearStemIdx,
+        yearBranchIdx,
+        monthStemIdx,
+        monthBranchIdx,
+        dayStemIdx,
+        dayBranchIdx,
+        hourStemIdx,
+        hourBranchIdx,
+        yearStem: STEMS[yearStemIdx],
+        yearBranch: BRANCHES[yearBranchIdx],
+        monthStem: STEMS[monthStemIdx],
+        monthBranch: BRANCHES[monthBranchIdx],
+        dayStem: STEMS[dayStemIdx],
+        dayBranch: BRANCHES[dayBranchIdx],
+        hourStem: hourStemIdx >= 0 ? STEMS[hourStemIdx] : null,
+        hourBranch: hourBranchIdx >= 0 ? BRANCHES[hourBranchIdx] : null,
+        favorableElements,
+        isStrongDM,
+        noblemanBranchesDM: NOBLEMAN_BY_STEM[dayStemIdx] || [],
+        noblemanBranchesYr: NOBLEMAN_BY_STEM[yearStemIdx] || [],
+        prosperityBranch: PROSPERITY_BY_STEM[dayStemIdx],
+        academicBranch: ACADEMIC_BY_STEM[dayStemIdx],
+        skyHorseBranches: Array.from(new Set([SKY_HORSE_BY_BRANCH[yearBranchIdx], SKY_HORSE_BY_BRANCH[dayBranchIdx]])),
+        peachBranches: Array.from(new Set([PEACH_BY_BRANCH[yearBranchIdx], PEACH_BY_BRANCH[dayBranchIdx]])),
+        personalBreakerBranch: (yearBranchIdx + 6) % 12,
+        dayClashBranch: (dayBranchIdx + 6) % 12
+      };
+    },
+
+    evaluatePersonalHour: function (hourObj, person) {
+      if (!hourObj || !person) return null;
+      const SIX_COMBO = { 0: 1, 1: 0, 2: 11, 11: 2, 3: 10, 10: 3, 4: 9, 9: 4, 5: 8, 8: 5, 6: 7, 7: 6 };
+      const THREE_HARMONY = [[8, 0, 4], [11, 3, 7], [2, 6, 10], [5, 9, 1]];
+      const isThreeHarmony = (b1, b2) => b1 !== b2 && THREE_HARMONY.some(g => g.includes(b1) && g.includes(b2));
+
+      const hbIdx = BRANCHES.findIndex(b => b.zh === hourObj.branchZh);
+      const hsIdx = STEMS.findIndex(s => s.zh === hourObj.stemZh);
+      const hb = BRANCHES[hbIdx];
+      const hs = STEMS[hsIdx];
+
+      const positives = [];
+      const cautions = [];
+      let score = hourObj.isAuspicious ? 72 : (hourObj.qualityType === 'moderate' ? 54 : 32);
+
+      if (hourObj.isDayBreaker) {
+        score -= 18;
+        cautions.push('ยามชงวัน (日破)');
+      }
+      if (hourObj.isVoid) {
+        score -= 10;
+        cautions.push('ยามว่าง/คงบ่วง (空亡)');
+      }
+
+      // Personal interactions with the Hour
+      const isPersonalYrClash = hbIdx === person.personalBreakerBranch;
+      const isPersonalDayClash = hbIdx === person.dayClashBranch;
+      if (isPersonalYrClash) {
+        score -= 26;
+        cautions.push(`ชงปีเกิด (${person.yearBranch.thShort})`);
+      }
+      if (isPersonalDayClash) {
+        score -= 20;
+        cautions.push(`ชงเสาวัน (${person.dayBranch.thShort})`);
+      }
+
+      if (person.noblemanBranchesDM.includes(hbIdx)) {
+        score += 18;
+        positives.push('ยามเทพอุปถัมภ์ (天乙贵人)');
+      } else if (person.noblemanBranchesYr.includes(hbIdx)) {
+        score += 10;
+        positives.push('ยามอุปถัมภ์เสาปี');
+      }
+      if (hbIdx === person.prosperityBranch) {
+        score += 14;
+        positives.push('ยามลกซิ้ง/เปิดทรัพย์ (禄神)');
+      }
+      if (SIX_COMBO[hbIdx] === person.dayBranchIdx) {
+        score += 14;
+        positives.push('ยามลักฮะเสาวัน (六合)');
+      } else if (SIX_COMBO[hbIdx] === person.yearBranchIdx) {
+        score += 10;
+        positives.push('ยามลักฮะเสาปี (六合)');
+      } else if (isThreeHarmony(hbIdx, person.dayBranchIdx) || isThreeHarmony(hbIdx, person.yearBranchIdx)) {
+        score += 8;
+        positives.push('ยามซาฮะเสริมพลัง (三合)');
+      }
+
+      if (hs && hb) {
+        const sFav = person.favorableElements.includes(hs.elKey);
+        const bFav = person.favorableElements.includes(hb.elKey);
+        if (sFav && bFav) {
+          score += 12;
+          positives.push('ธาตุยามส่งเสริมดวงเต็มกำลัง');
+        } else if (sFav || bFav) {
+          score += 6;
+          positives.push('ธาตุยามช่วยเกื้อหนุน');
+        }
+      }
+
+      score = Math.min(98, Math.max(10, Math.round(score)));
+      let tier = 'neutral';
+      let label = 'ปานกลาง';
+      if (isPersonalYrClash || hourObj.isDayBreaker || score < 40) {
+        tier = 'avoid';
+        label = isPersonalYrClash ? 'ชงดวง · ควรเลี่ยง' : 'ควรเลี่ยง';
+      } else if (score >= 76 && !isPersonalDayClash) {
+        tier = 'best';
+        label = 'ดีมากสำหรับดวงนี้';
+      } else if (score >= 58) {
+        tier = 'good';
+        label = 'ดี · ใช้งานได้';
+      }
+
+      return {
+        hourObj,
+        score,
+        tier,
+        label,
+        isPersonalYrClash,
+        isPersonalDayClash,
+        positives,
+        cautions
+      };
+    },
+
+    evaluatePersonalDay: function (dayInfo, person) {
+      if (!dayInfo || !person) return null;
+
+      const SIX_COMBO = { 0: 1, 1: 0, 2: 11, 11: 2, 3: 10, 10: 3, 4: 9, 9: 4, 5: 8, 8: 5, 6: 7, 7: 6 };
+      const SIX_HARM = { 0: 7, 7: 0, 1: 6, 6: 1, 2: 5, 5: 2, 3: 4, 4: 3, 8: 11, 11: 8, 9: 10, 10: 9 };
+      const SIX_DESTROY = { 0: 9, 9: 0, 1: 4, 4: 1, 2: 11, 11: 2, 3: 6, 6: 3, 5: 8, 8: 5, 7: 10, 10: 7 };
+      const STEM_COMBO = { 0: 5, 5: 0, 1: 6, 6: 1, 2: 7, 7: 2, 3: 8, 8: 3, 4: 9, 9: 4 };
+      const THREE_HARMONY = [[8, 0, 4], [11, 3, 7], [2, 6, 10], [5, 9, 1]];
+      const PUNISH_MAP = {
+        0: [3], 3: [0],
+        2: [5, 8], 5: [2, 8], 8: [2, 5],
+        1: [10, 7], 10: [1, 7], 7: [1, 10]
+      };
+      const SELF_PUNISH = [4, 6, 9, 11];
+      const isThreeHarmony = (b1, b2) => b1 !== b2 && THREE_HARMONY.some(g => g.includes(b1) && g.includes(b2));
+      const isPunish = (b1, b2) => (PUNISH_MAP[b1] && PUNISH_MAP[b1].includes(b2)) || (b1 === b2 && SELF_PUNISH.includes(b1));
+
+      const dsIdx = STEMS.indexOf(dayInfo.dayStem);
+      const dbIdx = BRANCHES.indexOf(dayInfo.dayBranch);
+
+      const positives = [];
+      const cautions = [];
+      const shortBadges = []; // compact pills for monthly calendar cells
+
+      // Base score starts from universal TongShu day score (weighted 55%) + neutral 45% personal baseline
+      let score = Math.round(dayInfo.baseScore * 0.55 + 24);
+
+      // 1. Universal severe warnings carry through
+      if (dayInfo.notSuitableImportant) {
+        score -= 14;
+        cautions.push({
+          title: `ฤกษ์สากลควรระวัง (${dayInfo.officer.en} ${dayInfo.officer.zh})`,
+          detail: (dayInfo.dayWarnings && dayInfo.dayWarnings.length > 0) ? dayInfo.dayWarnings.join(' · ') : 'วันพลังไม่เหมาะสำหรับงานมงคลใหญ่'
+        });
+      } else if (dayInfo.isYellowPath) {
+        score += 6;
+        positives.push({
+          title: `วันหวงเต้า + เจ้าวัน ${dayInfo.officer.en} (${dayInfo.officer.zh})`,
+          detail: `ดาวประจำวัน ${dayInfo.dayValueDeity.th} เสริมพลังงานพื้นฐานของวันให้ราบรื่น`
+        });
+      }
+
+      // 2. Personal Breaker & Pillar Clashes (Critical Negative)
+      const isPersonalBreaker = dbIdx === person.personalBreakerBranch;
+      const isDayPillarClash = dbIdx === person.dayClashBranch;
+      const isMonthPillarClash = ((dbIdx + 6) % 12) === person.monthBranchIdx;
+      const isHourPillarClash = !person.isUnknownTime && person.hourBranchIdx >= 0 && ((dbIdx + 6) % 12) === person.hourBranchIdx;
+
+      if (isPersonalBreaker) {
+        score -= 36;
+        cautions.push({
+          title: `วันชงเจ้าชะตา (Personal Breaker · 冲年支)`,
+          detail: `วัน${dayInfo.dayBranch.thShort} ปะทะตรงกับปีเกิด ${person.yearBranch.thShort} (${person.yearBranch.zh}) — หลีกเลี่ยงงานมงคลใหญ่ เซ็นสัญญา และตัดสินใจสำคัญ`
+        });
+        shortBadges.push({ type: 'bad', text: 'ชงเจ้าชะตา' });
+      }
+      if (isDayPillarClash) {
+        score -= 24;
+        cautions.push({
+          title: `วันชงเสาวันเกิด / วังคู่ครอง (冲日支)`,
+          detail: `วัน${dayInfo.dayBranch.thShort} ชงเสาวัน ${person.dayBranch.thShort} (${person.dayBranch.zh}) — ระวังอารมณ์แปรปรวน คู่ครอง และความไม่นิ่งในเรื่องส่วนตัว`
+        });
+        if (!isPersonalBreaker) shortBadges.push({ type: 'bad', text: 'ชงเสาวัน' });
+      }
+      if (isMonthPillarClash) {
+        score -= 14;
+        cautions.push({
+          title: `วันชงเสาเดือน / การงาน (冲月支)`,
+          detail: `วัน${dayInfo.dayBranch.thShort} ชงเสาเดือน ${person.monthBranch.thShort} — ระวังแรงเสียดทานด้านการงาน ผู้ใหญ่ หรือแผนธุรกิจเปลี่ยนกะทันหัน`
+        });
+        if (shortBadges.length < 2) shortBadges.push({ type: 'warn', text: 'ชงการงาน' });
+      }
+      if (isHourPillarClash) {
+        score -= 9;
+        cautions.push({
+          title: `วันชงเสายาม / บริวาร-ลงทุน (冲时支)`,
+          detail: `วัน${dayInfo.dayBranch.thShort} ชงเสายาม ${person.hourBranch.thShort} — ระวังการสื่อสารกับลูกน้อง บริวาร หรือการลงทุนระยะสั้น`
+        });
+      }
+
+      // 3. Harm (六害), Punishment (刑), Destruction (六破)
+      if (SIX_HARM[dbIdx] === person.dayBranchIdx) {
+        score -= 12;
+        cautions.push({
+          title: `วันไห่เสาวัน (六害 · ระวังคนเข้าใจผิด)`,
+          detail: `วัน${dayInfo.dayBranch.thShort} เกิดไห่กับเสาวัน ${person.dayBranch.thShort} ควรตรวจสอบเอกสารและคำพูดให้รอบคอบ`
+        });
+        if (shortBadges.length < 2) shortBadges.push({ type: 'warn', text: 'ไห่เสาวัน' });
+      } else if (SIX_HARM[dbIdx] === person.yearBranchIdx) {
+        score -= 7;
+        cautions.push({
+          title: `วันไห่เสาปี (年支六害)`,
+          detail: `อาจมีความจุกจิกหรือความคาดหวังไม่ตรงกันกับผู้คนรอบข้าง`
+        });
+      }
+
+      if (isPunish(dbIdx, person.dayBranchIdx)) {
+        score -= 10;
+        cautions.push({
+          title: `วันเฮ้งเสาวัน (日支相刑 · กดดัน)`,
+          detail: `วัน${dayInfo.dayBranch.thShort} เกิดเฮ้งกับเสาวัน ${person.dayBranch.thShort} ระวังความเครียด กดดันตัวเอง หรือปัญหาเอกสาร`
+        });
+        if (shortBadges.length < 2) shortBadges.push({ type: 'warn', text: 'เฮ้งเสาวัน' });
+      }
+
+      if (SIX_DESTROY[dbIdx] === person.dayBranchIdx && !isDayPillarClash) {
+        score -= 5;
+        cautions.push({
+          title: `วันผัวะเสาวัน (六破)`,
+          detail: `อาจมีเรื่องจุกจิกขัดจังหวะเล็กน้อย ควรเผื่อเวลาไว้ล่วงหน้า`
+        });
+      }
+
+      // 4. Personal Positive Combinations (天干五合 / 六合 / 三合)
+      if (STEM_COMBO[dsIdx] === person.dayStemIdx) {
+        score += 12;
+        positives.push({
+          title: `วันฟ้าฮะดิถี (${dayInfo.dayStem.zh}${person.dayStem.zh} 天干五合)`,
+          detail: `ก้านฟ้าของวันฮะกับดิถีประจำตัว เสริมเสน่ห์ การเจรจาต่อรอง และความร่วมมือที่ลงตัว`
+        });
+        shortBadges.push({ type: 'good', text: 'ฟ้าฮะดิถี' });
+      }
+      if (SIX_COMBO[dbIdx] === person.dayBranchIdx) {
+        score += 16;
+        positives.push({
+          title: `วันลักฮะเสาวัน (${dayInfo.dayBranch.zh}${person.dayBranch.zh} 六合)`,
+          detail: `ราศีวันฮะเข้าคู่กับเสาวันเกิด ราบรื่น มีคนช่วยเหลือ เหมาะนัดสำคัญ เซ็นสัญญา หรือความรัก`
+        });
+        shortBadges.push({ type: 'good', text: 'ลักฮะเสาวัน' });
+      } else if (SIX_COMBO[dbIdx] === person.yearBranchIdx) {
+        score += 11;
+        positives.push({
+          title: `วันลักฮะเสาปี (${dayInfo.dayBranch.zh}${person.yearBranch.zh} 年支六合)`,
+          detail: `เปิดทางสังคม การติดต่อผู้ใหญ่ และการเปิดตลาดใหม่ได้อย่างคล่องตัว`
+        });
+        shortBadges.push({ type: 'good', text: 'ลักฮะเสาปี' });
+      } else if (isThreeHarmony(dbIdx, person.dayBranchIdx)) {
+        score += 10;
+        positives.push({
+          title: `วันซาฮะเสาวัน (三合เสริมพลัง)`,
+          detail: `พลังธาตุผสานกลมกลืนกับเสาวัน เหมาะประชุมทีม สร้างพันธมิตร และขยายงาน`
+        });
+        shortBadges.push({ type: 'good', text: 'ซาฮะวัน' });
+      } else if (isThreeHarmony(dbIdx, person.yearBranchIdx)) {
+        score += 7;
+        positives.push({
+          title: `วันซาฮะเสาปี (三合สังคม)`,
+          detail: `ช่วยเชื่อมโยงคอนเน็กชันและรับแรงสนับสนุนจากคนรอบข้าง`
+        });
+      }
+
+      // 5. Personal Nobleman / Prosperity / Academic / Sky Horse / Peach Blossom
+      const isNobleDM = person.noblemanBranchesDM.includes(dbIdx);
+      const isNobleYr = !isNobleDM && person.noblemanBranchesYr.includes(dbIdx);
+      if (isNobleDM) {
+        score += 18;
+        positives.push({
+          title: `วันเทพอุปถัมภ์ประจำตัว (天乙贵人日)`,
+          detail: `ดาวกุ้ยนั้งจากดิถี ${person.dayStem.zh} — ผู้ใหญ่เมตตา เจอคนช่วยเหลือ คลี่คลายปัญหาได้ดีเยี่ยม`
+        });
+        shortBadges.unshift({ type: 'gold', text: 'เทพอุปถัมภ์' });
+      } else if (isNobleYr) {
+        score += 11;
+        positives.push({
+          title: `วันเทพอุปถัมภ์เสาปี (年干贵人)`,
+          detail: `มีแรงหนุนจากสังคมภายนอก เหมาะพบลูกค้า ผู้ใหญ่ หรือขอความร่วมมือ`
+        });
+        shortBadges.push({ type: 'gold', text: 'อุปถัมภ์ปี' });
+      }
+
+      if (dbIdx === person.prosperityBranch) {
+        score += 14;
+        positives.push({
+          title: `วันลกซิ้ง / เปิดทรัพย์ (禄神日)`,
+          detail: `ดาวโชคลาภและรายได้ของดิถี ${person.dayStem.zh} — เหมาะเปิดบัญชี ปิดการขาย ลงทุน และรับทรัพย์`
+        });
+        shortBadges.push({ type: 'gold', text: 'ลกซิ้ง/ทรัพย์' });
+      }
+
+      if (dbIdx === person.academicBranch) {
+        score += 9;
+        positives.push({
+          title: `วันบุ้นเชียง / ปัญญา-เอกสาร (文昌日)`,
+          detail: `เด่นด้านการเรียน การสอบ การนำเสนองาน เซ็นสัญญา และวางแผนกลยุทธ์`
+        });
+        if (shortBadges.length < 3) shortBadges.push({ type: 'good', text: 'บุ้นเชียง' });
+      }
+
+      if (person.skyHorseBranches.includes(dbIdx)) {
+        score += 7;
+        positives.push({
+          title: `วันม้าเดินทาง / เร่งจังหวะ (驿马日)`,
+          detail: `เหมาะแก่การเดินทาง เจรจาต่างถิ่น เปิดตลาดใหม่ ส่งสินค้า หรือเร่งปิดดีล`
+        });
+        if (shortBadges.length < 3) shortBadges.push({ type: 'info', text: 'ม้าเดินทาง' });
+      }
+
+      if (person.peachBranches.includes(dbIdx)) {
+        score += 6;
+        positives.push({
+          title: `วันดอกท้อ / เสน่ห์-สังคม (桃花日)`,
+          detail: `เสริมเสน่ห์ เมตตามหานิยม เหมาะออกสื่อ พบลูกค้า สร้างเครือข่าย หรือเดต`
+        });
+      }
+
+      // 6. Personal Favorable Elements (喜用神)
+      const sFav = person.favorableElements.includes(dayInfo.dayStem.elKey);
+      const bFav = person.favorableElements.includes(dayInfo.dayBranch.elKey);
+      if (sFav && bFav) {
+        score += 14;
+        positives.push({
+          title: `ธาตุวันส่งเสริมดวงเต็มกำลัง (喜用神双旺)`,
+          detail: `ทั้งก้านฟ้า (${dayInfo.dayStem.elTh}) และกิ่งดิน (${dayInfo.dayBranch.element}) เป็นธาตุส่งเสริมดวงของ${person.name}`
+        });
+        if (shortBadges.length < 3) shortBadges.push({ type: 'good', text: 'ธาตุส่งเสริม' });
+      } else if (sFav || bFav) {
+        score += 7;
+        positives.push({
+          title: `ธาตุวันช่วยเกื้อหนุนดวง (喜用神)`,
+          detail: `${sFav ? `ก้านฟ้าธาตุ${dayInfo.dayStem.elTh}` : `กิ่งดินธาตุ${dayInfo.dayBranch.element}`} ช่วยปรับสมดุลพลังงานให้เจ้าชะตา`
+        });
+      } else {
+        score -= 5;
+      }
+
+      score = Math.min(98, Math.max(10, Math.round(score)));
+
+      // Determine final Personal Tier
+      let tier = 'neutral';
+      let verdictLabel = 'ปานกลาง';
+      let verdictDesc = 'พลังงานกลางๆ ใช้ดำเนินกิจวัตรหรือเลือกใช้เฉพาะชั่วยามมงคลของวัน';
+      if (isPersonalBreaker || (isDayPillarClash && dayInfo.notSuitableImportant) || score < 40) {
+        tier = 'avoid';
+        verdictLabel = isPersonalBreaker ? 'ชงเจ้าชะตา · ควรเลี่ยง' : 'ควรระวัง · เลี่ยงงานใหญ่';
+        verdictDesc = isPersonalBreaker
+          ? 'วันนี้ชงตรงกับปีเกิดของเจ้าชะตา (Personal Breaker) ควรหลีกเลี่ยงการเริ่มต้นงานใหญ่ เซ็นสัญญา หรือพิธีมงคล'
+          : 'พลังงานวันปะทะหรือขัดกับผังดวงเจ้าชะตา เน้นงานประจำ พักผ่อน หรือใช้ความรอบคอบเป็นพิเศษ';
+      } else if (score >= 76 && !isDayPillarClash && !dayInfo.notSuitableImportant) {
+        tier = 'best';
+        verdictLabel = 'มงคลสูงสุดสำหรับดวงนี้';
+        verdictDesc = 'พลังงานทั้งฤกษ์สากลและผังดวงเฉพาะบุคคลเกื้อหนุนกันอย่างโดดเด่น แนะนำใช้สำหรับเรื่องสำคัญ';
+      } else if (score >= 58 && !isDayPillarClash) {
+        tier = 'good';
+        verdictLabel = 'ดี · ใช้งานได้';
+        verdictDesc = 'พลังงานสอดคล้องกับดวงชะตาในเกณฑ์ดี เหมาะนัดหมาย ทำงานสำคัญ และต่อยอดเป้าหมาย';
+      }
+
+      // Evaluate all 12 Shichen Hours specifically for this person
+      const personalHours = (dayInfo.hours || []).map(h => TongShuEngine.evaluatePersonalHour(h, person));
+      const bestHoursCount = personalHours.filter(h => h.tier === 'best' || h.tier === 'good').length;
+
+      return {
+        dayInfo,
+        score,
+        tier,
+        verdictLabel,
+        verdictDesc,
+        isPersonalBreaker,
+        isDayPillarClash,
+        positives,
+        cautions,
+        shortBadges: shortBadges.slice(0, 3),
+        personalHours,
+        bestHoursCount
+      };
     }
   };
 
@@ -1416,12 +1908,17 @@
   const TongShuApp = {
     currentDate: new Date(),
     currentMode: 'basic', // 'basic' (Today's hourly only) | 'expert' (Full almanac, finder, calendar)
-    currentSubView: 'almanac', // 'almanac' | 'finder' | 'calendar'
+    currentSubView: 'almanac', // 'almanac' | 'finder' | 'calendar' | 'personal'
     currentPurpose: 'opening',
     hourFilter: 'all', // 'all' | 'good' | 'avoid'
     showExtendedDesc: true,
     calendarYear: new Date().getFullYear(),
     calendarMonth: new Date().getMonth() + 1,
+    personalYear: new Date().getFullYear(),
+    personalMonth: new Date().getMonth() + 1,
+    personalProfile: null,
+    personalFilterTier: 'all',
+    personalSelectedIso: null,
     pickerViewYear: new Date().getFullYear(),
     pickerViewMonth: new Date().getMonth(),
     pickerOpen: false,
@@ -1489,6 +1986,7 @@
         if (this.el && this.el.subViewAlmanac) this.el.subViewAlmanac.classList.remove('hidden');
         if (this.el && this.el.subViewFinder) this.el.subViewFinder.classList.add('hidden');
         if (this.el && this.el.subViewCalendar) this.el.subViewCalendar.classList.add('hidden');
+        if (this.el && this.el.subViewPersonal) this.el.subViewPersonal.classList.add('hidden');
 
         if (toolbarCard) toolbarCard.style.display = 'none';
         if (heroCard) heroCard.style.display = 'none';
@@ -1535,11 +2033,33 @@
         subTabAlmanac: document.getElementById('tsSubTabAlmanac'),
         subTabFinder: document.getElementById('tsSubTabFinder'),
         subTabCalendar: document.getElementById('tsSubTabCalendar'),
+        subTabPersonal: document.getElementById('tsSubTabPersonal'),
 
         // Subview Containers
         subViewAlmanac: document.getElementById('tsSubViewAlmanac'),
         subViewFinder: document.getElementById('tsSubViewFinder'),
         subViewCalendar: document.getElementById('tsSubViewCalendar'),
+        subViewPersonal: document.getElementById('tsSubViewPersonal'),
+
+        // Personal Date Selection Elements
+        personalSavedSelect: document.getElementById('tsPersonalSavedSelect'),
+        personalForm: document.getElementById('tsPersonalForm'),
+        personalName: document.getElementById('tsPersonalName'),
+        personalBirthDate: document.getElementById('tsPersonalBirthDate'),
+        personalBirthHour: document.getElementById('tsPersonalBirthHour'),
+        personalBirthMinute: document.getElementById('tsPersonalBirthMinute'),
+        personalUnknownTime: document.getElementById('tsPersonalUnknownTime'),
+        personalGender: document.getElementById('tsPersonalGender'),
+        personalChartSummary: document.getElementById('tsPersonalChartSummary'),
+        personalCalendarSection: document.getElementById('tsPersonalCalendarSection'),
+        personalPrevMonthBtn: document.getElementById('tsPersonalPrevMonthBtn'),
+        personalNextMonthBtn: document.getElementById('tsPersonalNextMonthBtn'),
+        personalMonthSelect: document.getElementById('tsPersonalMonthSelect'),
+        personalYearSelect: document.getElementById('tsPersonalYearSelect'),
+        personalFilterBar: document.getElementById('tsPersonalFilterBar'),
+        personalMonthSummary: document.getElementById('tsPersonalMonthSummary'),
+        personalDayDetail: document.getElementById('tsPersonalDayDetail'),
+        personalCalGrid: document.getElementById('tsPersonalCalGrid'),
 
         // Daily View Elements
         heroDateGregorian: document.getElementById('tsHeroDateGregorian'),
@@ -1741,6 +2261,12 @@
       if (this.el.subTabCalendar) {
         this.el.subTabCalendar.addEventListener('click', () => self.switchSubView('calendar'));
       }
+      if (this.el.subTabPersonal) {
+        this.el.subTabPersonal.addEventListener('click', () => self.switchSubView('personal'));
+      }
+
+      // Personal Date Selection Form & Controls
+      this.initPersonalControls();
 
       // Purpose Pills
       if (this.el.purposePills) {
@@ -1839,10 +2365,10 @@
 
     switchSubView: function (subViewName) {
       this.currentSubView = subViewName;
-      const { subTabAlmanac, subTabFinder, subTabCalendar, subViewAlmanac, subViewFinder, subViewCalendar } = this.el;
+      const { subTabAlmanac, subTabFinder, subTabCalendar, subTabPersonal, subViewAlmanac, subViewFinder, subViewCalendar, subViewPersonal } = this.el;
 
-      [subTabAlmanac, subTabFinder, subTabCalendar].forEach(t => t?.classList.remove('active'));
-      [subViewAlmanac, subViewFinder, subViewCalendar].forEach(v => v?.classList.add('hidden'));
+      [subTabAlmanac, subTabFinder, subTabCalendar, subTabPersonal].forEach(t => t?.classList.remove('active'));
+      [subViewAlmanac, subViewFinder, subViewCalendar, subViewPersonal].forEach(v => v?.classList.add('hidden'));
 
       if (subViewName === 'almanac') {
         subTabAlmanac?.classList.add('active');
@@ -1856,6 +2382,13 @@
         subTabCalendar?.classList.add('active');
         subViewCalendar?.classList.remove('hidden');
         this.renderCalendar();
+      } else if (subViewName === 'personal') {
+        subTabPersonal?.classList.add('active');
+        subViewPersonal?.classList.remove('hidden');
+        this.populatePersonalSavedProfiles();
+        if (this.personalProfile) {
+          this.renderPersonalCalendar();
+        }
       }
     },
 
@@ -2024,6 +2557,9 @@
         this.renderFinder();
       } else if (this.currentSubView === 'calendar') {
         this.renderCalendar();
+      } else if (this.currentSubView === 'personal') {
+        this.populatePersonalSavedProfiles();
+        if (this.personalProfile) this.renderPersonalCalendar();
       }
     },
 
@@ -2606,6 +3142,523 @@
           }
         });
       });
+    },
+
+    // ========================================================================
+    // PERSONAL DATE SELECTION UI CONTROLLER (ฤกษ์เฉพาะบุคคล · 个人择日)
+    // ========================================================================
+    initPersonalControls: function () {
+      const self = this;
+
+      // Populate Hour (00..23) & Minute (00..59) dropdowns
+      if (this.el.personalBirthHour && this.el.personalBirthHour.options.length === 0) {
+        for (let h = 0; h < 24; h++) {
+          const opt = document.createElement('option');
+          opt.value = String(h);
+          opt.textContent = String(h).padStart(2, '0');
+          if (h === 12) opt.selected = true;
+          this.el.personalBirthHour.appendChild(opt);
+        }
+      }
+      if (this.el.personalBirthMinute && this.el.personalBirthMinute.options.length === 0) {
+        for (let m = 0; m < 60; m++) {
+          const opt = document.createElement('option');
+          opt.value = String(m);
+          opt.textContent = String(m).padStart(2, '0');
+          if (m === 0) opt.selected = true;
+          this.el.personalBirthMinute.appendChild(opt);
+        }
+      }
+
+      // Populate Personal Calendar Year Select (2024..2035)
+      if (this.el.personalYearSelect && this.el.personalYearSelect.options.length === 0) {
+        for (let y = 2024; y <= 2035; y++) {
+          const opt = document.createElement('option');
+          opt.value = String(y);
+          opt.textContent = `พ.ศ. ${y + 543} (${y})`;
+          if (y === this.personalYear) opt.selected = true;
+          this.el.personalYearSelect.appendChild(opt);
+        }
+      }
+
+      // Unknown time toggle
+      if (this.el.personalUnknownTime) {
+        this.el.personalUnknownTime.addEventListener('change', (e) => {
+          const disabled = e.target.checked;
+          if (this.el.personalBirthHour) this.el.personalBirthHour.disabled = disabled;
+          if (this.el.personalBirthMinute) this.el.personalBirthMinute.disabled = disabled;
+        });
+      }
+
+      // Saved BaZi Profiles Quick Picker
+      if (this.el.personalSavedSelect) {
+        this.el.personalSavedSelect.addEventListener('change', (e) => {
+          const pid = e.target.value;
+          if (!pid) return;
+          const profiles = (window.BaziApp && Array.isArray(window.BaziApp.savedProfiles)) ? window.BaziApp.savedProfiles : [];
+          const found = profiles.find(p => String(p.id) === String(pid));
+          if (!found) return;
+
+          if (this.el.personalName) this.el.personalName.value = found.name || '';
+          if (this.el.personalBirthDate && found.birthDate) this.el.personalBirthDate.value = found.birthDate;
+          if (this.el.personalGender && found.gender) this.el.personalGender.value = found.gender;
+
+          const unk = !!found.isUnknownTime || found.birthTime === 'ไม่ทราบเวลา';
+          if (this.el.personalUnknownTime) this.el.personalUnknownTime.checked = unk;
+          if (this.el.personalBirthHour) this.el.personalBirthHour.disabled = unk;
+          if (this.el.personalBirthMinute) this.el.personalBirthMinute.disabled = unk;
+
+          if (!unk && found.birthTime && found.birthTime.includes(':')) {
+            const tp = found.birthTime.split(':');
+            if (this.el.personalBirthHour) this.el.personalBirthHour.value = String(parseInt(tp[0], 10) || 0);
+            if (this.el.personalBirthMinute) this.el.personalBirthMinute.value = String(parseInt(tp[1], 10) || 0);
+          }
+
+          self.runPersonalCalculation();
+        });
+      }
+
+      // Form Submit
+      if (this.el.personalForm) {
+        this.el.personalForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          self.runPersonalCalculation();
+        });
+      }
+
+      // Month Navigation
+      if (this.el.personalPrevMonthBtn) {
+        this.el.personalPrevMonthBtn.addEventListener('click', () => {
+          self.personalMonth--;
+          if (self.personalMonth < 1) {
+            self.personalMonth = 12;
+            self.personalYear--;
+          }
+          self.personalSelectedIso = null;
+          self.renderPersonalCalendar();
+        });
+      }
+      if (this.el.personalNextMonthBtn) {
+        this.el.personalNextMonthBtn.addEventListener('click', () => {
+          self.personalMonth++;
+          if (self.personalMonth > 12) {
+            self.personalMonth = 1;
+            self.personalYear++;
+          }
+          self.personalSelectedIso = null;
+          self.renderPersonalCalendar();
+        });
+      }
+      if (this.el.personalMonthSelect) {
+        this.el.personalMonthSelect.addEventListener('change', (e) => {
+          self.personalMonth = parseInt(e.target.value, 10);
+          self.personalSelectedIso = null;
+          self.renderPersonalCalendar();
+        });
+      }
+      if (this.el.personalYearSelect) {
+        this.el.personalYearSelect.addEventListener('change', (e) => {
+          self.personalYear = parseInt(e.target.value, 10);
+          self.personalSelectedIso = null;
+          self.renderPersonalCalendar();
+        });
+      }
+
+      // Tier Filter Pills
+      if (this.el.personalFilterBar) {
+        this.el.personalFilterBar.addEventListener('click', (e) => {
+          const btn = e.target.closest('.ts-pfilter-btn');
+          if (!btn) return;
+          self.personalFilterTier = btn.getAttribute('data-tier') || 'all';
+          self.el.personalFilterBar.querySelectorAll('.ts-pfilter-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          self.renderPersonalCalendar();
+        });
+      }
+    },
+
+    populatePersonalSavedProfiles: function () {
+      const sel = this.el.personalSavedSelect;
+      if (!sel) return;
+      const currentVal = sel.value;
+      const profiles = (window.BaziApp && Array.isArray(window.BaziApp.savedProfiles)) ? window.BaziApp.savedProfiles : [];
+      sel.innerHTML = `<option value="">-- เลือกรายชื่อลูกดวงที่บันทึกไว้ (${profiles.length} คน) --</option>` +
+        profiles.map(p => `<option value="${p.id}">${p.name} (${p.birthDate || ''} · ${p.birthTime || ''})</option>`).join('');
+      if (currentVal && profiles.some(p => String(p.id) === String(currentVal))) {
+        sel.value = currentVal;
+      }
+    },
+
+    runPersonalCalculation: function () {
+      const birthDate = this.el.personalBirthDate ? this.el.personalBirthDate.value : '';
+      if (!birthDate) {
+        alert('กรุณาเลือกวันเดือนปีเกิดของเจ้าชะตาค่ะ');
+        return;
+      }
+      const name = (this.el.personalName && this.el.personalName.value.trim()) ? this.el.personalName.value.trim() : 'เจ้าชะตา';
+      const isUnknownTime = !!(this.el.personalUnknownTime && this.el.personalUnknownTime.checked);
+      const birthHour = this.el.personalBirthHour ? parseInt(this.el.personalBirthHour.value, 10) : 12;
+      const birthMinute = this.el.personalBirthMinute ? parseInt(this.el.personalBirthMinute.value, 10) : 0;
+      const gender = this.el.personalGender ? this.el.personalGender.value : 'female';
+
+      const profile = TongShuEngine.buildPersonalProfile({
+        name,
+        birthDate,
+        birthHour,
+        birthMinute,
+        gender,
+        isUnknownTime
+      });
+      if (!profile) return;
+
+      this.personalProfile = profile;
+      this.personalYear = this.currentDate.getFullYear();
+      this.personalMonth = this.currentDate.getMonth() + 1;
+      this.personalSelectedIso = null;
+
+      this.renderPersonalChartSummary();
+      if (this.el.personalCalendarSection) this.el.personalCalendarSection.classList.remove('hidden');
+      this.renderPersonalCalendar();
+    },
+
+    renderPersonalChartSummary: function () {
+      const box = this.el.personalChartSummary;
+      const p = this.personalProfile;
+      if (!box || !p) return;
+
+      const EL_TH_MAP = { wood: 'ไม้ (木)', fire: 'ไฟ (火)', earth: 'ดิน (土)', metal: 'ทอง (金)', water: 'น้ำ (水)' };
+      const favText = p.favorableElements.map(k => EL_TH_MAP[k] || k).join(' · ');
+      const nobleText = p.noblemanBranchesDM.map(i => `${BRANCHES[i].zh} (${BRANCHES[i].thShort})`).join(', ');
+      const breakerBr = BRANCHES[p.personalBreakerBranch];
+      const prosBr = BRANCHES[p.prosperityBranch];
+      const hourPillarHtml = p.isUnknownTime
+        ? `<div class="ts-p4-pillar"><span class="ts-p4-lbl">เสายาม</span><span class="ts-p4-gz muted">ไม่ระบุ</span><span class="ts-p4-sub">ไม่ทราบเวลา</span></div>`
+        : `<div class="ts-p4-pillar"><span class="ts-p4-lbl">เสายาม</span><span class="ts-p4-gz el-${p.hourStem.elKey}">${p.hourStem.zh}${p.hourBranch.zh}</span><span class="ts-p4-sub">${p.hourBranch.thShort}</span></div>`;
+
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div class="ts-p4-top">
+          <div class="ts-p4-who">
+            <span class="ts-p4-name"><i class="fa-solid fa-id-card"></i> ${p.name}</span>
+            <span class="ts-p4-meta">เกิด ${p.birthDate} ${p.isUnknownTime ? '(ไม่ทราบเวลา)' : `เวลา ${String(p.birthHour).padStart(2, '0')}:${String(p.birthMinute).padStart(2, '0')} น.`} · ดิถี <strong>${p.dayStem.zh} (${p.dayStem.elTh})</strong> ${p.isStrongDM === true ? '· ดิถีแข็งแรง' : p.isStrongDM === false ? '· ดิถีอ่อนแอ' : ''}</span>
+          </div>
+          <div class="ts-p4-pillars">
+            ${hourPillarHtml}
+            <div class="ts-p4-pillar is-dm"><span class="ts-p4-lbl">เสาวัน (ดิถี)</span><span class="ts-p4-gz el-${p.dayStem.elKey}">${p.dayStem.zh}${p.dayBranch.zh}</span><span class="ts-p4-sub">${p.dayBranch.thShort}</span></div>
+            <div class="ts-p4-pillar"><span class="ts-p4-lbl">เสาเดือน</span><span class="ts-p4-gz el-${p.monthStem.elKey}">${p.monthStem.zh}${p.monthBranch.zh}</span><span class="ts-p4-sub">${p.monthBranch.thShort}</span></div>
+            <div class="ts-p4-pillar"><span class="ts-p4-lbl">เสาปีเกิด</span><span class="ts-p4-gz el-${p.yearStem.elKey}">${p.yearStem.zh}${p.yearBranch.zh}</span><span class="ts-p4-sub">${p.yearBranch.thShort}</span></div>
+          </div>
+        </div>
+        <div class="ts-p4-highlights">
+          <span class="ts-p4-chip fav"><i class="fa-solid fa-sparkles"></i> ธาตุส่งเสริม (喜用神): <strong>${favText}</strong></span>
+          <span class="ts-p4-chip noble"><i class="fa-solid fa-crown"></i> วันเทพอุปถัมภ์ (贵人): <strong>${nobleText}</strong></span>
+          <span class="ts-p4-chip pros"><i class="fa-solid fa-coins"></i> วันลกซิ้ง/ทรัพย์ (禄神): <strong>${prosBr.zh} (${prosBr.thShort})</strong></span>
+          <span class="ts-p4-chip avoid"><i class="fa-solid fa-triangle-exclamation"></i> วันชงเจ้าชะตา (Personal Breaker): <strong>${breakerBr.zh} (${breakerBr.thShort})</strong></span>
+        </div>
+      `;
+    },
+
+    renderPersonalCalendar: function () {
+      const person = this.personalProfile;
+      if (!person || !this.el.personalCalGrid) return;
+      const self = this;
+
+      const year = this.personalYear;
+      const month = this.personalMonth;
+
+      if (this.el.personalMonthSelect) this.el.personalMonthSelect.value = String(month);
+      if (this.el.personalYearSelect) this.el.personalYearSelect.value = String(year);
+
+      const calData = TongShuEngine.getMonthDays(year, month);
+      const evaluatedDays = calData.days.map(d => ({
+        dayNum: d.dayNum,
+        dateObj: d.dateObj,
+        eval: TongShuEngine.evaluatePersonalDay(d.info, person)
+      }));
+
+      // Store cache for fast click lookup
+      this._personalMonthCache = evaluatedDays;
+
+      // Monthly Overview KPI + Top 5 Best Days
+      const bestList = evaluatedDays.filter(x => x.eval.tier === 'best');
+      const goodList = evaluatedDays.filter(x => x.eval.tier === 'good');
+      const neutralList = evaluatedDays.filter(x => x.eval.tier === 'neutral');
+      const avoidList = evaluatedDays.filter(x => x.eval.tier === 'avoid');
+
+      const top5 = evaluatedDays
+        .filter(x => !x.eval.isPersonalBreaker && x.eval.tier !== 'avoid')
+        .slice()
+        .sort((a, b) => b.eval.score - a.eval.score)
+        .slice(0, 5);
+
+      const thaiMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+      const mShort = thaiMonths[month - 1];
+
+      if (this.el.personalMonthSummary) {
+        this.el.personalMonthSummary.innerHTML = `
+          <div class="ts-pm-kpi-row">
+            <div class="ts-pm-kpi best">
+              <span class="ts-pm-kpi-num">${bestList.length}</span>
+              <span class="ts-pm-kpi-lbl">วันมงคลสูงสุด (ดีมาก)</span>
+            </div>
+            <div class="ts-pm-kpi good">
+              <span class="ts-pm-kpi-num">${goodList.length}</span>
+              <span class="ts-pm-kpi-lbl">วันดี · ใช้งานได้</span>
+            </div>
+            <div class="ts-pm-kpi neutral">
+              <span class="ts-pm-kpi-num">${neutralList.length}</span>
+              <span class="ts-pm-kpi-lbl">วันปานกลาง</span>
+            </div>
+            <div class="ts-pm-kpi avoid">
+              <span class="ts-pm-kpi-num">${avoidList.length}</span>
+              <span class="ts-pm-kpi-lbl">ควรเลี่ยง / ชงเจ้าชะตา</span>
+            </div>
+          </div>
+          <div class="ts-pm-top5-row">
+            <span class="ts-pm-top5-lbl"><i class="fa-solid fa-award"></i> Top 5 วันมงคลที่สุดในเดือนนี้สำหรับ ${person.name}:</span>
+            <div class="ts-pm-top5-chips">
+              ${top5.length > 0 ? top5.map(item => `
+                <button type="button" class="ts-pm-top-chip" data-iso="${item.eval.dayInfo.isoDate}">
+                  <strong>${item.dayNum} ${mShort}</strong> · ${item.eval.dayInfo.officer.en} (${item.eval.score}%)
+                </button>
+              `).join('') : '<span class="ts-pm-top-empty">เดือนนี้แนะนำเลือกใช้ชั่วยามมงคลเฉพาะวัน</span>'}
+            </div>
+          </div>
+        `;
+
+        this.el.personalMonthSummary.querySelectorAll('.ts-pm-top-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const iso = btn.getAttribute('data-iso');
+            self.selectPersonalDay(iso, true);
+          });
+        });
+      }
+
+      // Render 7-Column Personal Monthly Calendar Grid
+      const weekdaysHeader = `
+        <div class="ts-cal-cell-header sunday">อาทิตย์</div>
+        <div class="ts-cal-cell-header">จันทร์</div>
+        <div class="ts-cal-cell-header">อังคาร</div>
+        <div class="ts-cal-cell-header">พุธ</div>
+        <div class="ts-cal-cell-header">พฤหัสบดี</div>
+        <div class="ts-cal-cell-header">ศุกร์</div>
+        <div class="ts-cal-cell-header saturday">เสาร์</div>
+      `;
+
+      let cellsHtml = '';
+      for (let i = 0; i < calData.startingDayOfWeek; i++) {
+        cellsHtml += `<div class="ts-cal-day-cell empty"></div>`;
+      }
+
+      const nowObj = new Date();
+      const todayIso = `${nowObj.getFullYear()}-${String(nowObj.getMonth() + 1).padStart(2, '0')}-${String(nowObj.getDate()).padStart(2, '0')}`;
+      const filterTier = this.personalFilterTier || 'all';
+
+      evaluatedDays.forEach(item => {
+        const ev = item.eval;
+        const info = ev.dayInfo;
+        const iso = info.isoDate;
+        const isToday = iso === todayIso;
+        const isSelected = iso === this.personalSelectedIso;
+        const isDimmed = (filterTier !== 'all' && ev.tier !== filterTier);
+
+        const tierTextMap = {
+          best: `ดีมาก ${ev.score}%`,
+          good: `ดี ${ev.score}%`,
+          neutral: `กลาง ${ev.score}%`,
+          avoid: ev.isPersonalBreaker ? `ชงดวง ${ev.score}%` : `ระวัง ${ev.score}%`
+        };
+
+        const cls = [
+          'ts-cal-day-cell',
+          'ts-pcal-cell',
+          `tier-${ev.tier}`,
+          isToday ? 'is-today' : '',
+          isSelected ? 'is-selected' : '',
+          isDimmed ? 'is-dimmed' : ''
+        ].filter(Boolean).join(' ');
+
+        const badgesHtml = ev.shortBadges.map(b => `<span class="ts-pcal-tag ${b.type}">${b.text}</span>`).join('');
+
+        cellsHtml += `
+          <div class="${cls}" data-iso="${iso}">
+            <div class="ts-pcal-top">
+              <span class="ts-pcal-tier-pill ${ev.tier}">${tierTextMap[ev.tier]}</span>
+              <span class="ts-cal-big-num">${item.dayNum}</span>
+            </div>
+
+            <div class="ts-pcal-meta">
+              <div class="ts-cal-day-pillar">
+                <span class="ts-cal-gz el-${info.dayStem.elKey}">${info.dayGanZhi}</span>
+                <span>${info.dayBranch.thShort} · ${info.dayStem.elTh}</span>
+              </div>
+              <div class="ts-cal-officer-line">
+                <strong class="ts-cal-off-en ${info.officer.badgeClass || ''}">${info.officerIdx + 1}. ${info.officer.en}</strong> (${info.officer.zh})
+              </div>
+            </div>
+
+            <div class="ts-pcal-tags-wrap">
+              ${badgesHtml || `<span class="ts-pcal-tag muted">${info.isClassicHuangDao ? 'หวงเต้า' : 'เฮยเต้า'}</span>`}
+            </div>
+
+            <div class="ts-cal-ml-footer">
+              <span class="ts-cal-good-hrs">ยามดี ${ev.bestHoursCount} ช่วง</span>
+              <span class="ts-cal-view-arrow">รายละเอียด →</span>
+            </div>
+          </div>
+        `;
+      });
+
+      this.el.personalCalGrid.innerHTML = weekdaysHeader + cellsHtml;
+
+      this.el.personalCalGrid.querySelectorAll('.ts-pcal-cell').forEach(cell => {
+        cell.addEventListener('click', () => {
+          const iso = cell.getAttribute('data-iso');
+          self.selectPersonalDay(iso, true);
+        });
+      });
+
+      // Keep detail panel closed until user clicks a day (or refresh if one is already selected in this month)
+      if (this.personalSelectedIso && evaluatedDays.some(x => x.eval.dayInfo.isoDate === this.personalSelectedIso)) {
+        this.renderPersonalDayDetail(this.personalSelectedIso, false);
+      } else if (this.el.personalDayDetail) {
+        this.el.personalDayDetail.classList.add('hidden');
+      }
+    },
+
+    selectPersonalDay: function (iso, shouldScroll) {
+      this.personalSelectedIso = iso;
+      if (this.el.personalCalGrid) {
+        this.el.personalCalGrid.querySelectorAll('.ts-pcal-cell').forEach(c => {
+          c.classList.toggle('is-selected', c.getAttribute('data-iso') === iso);
+        });
+      }
+      this.renderPersonalDayDetail(iso, shouldScroll);
+    },
+
+    renderPersonalDayDetail: function (iso, shouldScroll) {
+      const box = this.el.personalDayDetail;
+      const person = this.personalProfile;
+      if (!box || !person || !this._personalMonthCache) return;
+
+      const found = this._personalMonthCache.find(x => x.eval.dayInfo.isoDate === iso);
+      if (!found) return;
+
+      const ev = found.eval;
+      const info = ev.dayInfo;
+      const self = this;
+
+      const positivesHtml = ev.positives.length > 0
+        ? ev.positives.map(item => `<li><strong>${item.title}:</strong> ${item.detail}</li>`).join('')
+        : '<li>ไม่มีดาวเสริมเฉพาะบุคคลโดดเด่นในวันนี้ (ใช้พิจารณาจากชั่วยามมงคลด้านล่าง)</li>';
+
+      const cautionsHtml = ev.cautions.length > 0
+        ? ev.cautions.map(item => `<li><strong>${item.title}:</strong> ${item.detail}</li>`).join('')
+        : '<li>ไม่พบจุดชง เฮ้ง ไห่ หรือปะทะหลักกับผังดวงเจ้าชะตาในวันนี้</li>';
+
+      const hoursHtml = ev.personalHours.map(ph => {
+        const h = ph.hourObj;
+        const notes = [...ph.positives, ...ph.cautions].slice(0, 3).join(' · ') || h.deity.th;
+        return `
+          <div class="ts-pday-hour-card tier-${ph.tier}">
+            <div class="ts-pday-hr-top">
+              <span class="ts-pday-hr-time">${h.timeRange}</span>
+              <span class="ts-pday-hr-badge ${ph.tier}">${ph.label} (${ph.score}%)</span>
+            </div>
+            <div class="ts-pday-hr-mid">
+              <span class="ts-pday-hr-gz el-${h.elKey}">${h.ganZhi}</span>
+              <span class="ts-pday-hr-name">${h.nameTh} · ${h.deity.th}</span>
+            </div>
+            <div class="ts-pday-hr-note">${notes}</div>
+          </div>
+        `;
+      }).join('');
+
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div class="ts-pday-header tier-${ev.tier}">
+          <div class="ts-pday-title-group">
+            <div class="ts-pday-kicker">รายละเอียดฤกษ์เฉพาะดวงของ <strong>${person.name}</strong></div>
+            <h4 class="ts-pday-date">${info.gregorianThai}</h4>
+            <div class="ts-pday-submeta">
+              <span>เสาวัน <strong>${info.dayGanZhi}</strong> (${info.dayStem.elTh} · ${info.dayBranch.th})</span>
+              <span>·</span>
+              <span>12 เจ้า: <strong>วัน ${info.officer.en} (${info.officer.zh})</strong></span>
+              <span>·</span>
+              <span>${info.dayStatusTitle}</span>
+            </div>
+          </div>
+          <div class="ts-pday-score-wrap">
+            <div class="ts-pday-score-badge ${ev.tier}">
+              <span class="ts-pday-score-num">${ev.score}%</span>
+              <span class="ts-pday-score-lbl">${ev.verdictLabel}</span>
+            </div>
+            <button type="button" class="ts-pday-close-btn" id="tsPdayCloseBtn" title="ปิดรายละเอียด">&times;</button>
+          </div>
+        </div>
+
+        <p class="ts-pday-verdict-desc">${ev.verdictDesc}</p>
+
+        <div class="ts-pday-analysis-grid">
+          <div class="ts-pday-col good">
+            <h5><i class="fa-solid fa-circle-check"></i> ปัจจัยเสริมดวงชะตา (${ev.positives.length})</h5>
+            <ul>${positivesHtml}</ul>
+          </div>
+          <div class="ts-pday-col bad">
+            <h5><i class="fa-solid fa-triangle-exclamation"></i> จุดควรระวัง / ปะทะดวง (${ev.cautions.length})</h5>
+            <ul>${cautionsHtml}</ul>
+          </div>
+        </div>
+
+        <div class="ts-pday-acts-bar">
+          <div class="ts-pday-act-line good">
+            <strong><i class="fa-solid fa-plus"></i> เหมาะทำ (宜):</strong>
+            <span>${ev.isPersonalBreaker ? 'พักผ่อน งานประจำ สะเดาะเคราะห์ (เลี่ยงงานมงคลใหญ่เพราะชงเจ้าชะตา)' : (info.officer.suitable || []).join(' · ')}</span>
+          </div>
+          <div class="ts-pday-act-line bad">
+            <strong><i class="fa-solid fa-minus"></i> ควรเลี่ยง (忌):</strong>
+            <span>${(info.officer.taboo || []).join(' · ')}</span>
+          </div>
+          <div class="ts-pday-act-line dir">
+            <strong><i class="fa-solid fa-compass"></i> ทิศมงคล:</strong>
+            <span>โชคลาภ: ${info.caiShenDir} · ยินดี: ${info.xiShenDir} · อุปถัมภ์: ${info.guiShenDir}</span>
+          </div>
+        </div>
+
+        <div class="ts-pday-hours-section">
+          <div class="ts-pday-hours-head">
+            <h5><i class="fa-solid fa-clock"></i> ฤกษ์ยาม 12 ชั่วยาม เฉพาะดวงของ ${person.name} (ยามดี ${ev.bestHoursCount} ช่วง)</h5>
+            <button type="button" class="ts-btn ts-btn-secondary ts-pday-open-daily-btn" id="tsPdayOpenDailyBtn">
+              <i class="fa-solid fa-arrow-up-right-from-square"></i> เปิดดูหน้าฤกษ์ประจำวันเต็มรูปแบบ
+            </button>
+          </div>
+          <div class="ts-pday-hours-grid">${hoursHtml}</div>
+        </div>
+      `;
+
+      const closeBtn = document.getElementById('tsPdayCloseBtn');
+      if (closeBtn) {
+        closeBtn.addEventListener('click', () => {
+          box.classList.add('hidden');
+          self.personalSelectedIso = null;
+          if (self.el.personalCalGrid) {
+            self.el.personalCalGrid.querySelectorAll('.ts-pcal-cell.is-selected').forEach(c => c.classList.remove('is-selected'));
+          }
+        });
+      }
+
+      const openDailyBtn = document.getElementById('tsPdayOpenDailyBtn');
+      if (openDailyBtn) {
+        openDailyBtn.addEventListener('click', () => {
+          const parts = iso.split('-');
+          self.currentDate = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+          self.switchSubView('almanac');
+        });
+      }
+
+      if (shouldScroll) {
+        box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
     },
 
     showBlessingToast: function () {

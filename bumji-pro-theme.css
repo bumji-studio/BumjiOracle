@@ -2001,6 +2001,702 @@ p,
   }
 }
 
+/* ==========================================================================
+   13. TONG SHU PERSONAL DATE SELECTION (ฤกษ์เฉพาะบุคคล · 个人择日)
+   ========================================================================== */
+#tongShuAppView .ts-personal-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0 !important;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  position: relative;
+}
+
+#tongShuAppView .ts-personal-card::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  right: -1px;
+  height: 2.5px;
+  background: linear-gradient(90deg, #ff7a18 0%, #e11d74 35%, #7c3aed 68%, #06b6d4 100%);
+}
+
+#tongShuAppView .ts-personal-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+#tongShuAppView .ts-personal-title {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600 !important;
+  color: #0b1026;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#tongShuAppView .ts-personal-sub {
+  margin: 0;
+  font-size: 12.5px;
+  color: #64748b;
+  font-weight: 400 !important;
+}
+
+#tongShuAppView .ts-personal-saved-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+#tongShuAppView .ts-personal-saved-label {
+  font-size: 12px;
+  color: #475569;
+  font-weight: 500 !important;
+  white-space: nowrap;
+}
+
+#tongShuAppView .ts-personal-saved-select {
+  min-width: 230px;
+  height: 36px;
+  border-radius: 0 !important;
+  border: 1px solid #cbd5e1 !important;
+  font-size: 12.5px;
+}
+
+#tongShuAppView .ts-personal-form-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1.1fr 1.1fr 0.8fr 1.3fr;
+  gap: 12px;
+  align-items: start;
+}
+
+#tongShuAppView .ts-pf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+#tongShuAppView .ts-pf-field > label {
+  font-size: 12px;
+  color: #334155;
+  font-weight: 500 !important;
+}
+
+#tongShuAppView .ts-pf-input,
+#tongShuAppView .ts-pf-select {
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0 !important;
+  background: #ffffff;
+  color: #0b1026;
+  font-family: 'Prompt', sans-serif;
+  font-size: 13px;
+  font-weight: 400 !important;
+  outline: none;
+}
+
+#tongShuAppView .ts-pf-input:focus,
+#tongShuAppView .ts-pf-select:focus {
+  border-color: #0b1026 !important;
+}
+
+#tongShuAppView .ts-pf-time-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+#tongShuAppView .ts-pf-time-row .ts-pf-select {
+  flex: 1;
+}
+
+#tongShuAppView .ts-pf-colon {
+  color: #64748b;
+  font-weight: 500;
+}
+
+#tongShuAppView .ts-pf-unknown-chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: #64748b;
+  font-weight: 400 !important;
+  margin-top: 2px;
+  cursor: pointer;
+}
+
+#tongShuAppView .ts-personal-calc-btn {
+  height: 38px;
+  width: 100%;
+  background: #0b1026 !important;
+  border: 1px solid #0b1026 !important;
+  color: #ffffff !important;
+  border-radius: 0 !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  justify-content: center;
+  cursor: pointer;
+  transition: opacity 0.16s ease;
+}
+
+#tongShuAppView .ts-personal-calc-btn:hover {
+  opacity: 0.9;
+}
+
+/* Natal 4 Pillars Summary Strip */
+#tongShuAppView .ts-personal-chart-summary {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #e2e8f0;
+}
+
+#tongShuAppView .ts-p4-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+#tongShuAppView .ts-p4-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#tongShuAppView .ts-p4-name {
+  font-size: 14.5px;
+  font-weight: 600 !important;
+  color: #0b1026;
+}
+
+#tongShuAppView .ts-p4-meta {
+  font-size: 12px;
+  color: #475569;
+  font-weight: 400 !important;
+}
+
+#tongShuAppView .ts-p4-pillars {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(76px, 1fr));
+  gap: 6px;
+}
+
+#tongShuAppView .ts-p4-pillar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  text-align: center;
+}
+
+#tongShuAppView .ts-p4-pillar.is-dm {
+  background: #ffffff;
+  border-color: #0b1026;
+  border-top: 2px solid #0b1026;
+}
+
+#tongShuAppView .ts-p4-lbl {
+  font-size: 10px;
+  color: #64748b;
+  font-weight: 400 !important;
+}
+
+#tongShuAppView .ts-p4-gz {
+  font-size: 16px;
+  font-weight: 600 !important;
+  line-height: 1.25;
+}
+
+#tongShuAppView .ts-p4-gz.muted {
+  font-size: 12px;
+  color: #94a3b8;
+  font-weight: 400 !important;
+}
+
+#tongShuAppView .ts-p4-sub {
+  font-size: 10.5px;
+  color: #475569;
+  font-weight: 400 !important;
+}
+
+#tongShuAppView .ts-p4-highlights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#tongShuAppView .ts-p4-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  border: 1px solid #e2e8f0;
+  background: #fafafa;
+  color: #334155;
+  font-weight: 400 !important;
+}
+#tongShuAppView .ts-p4-chip.fav { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+#tongShuAppView .ts-p4-chip.noble { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+#tongShuAppView .ts-p4-chip.pros { background: #eef2ff; border-color: #c7d2fe; color: #3730a3; }
+#tongShuAppView .ts-p4-chip.avoid { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+
+/* Personal Filter Pills & Monthly Summary KPI */
+#tongShuAppView .ts-personal-filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+#tongShuAppView .ts-pfilter-btn {
+  padding: 5px 11px;
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0 !important;
+  color: #475569 !important;
+  font-size: 12px;
+  font-weight: 500 !important;
+  cursor: pointer;
+}
+
+#tongShuAppView .ts-pfilter-btn.active {
+  background: #0b1026 !important;
+  border-color: #0b1026 !important;
+  color: #ffffff !important;
+}
+
+#tongShuAppView .ts-personal-month-summary {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  background: #fafafa;
+  border: 1px solid #e2e8f0;
+}
+
+#tongShuAppView .ts-pm-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+#tongShuAppView .ts-pm-kpi {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #94a3b8;
+}
+#tongShuAppView .ts-pm-kpi.best { border-left-color: #059669; }
+#tongShuAppView .ts-pm-kpi.good { border-left-color: #2563eb; }
+#tongShuAppView .ts-pm-kpi.neutral { border-left-color: #94a3b8; }
+#tongShuAppView .ts-pm-kpi.avoid { border-left-color: #dc2626; }
+
+#tongShuAppView .ts-pm-kpi-num {
+  font-size: 20px;
+  font-weight: 600 !important;
+  color: #0b1026;
+}
+#tongShuAppView .ts-pm-kpi.best .ts-pm-kpi-num { color: #059669; }
+#tongShuAppView .ts-pm-kpi.good .ts-pm-kpi-num { color: #2563eb; }
+#tongShuAppView .ts-pm-kpi.avoid .ts-pm-kpi-num { color: #dc2626; }
+
+#tongShuAppView .ts-pm-kpi-lbl {
+  font-size: 11.5px;
+  color: #475569;
+  font-weight: 400 !important;
+}
+
+#tongShuAppView .ts-pm-top5-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #e2e8f0;
+}
+
+#tongShuAppView .ts-pm-top5-lbl {
+  font-size: 12px;
+  color: #0b1026;
+  font-weight: 500 !important;
+}
+
+#tongShuAppView .ts-pm-top5-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#tongShuAppView .ts-pm-top-chip {
+  padding: 4px 10px;
+  background: #ecfdf5 !important;
+  border: 1px solid #6ee7b7 !important;
+  border-radius: 0 !important;
+  color: #065f46 !important;
+  font-size: 11.5px;
+  font-weight: 400 !important;
+  cursor: pointer;
+}
+
+#tongShuAppView .ts-pm-top-chip:hover {
+  background: #065f46 !important;
+  color: #ffffff !important;
+}
+
+/* Personal Monthly Calendar Day Cells */
+#tongShuAppView .ts-pcal-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 136px;
+  padding: 8px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  cursor: pointer;
+  transition: border-color 0.14s ease, opacity 0.14s ease, background 0.14s ease;
+}
+
+#tongShuAppView .ts-pcal-cell.tier-best { border-top: 3px solid #059669 !important; background: #f8fffc; }
+#tongShuAppView .ts-pcal-cell.tier-good { border-top: 3px solid #2563eb !important; }
+#tongShuAppView .ts-pcal-cell.tier-neutral { border-top: 3px solid #cbd5e1 !important; }
+#tongShuAppView .ts-pcal-cell.tier-avoid { border-top: 3px solid #dc2626 !important; background: #fff9f9; }
+
+#tongShuAppView .ts-pcal-cell:hover {
+  border-color: #0b1026 !important;
+}
+
+#tongShuAppView .ts-pcal-cell.is-selected {
+  outline: 2px solid #0b1026;
+  outline-offset: -2px;
+  background: #f8fafc !important;
+}
+
+#tongShuAppView .ts-pcal-cell.is-dimmed {
+  opacity: 0.28;
+}
+
+#tongShuAppView .ts-pcal-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+#tongShuAppView .ts-pcal-tier-pill {
+  font-size: 10.5px;
+  font-weight: 500 !important;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  line-height: 1.2;
+}
+#tongShuAppView .ts-pcal-tier-pill.best { background: #dcfce7; border-color: #86efac; color: #065f46; }
+#tongShuAppView .ts-pcal-tier-pill.good { background: #dbeafe; border-color: #93c5fd; color: #1e40af; }
+#tongShuAppView .ts-pcal-tier-pill.neutral { background: #f1f5f9; border-color: #cbd5e1; color: #475569; }
+#tongShuAppView .ts-pcal-tier-pill.avoid { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+
+#tongShuAppView .ts-pcal-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 5px;
+}
+
+#tongShuAppView .ts-pcal-tags-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-bottom: 6px;
+}
+
+#tongShuAppView .ts-pcal-tag {
+  font-size: 10px;
+  padding: 1px 5px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 500 !important;
+  line-height: 1.25;
+}
+#tongShuAppView .ts-pcal-tag.gold { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+#tongShuAppView .ts-pcal-tag.good { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+#tongShuAppView .ts-pcal-tag.info { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
+#tongShuAppView .ts-pcal-tag.warn { background: #fff7ed; border-color: #fed7aa; color: #9a3412; }
+#tongShuAppView .ts-pcal-tag.bad { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+
+/* Personal Selected Day Deep Detail Drawer */
+#tongShuAppView .ts-personal-day-detail {
+  margin-bottom: 16px;
+  background: #ffffff;
+  border: 1px solid #0b1026;
+  padding: 16px 18px;
+}
+
+#tongShuAppView .ts-personal-day-detail.hidden {
+  display: none !important;
+}
+
+#tongShuAppView .ts-pday-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+  margin-bottom: 10px;
+}
+
+#tongShuAppView .ts-pday-kicker {
+  font-size: 11.5px;
+  color: #64748b;
+  margin-bottom: 2px;
+}
+
+#tongShuAppView .ts-pday-date {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 600 !important;
+  color: #0b1026;
+}
+
+#tongShuAppView .ts-pday-submeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  color: #475569;
+}
+
+#tongShuAppView .ts-pday-score-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#tongShuAppView .ts-pday-score-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 6px 12px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+}
+#tongShuAppView .ts-pday-score-badge.best { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+#tongShuAppView .ts-pday-score-badge.good { background: #eff6ff; border-color: #93c5fd; color: #1e40af; }
+#tongShuAppView .ts-pday-score-badge.avoid { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+
+#tongShuAppView .ts-pday-score-num {
+  font-size: 18px;
+  font-weight: 600 !important;
+  line-height: 1.1;
+}
+
+#tongShuAppView .ts-pday-score-lbl {
+  font-size: 11px;
+  font-weight: 500 !important;
+}
+
+#tongShuAppView .ts-pday-close-btn {
+  width: 30px;
+  height: 30px;
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0 !important;
+  color: #475569 !important;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+#tongShuAppView .ts-pday-verdict-desc {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: #334155;
+  line-height: 1.55;
+}
+
+#tongShuAppView .ts-pday-analysis-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+#tongShuAppView .ts-pday-col {
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  background: #fafafa;
+}
+#tongShuAppView .ts-pday-col.good { border-left: 3px solid #059669; }
+#tongShuAppView .ts-pday-col.bad { border-left: 3px solid #dc2626; }
+
+#tongShuAppView .ts-pday-col h5 {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  font-weight: 600 !important;
+}
+#tongShuAppView .ts-pday-col.good h5 { color: #065f46; }
+#tongShuAppView .ts-pday-col.bad h5 { color: #991b1b; }
+
+#tongShuAppView .ts-pday-col ul {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 12px;
+  color: #334155;
+  line-height: 1.55;
+}
+
+#tongShuAppView .ts-pday-acts-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  margin-bottom: 14px;
+  font-size: 12px;
+  color: #334155;
+}
+#tongShuAppView .ts-pday-act-line.good strong { color: #047857; }
+#tongShuAppView .ts-pday-act-line.bad strong { color: #be123c; }
+#tongShuAppView .ts-pday-act-line.dir strong { color: #0b1026; }
+
+#tongShuAppView .ts-pday-hours-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+#tongShuAppView .ts-pday-hours-head h5 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600 !important;
+  color: #0b1026;
+}
+
+#tongShuAppView .ts-pday-hours-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+#tongShuAppView .ts-pday-hour-card {
+  padding: 8px 10px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-top: 2.5px solid #cbd5e1;
+}
+#tongShuAppView .ts-pday-hour-card.tier-best { border-top-color: #059669; background: #f8fffc; }
+#tongShuAppView .ts-pday-hour-card.tier-good { border-top-color: #2563eb; }
+#tongShuAppView .ts-pday-hour-card.tier-avoid { border-top-color: #dc2626; background: #fff9f9; }
+
+#tongShuAppView .ts-pday-hr-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+#tongShuAppView .ts-pday-hr-time {
+  font-size: 11px;
+  font-weight: 500 !important;
+  color: #475569;
+}
+
+#tongShuAppView .ts-pday-hr-badge {
+  font-size: 10px;
+  padding: 1px 5px;
+  font-weight: 500 !important;
+}
+#tongShuAppView .ts-pday-hr-badge.best { background: #dcfce7; color: #065f46; }
+#tongShuAppView .ts-pday-hr-badge.good { background: #dbeafe; color: #1e40af; }
+#tongShuAppView .ts-pday-hr-badge.neutral { background: #f1f5f9; color: #475569; }
+#tongShuAppView .ts-pday-hr-badge.avoid { background: #fee2e2; color: #991b1b; }
+
+#tongShuAppView .ts-pday-hr-mid {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+#tongShuAppView .ts-pday-hr-gz {
+  font-size: 13.5px;
+  font-weight: 600 !important;
+}
+
+#tongShuAppView .ts-pday-hr-name {
+  font-size: 11px;
+  color: #334155;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#tongShuAppView .ts-pday-hr-note {
+  font-size: 10.5px;
+  color: #64748b;
+  line-height: 1.35;
+}
+
+@media (max-width: 1024px) {
+  #tongShuAppView .ts-personal-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #tongShuAppView .ts-pf-submit-col {
+    grid-column: 1 / -1;
+  }
+  #tongShuAppView .ts-pday-hours-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  #tongShuAppView .ts-pm-kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #tongShuAppView .ts-pday-analysis-grid {
+    grid-template-columns: 1fr;
+  }
+  #tongShuAppView .ts-personal-cal-card {
+    overflow-x: auto;
+  }
+  #tongShuAppView .ts-personal-cal-grid {
+    min-width: 860px;
+  }
+}
+
+@media (max-width: 640px) {
+  #tongShuAppView .ts-personal-form-grid {
+    grid-template-columns: 1fr;
+  }
+  #tongShuAppView .ts-pday-hours-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 
 
 

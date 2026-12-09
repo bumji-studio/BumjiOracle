@@ -46,7 +46,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
   <link rel="stylesheet" href="styles.css?v=20261205_v11">
-  <link rel="stylesheet" href="bumji-pro-theme.css?v=20261209_v8">
+  <link rel="stylesheet" href="bumji-pro-theme.css?v=20261209_v9">
 
   <!-- Strict Mobile Fit Shield (Zero Horizontal Overflow Guarantee) -->
   <style id="strict-mobile-fit">
@@ -2100,6 +2100,9 @@
             <button class="ts-subtab-btn" id="tsSubTabCalendar">
               <i class="fa-solid fa-calendar-days"></i> ปฏิทินรายเดือน (Calendar)
             </button>
+            <button class="ts-subtab-btn" id="tsSubTabPersonal">
+              <i class="fa-solid fa-user-check"></i> ฤกษ์เฉพาะบุคคล (Personal)
+            </button>
           </div>
         </div>
 
@@ -2409,6 +2412,120 @@
           <div class="ts-cal-grid" id="tsCalDaysGrid">
             <!-- Dynamically populated 7x5 days -->
           </div>
+        </div>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- SUB-VIEW 4: PERSONAL DATE SELECTION (ฤกษ์เฉพาะบุคคล 个人择日) -->
+      <!-- ============================================================ -->
+      <div id="tsSubViewPersonal" class="ts-subview-section hidden">
+        <!-- Step 1: Person Birth Data Input Card -->
+        <div class="ts-personal-card" id="tsPersonalInputCard">
+          <div class="ts-personal-card-head">
+            <div>
+              <h3 class="ts-personal-title"><i class="fa-solid fa-user-check"></i> ฤกษ์ยามเฉพาะเจ้าชะตา (Personal Date Selection · 个人择日)</h3>
+              <p class="ts-personal-sub">กรอกวันเดือนปีและเวลาเกิด (หรือเลือกจากรายชื่อลูกดวง BaZi) เพื่อคำนวณปฏิทินรายเดือนที่แมตช์กับผังดวง 4 เสา + ธาตุส่งเสริม + ดาวเทพอุปถัมภ์ + วันชงเฉพาะบุคคล</p>
+            </div>
+            <div class="ts-personal-saved-wrap">
+              <label for="tsPersonalSavedSelect" class="ts-personal-saved-label"><i class="fa-solid fa-address-book"></i> ดึงจากลูกดวง BaZi:</label>
+              <select id="tsPersonalSavedSelect" class="ts-select ts-personal-saved-select">
+                <option value="">-- เลือกรายชื่อที่บันทึกไว้ --</option>
+              </select>
+            </div>
+          </div>
+
+          <form id="tsPersonalForm" class="ts-personal-form">
+            <div class="ts-personal-form-grid">
+              <div class="ts-pf-field">
+                <label for="tsPersonalName">ชื่อเจ้าชะตา</label>
+                <input type="text" id="tsPersonalName" class="ts-pf-input" placeholder="เช่น คุณบุ๋ม, น้องอาร์ท">
+              </div>
+
+              <div class="ts-pf-field">
+                <label for="tsPersonalBirthDate">วันเดือนปีเกิด (ค.ศ.)</label>
+                <input type="date" id="tsPersonalBirthDate" class="ts-pf-input" required>
+              </div>
+
+              <div class="ts-pf-field">
+                <label>เวลาเกิด (24 ชม.)</label>
+                <div class="ts-pf-time-row">
+                  <select id="tsPersonalBirthHour" class="ts-select ts-pf-select" aria-label="ชั่วโมงเกิด"></select>
+                  <span class="ts-pf-colon">:</span>
+                  <select id="tsPersonalBirthMinute" class="ts-select ts-pf-select" aria-label="นาทีเกิด"></select>
+                </div>
+                <label class="ts-pf-unknown-chk">
+                  <input type="checkbox" id="tsPersonalUnknownTime">
+                  <span>ไม่ทราบเวลาเกิด</span>
+                </label>
+              </div>
+
+              <div class="ts-pf-field">
+                <label for="tsPersonalGender">เพศ</label>
+                <select id="tsPersonalGender" class="ts-select ts-pf-select">
+                  <option value="female">หญิง (Female)</option>
+                  <option value="male">ชาย (Male)</option>
+                </select>
+              </div>
+
+              <div class="ts-pf-field ts-pf-submit-col">
+                <label>&nbsp;</label>
+                <button type="submit" id="tsPersonalCalcBtn" class="ts-btn ts-personal-calc-btn">
+                  <i class="fa-solid fa-wand-magic-sparkles"></i> คำนวณปฏิทินฤกษ์เฉพาะดวง
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <!-- Natal 4 Pillars Summary Strip (Rendered after calculation) -->
+          <div id="tsPersonalChartSummary" class="ts-personal-chart-summary hidden"></div>
+        </div>
+
+        <!-- Step 2: Personal Monthly Overview & Interactive Calendar -->
+        <div class="ts-calendar-card ts-personal-cal-card hidden" id="tsPersonalCalendarSection">
+          <div class="ts-cal-controls-row">
+            <div class="ts-cal-nav-buttons">
+              <button type="button" class="ts-btn ts-btn-nav" id="tsPersonalPrevMonthBtn">
+                <i class="fa-solid fa-chevron-left"></i> เดือนก่อน
+              </button>
+              <button type="button" class="ts-btn ts-btn-nav" id="tsPersonalNextMonthBtn">
+                เดือนถัดไป <i class="fa-solid fa-chevron-right"></i>
+              </button>
+            </div>
+
+            <div class="ts-cal-selects-group">
+              <select id="tsPersonalMonthSelect" class="ts-select">
+                <option value="1">มกราคม (Jan)</option>
+                <option value="2">กุมภาพันธ์ (Feb)</option>
+                <option value="3">มีนาคม (Mar)</option>
+                <option value="4">เมษายน (Apr)</option>
+                <option value="5">พฤษภาคม (May)</option>
+                <option value="6">มิถุนายน (Jun)</option>
+                <option value="7">กรกฎาคม (Jul)</option>
+                <option value="8">สิงหาคม (Aug)</option>
+                <option value="9">กันยายน (Sep)</option>
+                <option value="10">ตุลาคม (Oct)</option>
+                <option value="11">พฤศจิกายน (Nov)</option>
+                <option value="12">ธันวาคม (Dec)</option>
+              </select>
+              <select id="tsPersonalYearSelect" class="ts-select"></select>
+            </div>
+
+            <div class="ts-personal-filter-pills" id="tsPersonalFilterBar">
+              <button type="button" class="ts-pfilter-btn active" data-tier="all">ทั้งหมด</button>
+              <button type="button" class="ts-pfilter-btn best" data-tier="best">ดีมาก</button>
+              <button type="button" class="ts-pfilter-btn good" data-tier="good">ดี</button>
+              <button type="button" class="ts-pfilter-btn avoid" data-tier="avoid">ควรเลี่ยง/ชงดวง</button>
+            </div>
+          </div>
+
+          <!-- Monthly Overview KPI + Top 5 Best Days for this Person -->
+          <div id="tsPersonalMonthSummary" class="ts-personal-month-summary"></div>
+
+          <!-- Selected Day Deep Detail Drawer (appears when clicking any day) -->
+          <div id="tsPersonalDayDetail" class="ts-personal-day-detail hidden"></div>
+
+          <!-- Personal Monthly Calendar Grid -->
+          <div class="ts-cal-grid ts-personal-cal-grid" id="tsPersonalCalGrid"></div>
         </div>
       </div>
 
@@ -3557,7 +3674,7 @@
   <!-- Load TongShu Almanac Engine & Controller -->
   <!-- Load 12 Day Officers Database (Jian Chu 12 Shen) -->
   <script src="data/12-day-officers.js?v=20261209_v2"></script>
-  <script src="tongshu.js?v=20261209_v9"></script>
+  <script src="tongshu.js?v=20261209_v10"></script>
   <script src="qimen.js?v=20261106_career_business_v1"></script>
   <!-- Master BaZi Lineage Knowledge Database (คลังฐานข้อมูลโหราศาสตร์จีนปาจื่อ) -->
   <script src="data/bazi-knowledge/bazi-ten-gods-db.js?v=20261115_v5_0618"></script>
