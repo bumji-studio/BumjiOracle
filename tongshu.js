@@ -640,14 +640,12 @@
       const clashZodiac = dayBranch.clashTh;
       const shaDir = dayBranch.shaDir;
 
-      // 7. Day Auspicious Score & Yellow Path Status (黄道吉日 vs 黑道日)
-      let baseScore = 50 + (officer.rating * 8);
-      if (mansion.auspice.includes('吉')) baseScore += 10;
-      if (mansion.auspice.includes('大吉') || mansion.auspice.includes('吉ยิ่ง')) baseScore += 5;
-      baseScore = Math.min(98, Math.max(30, baseScore));
-
-      const isYellowPath = officer.rating >= 4 || mansion.auspice.includes('吉');
-      const dayStatusTitle = isYellowPath ? 'วันหวงเต้าจี๋ยื่อ (黄道吉日 - วันดาวทองมหามงคล)' : 'วันเฮยเต้า (黑道日 - วันควรระวังและรอบคอบ)';
+      // 7. Classical Day 12 Value Deity (十二值神: 黄道六吉神 vs 黑道六凶神)
+      // Rhyme: 子午临申地，丑未戌中寻，寅申居子位，卯酉寅上真，辰戌龙位上，巳亥午中分 (Month Branch -> Day Branch)
+      const dayQingLongStart = DAY_BRANCH_QINGLONG_START[monthBranchIdx];
+      const dayValueDeityIdx = (dayBranchIdx - dayQingLongStart + 12) % 12;
+      const dayValueDeity = HOUR_DEITIES[dayValueDeityIdx];
+      const isClassicHuangDao = dayValueDeity.type === '吉';
 
       // 8. 12 Hourly Fortunes (Ming Li & Chinese Metasoft Clock Description — 12 ชั่วยามละเอียด)
       const qingLongStart = DAY_BRANCH_QINGLONG_START[dayBranchIdx];
@@ -1170,6 +1168,53 @@
       const dayGoodIcons = Array.from(dayGoodSet).map(k => ({ key: k, ...CAL_ACTIVITY_ICONS[k] }));
       const dayBadIcons = Array.from(dayBadSet).map(k => ({ key: k, ...CAL_ACTIVITY_ICONS[k] }));
 
+      // Real Day Auspicious Score & Huang Dao / Hei Dao Verdict (黄道十二神 + 建除十二神 + 岁破/月破/四废/三煞)
+      let baseScore = 52;
+      baseScore += isClassicHuangDao ? 12 : -10;
+      baseScore += (officer.rating - 3) * 8;
+      if (mansion.auspice.includes('大吉') || mansion.auspice.includes('吉ยิ่ง')) baseScore += 8;
+      else if (mansion.auspice.includes('吉')) baseScore += 5;
+      else if (mansion.auspice.includes('凶')) baseScore -= 8;
+      if (isHeavenlyPardon) baseScore += 16;
+      if (isMonthlyVirtue) baseScore += 6;
+      if (isHeavenlyVirtue) baseScore += 6;
+      if (isYearBreakerDay) baseScore -= 22;
+      if (isMonthBreakerDay) baseScore -= 20;
+      if (isFourWasteDay) baseScore -= 18;
+      if (isTenDefeatDay) baseScore -= 12;
+      if (hasYearSha) baseScore -= 8;
+      if (hasMonthSha) baseScore -= 8;
+      baseScore = Math.min(98, Math.max(15, Math.round(baseScore)));
+
+      let isYellowPath = false;
+      let dayStatusTier = 'caution'; // 'gold' | 'neutral' | 'caution'
+      let dayStatusTitle = '';
+      if (isClassicHuangDao) {
+        if (!notSuitableImportant && !isTenDefeatDay && officer.rating >= 3) {
+          isYellowPath = true;
+          dayStatusTier = 'gold';
+          dayStatusTitle = `วันหวงเต้าจี๋ยื่อ (黄道吉日 · ดาว${dayValueDeity.th})`;
+        } else if (isYearBreakerDay || isMonthBreakerDay || isFourWasteDay || officerIdx === 6 || officerIdx === 11) {
+          isYellowPath = false;
+          dayStatusTier = 'caution';
+          dayStatusTitle = `วันหวงเต้าติดชง/สูญเปล่า (黄道逢破 · ดาว${dayValueDeity.th} — ควรระวังเรื่องใหญ่)`;
+        } else {
+          isYellowPath = false;
+          dayStatusTier = 'neutral';
+          dayStatusTitle = `วันหวงเต้าปานกลาง (黄道平日 · ดาว${dayValueDeity.th} — เหมาะเฉพาะบางกิจกรรม)`;
+        }
+      } else {
+        if (isHeavenlyPardon || ((isMonthlyVirtue || isHeavenlyVirtue) && !notSuitableImportant && officer.rating >= 4)) {
+          isYellowPath = false;
+          dayStatusTier = 'neutral';
+          dayStatusTitle = `วันเฮยเต้ามีดาวคุณธรรม (黑道有德 · ดาว${dayValueDeity.th} — พอใช้ได้)`;
+        } else {
+          isYellowPath = false;
+          dayStatusTier = 'caution';
+          dayStatusTitle = `วันเฮยเต้า (黑道日 · ดาว${dayValueDeity.th} — วันควรระวังและรอบคอบ)`;
+        }
+      }
+
       // 9. Deity Connection from JiuTian Arcana (defaultCards)
       const deityOracle = TongShuEngine.pickDeityForDay(dayStemIdx, dayBranchIdx, officerIdx);
 
@@ -1213,6 +1258,9 @@
         shaDir,
         baseScore,
         isYellowPath,
+        isClassicHuangDao,
+        dayValueDeity,
+        dayStatusTier,
         dayStatusTitle,
         dayWarnings,
         dayAuspiciousStars,
@@ -2001,7 +2049,8 @@
       }
       if (this.el.heroStatusTitle) {
         this.el.heroStatusTitle.textContent = info.dayStatusTitle;
-        this.el.heroStatusTitle.className = info.isYellowPath ? 'ts-status-title gold' : 'ts-status-title caution';
+        const tier = info.dayStatusTier || (info.isYellowPath ? 'gold' : 'caution');
+        this.el.heroStatusTitle.className = `ts-status-title ${tier}`;
       }
 
       if (this.el.heroSolarTermBadge) this.el.heroSolarTermBadge.textContent = `สารท ${info.currentSolarTerm}`;
