@@ -1409,6 +1409,302 @@ p,
   font-weight: 400 !important;
 }
 
+/* ==========================================================================
+   11. TONG SHU EXPERT — INTERACTIVE CALENDAR DATE PICKER POPOVER
+   (Plus fix native date picker icon visibility on light surfaces)
+   ========================================================================== */
+#tongShuAppView input[type="date"]::-webkit-calendar-picker-indicator,
+#baziAppView input[type="date"]::-webkit-calendar-picker-indicator,
+#qimenAppView input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: none !important;
+  opacity: 0.78;
+}
+
+#tongShuAppView .ts-toolbar-card {
+  overflow: visible !important;
+  position: relative;
+  z-index: 30;
+}
+
+#tongShuAppView .ts-date-picker-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+#tongShuAppView .ts-date-native-hidden {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+  border: 0;
+  padding: 0;
+}
+
+#tongShuAppView .ts-date-picker-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px !important;
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0 !important;
+  color: #0b1026 !important;
+  font-family: 'Prompt', sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease;
+  white-space: nowrap;
+}
+
+#tongShuAppView .ts-date-picker-trigger:hover,
+#tongShuAppView .ts-date-picker-trigger.open {
+  border-color: #0b1026 !important;
+  background: #fafafa !important;
+}
+
+#tongShuAppView .ts-date-picker-trigger .ts-picker-icon {
+  color: #0b1026 !important;
+  font-size: 14px !important;
+}
+
+#tongShuAppView .ts-date-picker-trigger .ts-picker-label {
+  color: #0b1026;
+  font-weight: 500 !important;
+  letter-spacing: 0.01em;
+}
+
+#tongShuAppView .ts-date-picker-trigger .ts-picker-caret {
+  color: #64748b;
+  font-size: 10px;
+  margin-left: 2px;
+  transition: transform 0.18s ease;
+}
+
+#tongShuAppView .ts-date-picker-trigger.open .ts-picker-caret {
+  transform: rotate(180deg);
+  color: #0b1026;
+}
+
+/* Calendar Popover Panel */
+#tongShuAppView .ts-date-cal-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 304px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 0 !important;
+  box-shadow: 0 16px 36px rgba(11, 16, 38, 0.14);
+  z-index: 400;
+  padding: 12px;
+  color: #0b1026;
+}
+
+#tongShuAppView .ts-date-cal-popover::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  right: -1px;
+  height: 2.5px;
+  background: linear-gradient(90deg, #ff7a18 0%, #e11d74 35%, #7c3aed 68%, #06b6d4 100%);
+}
+
+#tongShuAppView .ts-date-cal-popover.hidden {
+  display: none !important;
+}
+
+#tongShuAppView .ts-pop-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding-top: 2px;
+}
+
+#tongShuAppView .ts-pop-nav-btn {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 0 !important;
+  color: #0b1026 !important;
+  font-size: 11px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+#tongShuAppView .ts-pop-nav-btn:hover {
+  background: #f8fafc !important;
+  border-color: #0b1026 !important;
+}
+
+#tongShuAppView .ts-pop-selects {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+#tongShuAppView .ts-pop-select {
+  height: 30px;
+  padding: 0 6px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0 !important;
+  color: #0b1026;
+  font-family: 'Prompt', sans-serif;
+  font-size: 12px;
+  font-weight: 500 !important;
+  cursor: pointer;
+  outline: none;
+  flex: 1;
+  min-width: 0;
+}
+
+#tongShuAppView .ts-pop-select:focus {
+  border-color: #0b1026;
+}
+
+#tongShuAppView .ts-pop-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  padding: 4px 0 6px;
+  border-bottom: 1px solid #f1f5f9;
+  margin-bottom: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+#tongShuAppView .ts-pop-weekdays .ts-pop-wd-sun {
+  color: #dc2626;
+}
+
+#tongShuAppView .ts-pop-days-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+#tongShuAppView .ts-pop-day {
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  border-radius: 0 !important;
+  font-family: 'Prompt', sans-serif;
+  font-size: 12.5px;
+  font-weight: 400 !important;
+  color: #0f172a;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+#tongShuAppView .ts-pop-day:hover {
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+}
+
+#tongShuAppView .ts-pop-day-sun {
+  color: #dc2626;
+}
+
+#tongShuAppView .ts-pop-day-other {
+  color: #cbd5e1 !important;
+}
+
+#tongShuAppView .ts-pop-day-today {
+  border-color: #0b1026 !important;
+  font-weight: 600 !important;
+  color: #0b1026;
+}
+
+#tongShuAppView .ts-pop-day-selected,
+#tongShuAppView .ts-pop-day-selected:hover {
+  background: #0b1026 !important;
+  border-color: #0b1026 !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+}
+
+#tongShuAppView .ts-pop-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid #f1f5f9;
+}
+
+#tongShuAppView .ts-pop-today-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  background: #f8fafc !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0 !important;
+  color: #0b1026 !important;
+  font-size: 11.5px;
+  font-weight: 500 !important;
+  cursor: pointer;
+}
+
+#tongShuAppView .ts-pop-today-btn:hover {
+  background: #0b1026 !important;
+  border-color: #0b1026 !important;
+  color: #ffffff !important;
+}
+
+#tongShuAppView .ts-pop-footer-info {
+  font-size: 11px;
+  font-weight: 400 !important;
+  color: #64748b;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#tongShuAppView .ts-pop-close-btn {
+  padding: 4px 8px;
+  background: transparent !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 0 !important;
+  color: #64748b !important;
+  font-size: 11.5px;
+  font-weight: 500 !important;
+  cursor: pointer;
+}
+
+#tongShuAppView .ts-pop-close-btn:hover {
+  border-color: #0b1026 !important;
+  color: #0b1026 !important;
+}
+
+@media (max-width: 640px) {
+  #tongShuAppView .ts-date-cal-popover {
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(304px, calc(100vw - 32px));
+  }
+}
+
 
 
 

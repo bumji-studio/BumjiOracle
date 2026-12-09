@@ -1374,6 +1374,9 @@
     showExtendedDesc: true,
     calendarYear: new Date().getFullYear(),
     calendarMonth: new Date().getMonth() + 1,
+    pickerViewYear: new Date().getFullYear(),
+    pickerViewMonth: new Date().getMonth(),
+    pickerOpen: false,
     clockInterval: null,
 
     isLoggedIn: function () {
@@ -1462,6 +1465,18 @@
       this.el = {
         view: document.getElementById('tongShuAppView'),
         datePicker: document.getElementById('tsDatePicker'),
+        datePickerWrap: document.getElementById('tsDatePickerWrap'),
+        datePickerTrigger: document.getElementById('tsDatePickerTrigger'),
+        datePickerLabel: document.getElementById('tsDatePickerLabel'),
+        dateCalPopover: document.getElementById('tsDateCalendarPopover'),
+        popPrevMonth: document.getElementById('tsPopPrevMonth'),
+        popNextMonth: document.getElementById('tsPopNextMonth'),
+        popMonthSelect: document.getElementById('tsPopMonthSelect'),
+        popYearSelect: document.getElementById('tsPopYearSelect'),
+        popDaysGrid: document.getElementById('tsPopDaysGrid'),
+        popTodayBtn: document.getElementById('tsPopTodayBtn'),
+        popCloseBtn: document.getElementById('tsPopCloseBtn'),
+        popFooterInfo: document.getElementById('tsPopFooterInfo'),
         prevDayBtn: document.getElementById('tsPrevDayBtn'),
         nextDayBtn: document.getElementById('tsNextDayBtn'),
         todayBtn: document.getElementById('tsTodayBtn'),
@@ -1537,33 +1552,130 @@
     bindEvents: function () {
       const self = this;
 
-      // Date Picker Sync
+      // Date Picker Sync (hidden native input fallback)
       if (this.el.datePicker) {
         this.el.datePicker.addEventListener('change', (e) => {
           if (e.target.value) {
             const parts = e.target.value.split('-');
             self.currentDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+            self.calendarYear = self.currentDate.getFullYear();
+            self.calendarMonth = self.currentDate.getMonth() + 1;
             self.render();
           }
         });
       }
 
+      // Interactive Calendar Popover Picker (TongShu Expert)
+      if (this.el.popYearSelect && this.el.popYearSelect.options.length === 0) {
+        const frag = document.createDocumentFragment();
+        for (let y = 1950; y <= 2050; y++) {
+          const opt = document.createElement('option');
+          opt.value = String(y);
+          opt.textContent = `พ.ศ. ${y + 543} (${y})`;
+          frag.appendChild(opt);
+        }
+        this.el.popYearSelect.appendChild(frag);
+      }
+
+      if (this.el.datePickerTrigger) {
+        this.el.datePickerTrigger.addEventListener('click', (e) => {
+          e.stopPropagation();
+          self.toggleDateCalendarPopover();
+        });
+      }
+
+      if (this.el.dateCalPopover) {
+        this.el.dateCalPopover.addEventListener('click', (e) => {
+          e.stopPropagation();
+        });
+      }
+
+      if (this.el.popPrevMonth) {
+        this.el.popPrevMonth.addEventListener('click', () => {
+          self.pickerViewMonth--;
+          if (self.pickerViewMonth < 0) {
+            self.pickerViewMonth = 11;
+            self.pickerViewYear--;
+          }
+          self.renderDateCalendarPopover();
+        });
+      }
+
+      if (this.el.popNextMonth) {
+        this.el.popNextMonth.addEventListener('click', () => {
+          self.pickerViewMonth++;
+          if (self.pickerViewMonth > 11) {
+            self.pickerViewMonth = 0;
+            self.pickerViewYear++;
+          }
+          self.renderDateCalendarPopover();
+        });
+      }
+
+      if (this.el.popMonthSelect) {
+        this.el.popMonthSelect.addEventListener('change', (e) => {
+          self.pickerViewMonth = parseInt(e.target.value, 10);
+          self.renderDateCalendarPopover();
+        });
+      }
+
+      if (this.el.popYearSelect) {
+        this.el.popYearSelect.addEventListener('change', (e) => {
+          self.pickerViewYear = parseInt(e.target.value, 10);
+          self.renderDateCalendarPopover();
+        });
+      }
+
+      if (this.el.popTodayBtn) {
+        this.el.popTodayBtn.addEventListener('click', () => {
+          self.currentDate = new Date();
+          self.calendarYear = self.currentDate.getFullYear();
+          self.calendarMonth = self.currentDate.getMonth() + 1;
+          self.closeDateCalendarPopover();
+          self.render();
+        });
+      }
+
+      if (this.el.popCloseBtn) {
+        this.el.popCloseBtn.addEventListener('click', () => {
+          self.closeDateCalendarPopover();
+        });
+      }
+
+      document.addEventListener('click', (e) => {
+        if (self.pickerOpen && self.el.datePickerWrap && !self.el.datePickerWrap.contains(e.target)) {
+          self.closeDateCalendarPopover();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && self.pickerOpen) {
+          self.closeDateCalendarPopover();
+        }
+      });
+
       // Prev / Next / Today
       if (this.el.prevDayBtn) {
         this.el.prevDayBtn.addEventListener('click', () => {
           self.currentDate.setDate(self.currentDate.getDate() - 1);
+          self.calendarYear = self.currentDate.getFullYear();
+          self.calendarMonth = self.currentDate.getMonth() + 1;
           self.render();
         });
       }
       if (this.el.nextDayBtn) {
         this.el.nextDayBtn.addEventListener('click', () => {
           self.currentDate.setDate(self.currentDate.getDate() + 1);
+          self.calendarYear = self.currentDate.getFullYear();
+          self.calendarMonth = self.currentDate.getMonth() + 1;
           self.render();
         });
       }
       if (this.el.todayBtn) {
         this.el.todayBtn.addEventListener('click', () => {
           self.currentDate = new Date();
+          self.calendarYear = self.currentDate.getFullYear();
+          self.calendarMonth = self.currentDate.getMonth() + 1;
           self.render();
         });
       }
@@ -1729,13 +1841,130 @@
       }
     },
 
+    formatShortThaiDate: function (dateObj) {
+      const shortMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+      const d = dateObj.getDate();
+      const m = shortMonths[dateObj.getMonth()];
+      const y = dateObj.getFullYear();
+      return `${d} ${m} ${y + 543} (${y})`;
+    },
+
+    openDateCalendarPopover: function () {
+      if (!this.el.dateCalPopover) return;
+      this.pickerViewYear = this.currentDate.getFullYear();
+      this.pickerViewMonth = this.currentDate.getMonth();
+      this.pickerOpen = true;
+      this.el.dateCalPopover.classList.remove('hidden');
+      if (this.el.datePickerTrigger) {
+        this.el.datePickerTrigger.setAttribute('aria-expanded', 'true');
+        this.el.datePickerTrigger.classList.add('open');
+      }
+      this.renderDateCalendarPopover();
+    },
+
+    closeDateCalendarPopover: function () {
+      if (!this.el.dateCalPopover) return;
+      this.pickerOpen = false;
+      this.el.dateCalPopover.classList.add('hidden');
+      if (this.el.datePickerTrigger) {
+        this.el.datePickerTrigger.setAttribute('aria-expanded', 'false');
+        this.el.datePickerTrigger.classList.remove('open');
+      }
+    },
+
+    toggleDateCalendarPopover: function () {
+      if (this.pickerOpen) {
+        this.closeDateCalendarPopover();
+      } else {
+        this.openDateCalendarPopover();
+      }
+    },
+
+    renderDateCalendarPopover: function () {
+      if (!this.el.popDaysGrid) return;
+      const self = this;
+      const viewY = this.pickerViewYear;
+      const viewM = this.pickerViewMonth; // 0-indexed
+
+      if (this.el.popMonthSelect) this.el.popMonthSelect.value = String(viewM);
+      if (this.el.popYearSelect) {
+        const clampedY = Math.max(1950, Math.min(2050, viewY));
+        this.el.popYearSelect.value = String(clampedY);
+      }
+
+      const firstDayDow = new Date(viewY, viewM, 1).getDay();
+      const daysInMonth = new Date(viewY, viewM + 1, 0).getDate();
+      const daysInPrevMonth = new Date(viewY, viewM, 0).getDate();
+
+      const today = new Date();
+      const selY = this.currentDate.getFullYear();
+      const selM = this.currentDate.getMonth();
+      const selD = this.currentDate.getDate();
+
+      let html = '';
+
+      // Leading muted days from previous month
+      for (let i = firstDayDow - 1; i >= 0; i--) {
+        const prevD = daysInPrevMonth - i;
+        html += `<button type="button" class="ts-pop-day ts-pop-day-other" data-y="${viewM === 0 ? viewY - 1 : viewY}" data-m="${viewM === 0 ? 11 : viewM - 1}" data-d="${prevD}">${prevD}</button>`;
+      }
+
+      // Current month days
+      for (let d = 1; d <= daysInMonth; d++) {
+        const isToday = (viewY === today.getFullYear() && viewM === today.getMonth() && d === today.getDate());
+        const isSelected = (viewY === selY && viewM === selM && d === selD);
+        const dow = (firstDayDow + d - 1) % 7;
+        const classes = ['ts-pop-day'];
+        if (dow === 0) classes.push('ts-pop-day-sun');
+        if (isToday) classes.push('ts-pop-day-today');
+        if (isSelected) classes.push('ts-pop-day-selected');
+        html += `<button type="button" class="${classes.join(' ')}" data-y="${viewY}" data-m="${viewM}" data-d="${d}">${d}</button>`;
+      }
+
+      // Trailing muted days to complete grid rows cleanly
+      const totalCells = firstDayDow + daysInMonth;
+      const trailing = (7 - (totalCells % 7)) % 7;
+      for (let d = 1; d <= trailing; d++) {
+        html += `<button type="button" class="ts-pop-day ts-pop-day-other" data-y="${viewM === 11 ? viewY + 1 : viewY}" data-m="${viewM === 11 ? 0 : viewM + 1}" data-d="${d}">${d}</button>`;
+      }
+
+      this.el.popDaysGrid.innerHTML = html;
+
+      // Footer summary for currently selected date
+      if (this.el.popFooterInfo) {
+        try {
+          const info = TongShuEngine.calculate(this.currentDate);
+          const gz = info && info.dayPillar ? `${info.dayPillar.stem.zh}${info.dayPillar.branch.zh}` : '';
+          this.el.popFooterInfo.textContent = gz ? `วัน${gz} · ${this.formatShortThaiDate(this.currentDate)}` : this.formatShortThaiDate(this.currentDate);
+        } catch (e) {
+          this.el.popFooterInfo.textContent = this.formatShortThaiDate(this.currentDate);
+        }
+      }
+
+      this.el.popDaysGrid.querySelectorAll('.ts-pop-day').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const y = parseInt(btn.getAttribute('data-y'), 10);
+          const m = parseInt(btn.getAttribute('data-m'), 10);
+          const d = parseInt(btn.getAttribute('data-d'), 10);
+          self.currentDate = new Date(y, m, d);
+          self.calendarYear = y;
+          self.calendarMonth = m + 1;
+          self.closeDateCalendarPopover();
+          self.render();
+        });
+      });
+    },
+
     render: function () {
-      // Sync date picker
+      // Sync hidden native date picker & visible calendar trigger label
       if (this.el.datePicker) {
         const y = this.currentDate.getFullYear();
         const m = String(this.currentDate.getMonth() + 1).padStart(2, '0');
         const d = String(this.currentDate.getDate()).padStart(2, '0');
         this.el.datePicker.value = `${y}-${m}-${d}`;
+      }
+      if (this.el.datePickerLabel) {
+        this.el.datePickerLabel.textContent = this.formatShortThaiDate(this.currentDate);
       }
 
       if (this.currentSubView === 'almanac') {

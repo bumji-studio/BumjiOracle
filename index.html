@@ -46,7 +46,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
   <link rel="stylesheet" href="styles.css?v=20261205_v11">
-  <link rel="stylesheet" href="bumji-pro-theme.css?v=20261209_v5">
+  <link rel="stylesheet" href="bumji-pro-theme.css?v=20261209_v6">
 
   <!-- Strict Mobile Fit Shield (Zero Horizontal Overflow Guarantee) -->
   <style id="strict-mobile-fit">
@@ -2032,9 +2032,60 @@
               <i class="fa-solid fa-chevron-right"></i>
             </button>
           </div>
-          <div class="ts-date-picker-box">
-            <i class="fa-solid fa-calendar-day ts-picker-icon"></i>
-            <input type="date" id="tsDatePicker">
+          <div class="ts-date-picker-wrap" id="tsDatePickerWrap">
+            <button type="button" class="ts-date-picker-box ts-date-picker-trigger" id="tsDatePickerTrigger"
+              aria-haspopup="dialog" aria-expanded="false" title="เปิดปฏิทินเลือกวันที่">
+              <i class="fa-regular fa-calendar-days ts-picker-icon"></i>
+              <span class="ts-picker-label" id="tsDatePickerLabel">เลือกวันที่</span>
+              <i class="fa-solid fa-chevron-down ts-picker-caret"></i>
+            </button>
+            <input type="date" id="tsDatePicker" class="ts-date-native-hidden" aria-hidden="true" tabindex="-1">
+
+            <!-- Interactive Calendar Popover (TongShu Expert) -->
+            <div class="ts-date-cal-popover hidden" id="tsDateCalendarPopover" role="dialog" aria-label="ปฏิทินเลือกวันที่">
+              <div class="ts-pop-header">
+                <button type="button" class="ts-pop-nav-btn" id="tsPopPrevMonth" title="เดือนก่อนหน้า">
+                  <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <div class="ts-pop-selects">
+                  <select id="tsPopMonthSelect" class="ts-pop-select" aria-label="เลือกเดือน">
+                    <option value="0">มกราคม</option>
+                    <option value="1">กุมภาพันธ์</option>
+                    <option value="2">มีนาคม</option>
+                    <option value="3">เมษายน</option>
+                    <option value="4">พฤษภาคม</option>
+                    <option value="5">มิถุนายน</option>
+                    <option value="6">กรกฎาคม</option>
+                    <option value="7">สิงหาคม</option>
+                    <option value="8">กันยายน</option>
+                    <option value="9">ตุลาคม</option>
+                    <option value="10">พฤศจิกายน</option>
+                    <option value="11">ธันวาคม</option>
+                  </select>
+                  <select id="tsPopYearSelect" class="ts-pop-select" aria-label="เลือกปี"></select>
+                </div>
+                <button type="button" class="ts-pop-nav-btn" id="tsPopNextMonth" title="เดือนถัดไป">
+                  <i class="fa-solid fa-chevron-right"></i>
+                </button>
+              </div>
+              <div class="ts-pop-weekdays">
+                <span class="ts-pop-wd-sun">อา</span>
+                <span>จ</span>
+                <span>อ</span>
+                <span>พ</span>
+                <span>พฤ</span>
+                <span>ศ</span>
+                <span>ส</span>
+              </div>
+              <div class="ts-pop-days-grid" id="tsPopDaysGrid"></div>
+              <div class="ts-pop-footer">
+                <button type="button" class="ts-pop-today-btn" id="tsPopTodayBtn">
+                  <i class="fa-solid fa-location-crosshairs"></i> วันนี้
+                </button>
+                <span class="ts-pop-footer-info" id="tsPopFooterInfo"></span>
+                <button type="button" class="ts-pop-close-btn" id="tsPopCloseBtn">ปิด</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -3492,8 +3543,7 @@
   <!-- Load TongShu Almanac Engine & Controller -->
   <!-- Load 12 Day Officers Database (Jian Chu 12 Shen) -->
   <script src="data/12-day-officers.js?v=20261110_v1"></script>
-  <script src="tongshu.js?v=20261205_v5"></script>
-  <script src="tongshu.js?v=20261206_v6"></script>
+  <script src="tongshu.js?v=20261209_v7"></script>
   <script src="qimen.js?v=20261106_career_business_v1"></script>
   <!-- Master BaZi Lineage Knowledge Database (คลังฐานข้อมูลโหราศาสตร์จีนปาจื่อ) -->
   <script src="data/bazi-knowledge/bazi-ten-gods-db.js?v=20261115_v5_0618"></script>
