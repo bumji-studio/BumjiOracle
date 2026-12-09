@@ -2787,6 +2787,629 @@ p,
   }
 }
 
+/* ==========================================================================
+   15. QI MEN MODE 5 — 3 VICTORIES & 13 FORMATIONS FINDER (ZHIRUN METHOD)
+   ========================================================================== */
+#qiMenAppView .qm-vf-section {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+#qiMenAppView .qm-vf-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0 !important;
+  padding: 18px 20px;
+  position: relative;
+}
+
+#qiMenAppView .qm-vf-card::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  right: -1px;
+  height: 2.5px;
+  background: linear-gradient(90deg, #ff7a18 0%, #e11d74 35%, #7c3aed 68%, #06b6d4 100%);
+}
+
+#qiMenAppView .qm-vf-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+#qiMenAppView .qm-vf-title {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600 !important;
+  color: #0b1026;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#qiMenAppView .qm-vf-sub {
+  margin: 0;
+  font-size: 12.5px;
+  color: #64748b;
+  font-weight: 400 !important;
+}
+
+#qiMenAppView .qm-vf-head-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+#qiMenAppView .qm-vf-saved-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #475569;
+}
+
+#qiMenAppView .qm-vf-saved-select {
+  min-width: 220px;
+  height: 34px;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0 !important;
+  font-size: 12px;
+}
+
+#qiMenAppView .qm-vf-grid-birth {
+  display: grid;
+  grid-template-columns: 1.2fr 1.1fr 1.0fr 0.8fr 1.3fr;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+#qiMenAppView .qm-vf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+#qiMenAppView .qm-vf-field > label {
+  font-size: 12px;
+  color: #334155;
+  font-weight: 500 !important;
+}
+
+#qiMenAppView .qm-vf-input,
+#qiMenAppView .qm-vf-select {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0 !important;
+  background: #ffffff;
+  color: #0b1026;
+  font-family: 'Prompt', sans-serif;
+  font-size: 13px;
+  font-weight: 400 !important;
+  outline: none;
+}
+
+#qiMenAppView .qm-vf-input:focus,
+#qiMenAppView .qm-vf-select:focus {
+  border-color: #0b1026 !important;
+}
+
+#qiMenAppView .qm-vf-time-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#qiMenAppView .qm-vf-time-row .qm-vf-select { flex: 1; }
+#qiMenAppView .qm-vf-colon { color: #64748b; }
+
+#qiMenAppView .qm-vf-search-btn {
+  height: 36px;
+  width: 100%;
+  background: #0b1026 !important;
+  border: 1px solid #0b1026 !important;
+  color: #ffffff !important;
+  border-radius: 0 !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+}
+#qiMenAppView .qm-vf-search-btn:hover { opacity: 0.9; }
+
+/* Row 2: Chart Level, Date Range, Match Mode */
+#qiMenAppView .qm-vf-options-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+  padding: 12px 14px;
+  background: #fafafa;
+  border: 1px solid #e2e8f0;
+  margin-bottom: 14px;
+}
+
+#qiMenAppView .qm-vf-opt-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#qiMenAppView .qm-vf-opt-label {
+  font-size: 11.5px;
+  color: #475569;
+  font-weight: 500 !important;
+}
+
+#qiMenAppView .qm-vf-chart-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+#qiMenAppView .qm-vf-pill {
+  height: 34px;
+  padding: 0 12px;
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0 !important;
+  color: #334155 !important;
+  font-size: 12px;
+  font-weight: 500 !important;
+  cursor: pointer;
+}
+#qiMenAppView .qm-vf-pill.active {
+  background: #0b1026 !important;
+  border-color: #0b1026 !important;
+  color: #ffffff !important;
+}
+
+#qiMenAppView .qm-vf-range-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#qiMenAppView .qm-vf-date-sm { height: 34px; font-size: 12.5px; }
+#qiMenAppView .qm-vf-range-sep { font-size: 12px; color: #64748b; }
+
+/* Row 3: Formations Filter Panel */
+#qiMenAppView .qm-vf-formations-panel {
+  padding: 12px 14px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+}
+
+#qiMenAppView .qm-vf-form-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+#qiMenAppView .qm-vf-preset-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+#qiMenAppView .qm-vf-preset-btn {
+  padding: 4px 10px;
+  background: #f8fafc !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0 !important;
+  color: #334155 !important;
+  font-size: 11.5px;
+  font-weight: 500 !important;
+  cursor: pointer;
+}
+#qiMenAppView .qm-vf-preset-btn.active {
+  background: #0b1026 !important;
+  border-color: #0b1026 !important;
+  color: #ffffff !important;
+}
+
+#qiMenAppView .qm-vf-clean-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #334155;
+  cursor: pointer;
+}
+
+#qiMenAppView .qm-vf-formations-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+#qiMenAppView .qm-vf-fchk {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  background: #fafafa;
+  border: 1px solid #e2e8f0;
+  font-size: 11.5px;
+  color: #1e293b;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+#qiMenAppView .qm-vf-fchk:hover {
+  border-color: #0b1026;
+  background: #ffffff;
+}
+#qiMenAppView .qm-vf-fchk-code {
+  font-size: 10.5px;
+  padding: 1px 4px;
+  background: #e2e8f0;
+  color: #0b1026;
+  font-weight: 600 !important;
+}
+#qiMenAppView .qm-vf-fchk-text {
+  flex: 1;
+  min-width: 0;
+  font-weight: 400 !important;
+  line-height: 1.3;
+}
+#qiMenAppView .qm-vf-fchk-text small { color: #64748b; }
+#qiMenAppView .qm-vf-fbadge {
+  font-size: 9.5px;
+  padding: 1px 5px;
+  white-space: nowrap;
+  font-weight: 500 !important;
+}
+#qiMenAppView .qm-vf-fbadge.best { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+#qiMenAppView .qm-vf-fbadge.spec { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; }
+
+/* Destiny 3 Victories Summary Strip */
+#qiMenAppView .qm-vf-destiny-summary {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #e2e8f0;
+}
+
+#qiMenAppView .qm-vf-dest-id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  color: #475569;
+}
+#qiMenAppView .qm-vf-dest-id strong { color: #0b1026; font-size: 14px; }
+#qiMenAppView .qm-vf-dest-fp {
+  padding: 2px 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #0b1026;
+  font-size: 12px;
+}
+
+#qiMenAppView .qm-vf-dest-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+#qiMenAppView .qm-vf-dest-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 12px;
+  background: #fafafa;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #0b1026;
+}
+#qiMenAppView .qm-vf-dest-box.destiny { border-left-color: #0b1026; }
+#qiMenAppView .qm-vf-dest-box.deity { border-left-color: #7c3aed; }
+#qiMenAppView .qm-vf-dest-box.door { border-left-color: #059669; }
+#qiMenAppView .qm-vf-dest-box.palace { border-left-color: #d97706; }
+
+#qiMenAppView .qm-vf-db-lbl { font-size: 11px; color: #64748b; }
+#qiMenAppView .qm-vf-db-val { font-size: 13.5px; font-weight: 600 !important; color: #0b1026; }
+#qiMenAppView .qm-vf-db-sub { font-size: 11px; color: #475569; }
+
+/* Results KPI & Sort Bar */
+#qiMenAppView .qm-vf-results-wrap {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  padding: 16px 20px;
+}
+
+#qiMenAppView .qm-vf-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+#qiMenAppView .qm-vf-kpi {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 9px 12px;
+  background: #fafafa;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #94a3b8;
+}
+#qiMenAppView .qm-vf-kpi.highlight { border-left-color: #0b1026; }
+#qiMenAppView .qm-vf-kpi.best { border-left-color: #d97706; }
+#qiMenAppView .qm-vf-kpi.personal { border-left-color: #059669; }
+#qiMenAppView .qm-vf-kpi-num { font-size: 20px; font-weight: 600 !important; color: #0b1026; }
+#qiMenAppView .qm-vf-kpi-lbl { font-size: 11.5px; color: #475569; }
+
+#qiMenAppView .qm-vf-sort-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+  margin-bottom: 12px;
+}
+#qiMenAppView .qm-vf-sort-info { font-size: 12px; color: #475569; }
+#qiMenAppView .qm-vf-sort-btns { display: flex; gap: 4px; }
+#qiMenAppView .qm-vf-sort-btn {
+  padding: 5px 11px;
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0 !important;
+  color: #475569 !important;
+  font-size: 11.5px;
+  font-weight: 500 !important;
+  cursor: pointer;
+}
+#qiMenAppView .qm-vf-sort-btn.active {
+  background: #0b1026 !important;
+  border-color: #0b1026 !important;
+  color: #ffffff !important;
+}
+
+/* Result Cards */
+#qiMenAppView .qm-vf-results-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#qiMenAppView .qm-vf-result-card {
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #cbd5e1;
+  background: #ffffff;
+  padding: 12px 14px;
+}
+#qiMenAppView .qm-vf-result-card.is-pmatch { border-left-color: #059669; }
+#qiMenAppView .qm-vf-result-card.has-3best { border-left-color: #d97706; background: #fffdf7; }
+
+#qiMenAppView .qm-vf-rc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #f1f5f9;
+  margin-bottom: 10px;
+}
+
+#qiMenAppView .qm-vf-rc-time {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#qiMenAppView .qm-vf-rc-dt { font-size: 14px; font-weight: 600 !important; color: #0b1026; }
+#qiMenAppView .qm-vf-rc-ju { font-size: 11.5px; color: #64748b; }
+
+#qiMenAppView .qm-vf-rc-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+#qiMenAppView .qm-vf-status {
+  font-size: 11px;
+  padding: 2px 7px;
+  border: 1px solid transparent;
+  font-weight: 500 !important;
+}
+#qiMenAppView .qm-vf-status.clean { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+#qiMenAppView .qm-vf-status.warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+#qiMenAppView .qm-vf-status.danger { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+
+#qiMenAppView .qm-vf-rc-score {
+  font-size: 12px;
+  padding: 2px 9px;
+  font-weight: 600 !important;
+  border: 1px solid #cbd5e1;
+}
+#qiMenAppView .qm-vf-rc-score.high { background: #0b1026; border-color: #0b1026; color: #ffffff; }
+#qiMenAppView .qm-vf-rc-score.mid { background: #eef2ff; border-color: #a5b4fc; color: #1e3a8a; }
+#qiMenAppView .qm-vf-rc-score.low { background: #f8fafc; color: #475569; }
+
+#qiMenAppView .qm-vf-rc-body {
+  display: grid;
+  grid-template-columns: 165px 1fr auto;
+  gap: 14px;
+  align-items: center;
+}
+
+#qiMenAppView .qm-vf-rc-dir-box {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  text-align: center;
+}
+#qiMenAppView .qm-vf-rc-dir-pos { font-size: 18px; font-weight: 600 !important; color: #0b1026; }
+#qiMenAppView .qm-vf-rc-dir-th { font-size: 11.5px; color: #475569; }
+#qiMenAppView .qm-vf-rc-elems { font-size: 11.5px; color: #0b1026; margin-top: 3px; font-weight: 500 !important; }
+
+#qiMenAppView .qm-vf-rc-details {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#qiMenAppView .qm-vf-rc-badges-row,
+#qiMenAppView .qm-vf-rc-pmatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+#qiMenAppView .qm-vf-rform {
+  font-size: 11.5px;
+  padding: 2px 8px;
+  font-weight: 500 !important;
+  border: 1px solid transparent;
+}
+#qiMenAppView .qm-vf-rform.best { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+#qiMenAppView .qm-vf-rform.spec { background: #eef2ff; border-color: #818cf8; color: #3730a3; }
+#qiMenAppView .qm-vf-rform.std { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+
+#qiMenAppView .qm-vf-rvic {
+  font-size: 11px;
+  padding: 2px 7px;
+  background: #faf5ff;
+  border: 1px solid #d8b4fe;
+  color: #6b21a8;
+  font-weight: 500 !important;
+}
+
+#qiMenAppView .qm-vf-rpmatch {
+  font-size: 11px;
+  padding: 2px 7px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  font-weight: 500 !important;
+}
+#qiMenAppView .qm-vf-rpmatch.destiny { background: #0b1026; border-color: #0b1026; color: #ffffff; }
+#qiMenAppView .qm-vf-rpmatch.door { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+#qiMenAppView .qm-vf-rpmatch.deity { background: #f5f3ff; border-color: #c4b5fd; color: #5b21b6; }
+#qiMenAppView .qm-vf-rpmatch.palace { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+
+#qiMenAppView .qm-vf-rc-tip {
+  font-size: 12px;
+  color: #334155;
+  line-height: 1.45;
+}
+
+#qiMenAppView .qm-vf-rc-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#qiMenAppView .qm-vf-btn-mini,
+#qiMenAppView .qm-vf-btn-open {
+  padding: 6px 11px;
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0 !important;
+  color: #0b1026 !important;
+  font-size: 11.5px;
+  font-weight: 500 !important;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#qiMenAppView .qm-vf-btn-mini:hover,
+#qiMenAppView .qm-vf-btn-mini.active,
+#qiMenAppView .qm-vf-btn-open:hover {
+  background: #0b1026 !important;
+  border-color: #0b1026 !important;
+  color: #ffffff !important;
+}
+
+/* Inline Mini 3x3 Luo Shu Chart Drawer */
+#qiMenAppView .qm-vf-rc-mini-drawer {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+}
+
+#qiMenAppView .qm-vf-mini-luoshu {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  max-width: 460px;
+}
+
+#qiMenAppView .qm-vf-ml-cell {
+  padding: 7px 9px;
+  background: #fafafa;
+  border: 1px solid #e2e8f0;
+  font-size: 11.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+#qiMenAppView .qm-vf-ml-cell.center {
+  align-items: center;
+  justify-content: center;
+  background: #f1f5f9;
+  text-align: center;
+}
+#qiMenAppView .qm-vf-ml-cell.is-hi {
+  background: #fffbeb;
+  border: 2px solid #0b1026;
+}
+#qiMenAppView .qm-vf-ml-top,
+#qiMenAppView .qm-vf-ml-mid,
+#qiMenAppView .qm-vf-ml-bot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+#qiMenAppView .qm-vf-ml-pos { font-size: 10.5px; color: #64748b; }
+#qiMenAppView .qm-vf-ml-deity { color: #7c3aed; font-weight: 500 !important; }
+#qiMenAppView .qm-vf-ml-stems { color: #0b1026; }
+#qiMenAppView .qm-vf-ml-door { color: #047857; font-weight: 500 !important; }
+#qiMenAppView .qm-vf-ml-kw { font-size: 10px; color: #dc2626; }
+#qiMenAppView .qm-vf-ml-ju { font-size: 13px; font-weight: 600 !important; color: #0b1026; }
+#qiMenAppView .qm-vf-ml-sub { font-size: 10px; color: #64748b; }
+
+#qiMenAppView .qm-vf-empty {
+  text-align: center;
+  padding: 36px 16px;
+  color: #64748b;
+}
+#qiMenAppView .qm-vf-empty i { font-size: 28px; margin-bottom: 8px; color: #94a3b8; }
+#qiMenAppView .qm-vf-empty h4 { margin: 0 0 6px; color: #0b1026; }
+#qiMenAppView .qm-vf-empty p { margin: 0; font-size: 12.5px; }
+
+@media (max-width: 1100px) {
+  #qiMenAppView .qm-vf-grid-birth { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #qiMenAppView .qm-vf-submit-wrap { grid-column: 1 / -1; }
+  #qiMenAppView .qm-vf-formations-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #qiMenAppView .qm-vf-dest-grid,
+  #qiMenAppView .qm-vf-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 768px) {
+  #qiMenAppView .qm-vf-rc-body { grid-template-columns: 1fr; }
+  #qiMenAppView .qm-vf-rc-actions { flex-direction: row; }
+  #qiMenAppView .qm-vf-formations-grid { grid-template-columns: 1fr; }
+}
+
 
 
 

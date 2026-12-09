@@ -517,38 +517,38 @@
     const f = [];
     const pair = `${hStem}+${eStem}`;
 
-    // 1. Nine Dun Formations (九遁吉格)
-    if (hStem === '丙' && doorKey === '生' && (eStem === '丁' || deityKey === '天')) {
-      f.push({ name: 'Tian Dun', fullZh: '天遁', nameTh: 'สวรรค์เร้นกาย (天遁)', type: '吉', color: 'red', desc: 'พลังสวรรค์เกื้อหนุน บารมีสูงส่ง เจรจาการค้า มีเสน่ห์อำนาจ' });
+    // 1. Nine Dun Formations (九遁吉格 — 04 to 12)
+    if (hStem === '丙' && doorKey === '生' && eStem === '丁') {
+      f.push({ code: '04', name: 'Tian Dun', label: '04 - Tian Dun - Heavenly Dun', fullZh: '天遁', nameTh: 'สวรรค์เร้นกาย (天遁)', type: '吉', color: 'red', desc: 'พลังสวรรค์เกื้อหนุน บารมีสูงส่ง เจรจาการค้า มีเสน่ห์อำนาจ' });
     }
-    if (hStem === '乙' && doorKey === '开' && (eStem === '己' || deityKey === '地')) {
-      f.push({ name: 'Di Dun', fullZh: '地遁', nameTh: 'ปฐพีเร้นกาย (地遁)', type: '吉', color: 'red', desc: 'ผืนดินค้ำจุน ตั้งหลักปักฐาน อสังหาริมทรัพย์ มั่นคงและปลอดภัย' });
+    if (hStem === '乙' && doorKey === '开' && eStem === '己') {
+      f.push({ code: '05', name: 'Di Dun', label: '05 - Di Dun - Earthly Dun', fullZh: '地遁', nameTh: 'ปฐพีเร้นกาย (地遁)', type: '吉', color: 'red', desc: 'ผืนดินค้ำจุน ตั้งหลักปักฐาน อสังหาริมทรัพย์ มั่นคงและปลอดภัย' });
     }
     if (hStem === '丁' && doorKey === '休' && deityKey === '阴') {
-      f.push({ name: 'Ren Dun', fullZh: '人遁', nameTh: 'มนุษย์เร้นกาย (人遁)', type: '吉', color: 'red', desc: 'ผู้หลักผู้ใหญ่เอ็นดู เมตตามหานิยม ความรักสมหวัง พันธมิตรเกื้อกูล' });
+      f.push({ code: '06', name: 'Ren Dun', label: '06 - Ren Dun - Man Dun', fullZh: '人遁', nameTh: 'มนุษย์เร้นกาย (人遁)', type: '吉', color: 'red', desc: 'ผู้หลักผู้ใหญ่เอ็นดู เมตตามหานิยม ความรักสมหวัง พันธมิตรเกื้อกูล' });
     }
     if (hStem === '丙' && doorKey === '生' && deityKey === '天') {
-      f.push({ name: 'Shen Dun', fullZh: '神遁', nameTh: 'เทวะเร้นกาย (神遁)', type: '吉', color: 'red', desc: 'เทพเทวาคุ้มครอง แคล้วคลาดจากภัย ปัญญาญาณเฉียบแหลม' });
+      f.push({ code: '07', name: 'Shen Dun', label: '07 - Shen Dun - Deity Dun', fullZh: '神遁', nameTh: 'เทวะเร้นกาย (神遁)', type: '吉', color: 'red', desc: 'เทพเทวาคุ้มครอง แคล้วคลาดจากภัย ปัญญาญาณเฉียบแหลม' });
     }
-    if (hStem === '乙' && doorKey === '杜' && deityKey === '地') {
-      f.push({ name: 'Gui Dun', fullZh: '鬼遁', nameTh: 'ภูตเร้นกาย (鬼遁)', type: '吉', color: 'red', desc: 'ซ่อนตัว ซ่อนทรัพย์ รอดพ้นสายตาศัตรู วิจัยหรือทำงานลับสำเร็จ' });
+    if ((hStem === '乙' || hStem === '丁') && ['杜', '生', '开'].includes(doorKey) && deityKey === '地') {
+      f.push({ code: '08', name: 'Gui Du', label: '08 - Gui Du - Ghost Dun', fullZh: '鬼遁', nameTh: 'ภูตเร้นกาย (鬼遁)', type: '吉', color: 'red', desc: 'ซ่อนตัว ซ่อนทรัพย์ รอดพ้นสายตาศัตรู วิจัยหรือทำงานลับสำเร็จ' });
+    }
+    if (hStem === '乙' && ['开', '休', '生'].includes(doorKey) && (pNum === 1 || eStem === '癸')) {
+      f.push({ code: '09', name: 'Long Dun', label: '09 - Long Dun - Dragon Dun', fullZh: '龙遁', nameTh: 'มังกรเร้นกาย (龙遁)', type: '吉', color: 'red', desc: 'มังกรลุยสายน้ำ ทรงพลัง ข้ามผ่านอุปสรรค ชนะการแข่งขันใหญ่' });
+    }
+    if (hStem === '乙' && ['开', '休', '生'].includes(doorKey) && (eStem === '辛' || pNum === 2)) {
+      f.push({ code: '10', name: 'Yun Dun', label: '10 - Yun Dun - Cloud Dun', fullZh: '云遁', nameTh: 'เมฆาเร้นกาย (云遁)', type: '吉', color: 'red', desc: 'เมฆาอำพรางตัว สงบเยือกเย็น รอจังหวะพลิกเกม ชัยชนะราบรื่น' });
+    }
+    if (((hStem === '乙' || hStem === '庚') && ['开', '休', '生'].includes(doorKey) && pNum === 8) || (hStem === '庚' && doorKey === '开' && eStem === '乙')) {
+      f.push({ code: '11', name: 'Hu Dun', label: '11 - Hu Dun - Tiger Dun', fullZh: '虎遁', nameTh: 'พยัคฆ์เร้นกาย (虎遁)', type: '吉', color: 'red', desc: 'พยัคฆ์คำราม อำนาจเด็ดขาด กำราบคู่แข่งและปราบอุปสรรค' });
     }
     if (hStem === '乙' && ['开', '休', '生'].includes(doorKey) && pNum === 4) {
-      f.push({ name: 'Feng Dun', fullZh: '风遁', nameTh: 'วายุเร้นกาย (风遁)', type: '吉', color: 'red', desc: 'สายลมหนุนส่ง รวดเร็ว ข่าวสารกระจายไกล ชัยชนะด้วยสปีด' });
-    }
-    if (hStem === '乙' && ['开', '休', '生'].includes(doorKey) && pNum === 2) {
-      f.push({ name: 'Yun Dun', fullZh: '云遁', nameTh: 'เมฆาเร้นกาย (云遁)', type: '吉', color: 'red', desc: 'เมฆาอำพรางตัว สงบเยือกเย็น รอจังหวะพลิกเกม ชัยชนะราบรื่น' });
-    }
-    if (hStem === '乙' && ['开', '休', '生'].includes(doorKey) && pNum === 1) {
-      f.push({ name: 'Long Dun', fullZh: '龙遁', nameTh: 'มังกรเร้นกาย (龙遁)', type: '吉', color: 'red', desc: 'มังกรลุยสายน้ำ ทรงพลัง ข้ามผ่านอุปสรรค ชนะการแข่งขันใหญ่' });
-    }
-    if ((hStem === '乙' || hStem === '庚') && ['开', '休', '生'].includes(doorKey) && pNum === 8) {
-      f.push({ name: 'Hu Dun', fullZh: '虎遁', nameTh: 'พยัคฆ์เร้นกาย (虎遁)', type: '吉', color: 'red', desc: 'พยัคฆ์คำราม อำนาจเด็ดขาด กำราบคู่แข่งและปราบอุปสรรค' });
+      f.push({ code: '12', name: 'Feng Dun', label: '12 - Feng Dun - Wind Dun', fullZh: '风遁', nameTh: 'วายุเร้นกาย (风遁)', type: '吉', color: 'red', desc: 'สายลมหนุนส่ง รวดเร็ว ข่าวสารกระจายไกล ชัยชนะด้วยสปีด' });
     }
 
-    // 2. Three Deceptions & Five Fakes (三诈五假)
+    // 2. Three Deceptions & Five Fakes (三诈五假 — 13 Zhen Zha)
     if (['乙', '丙', '丁'].includes(hStem) && ['开', '休', '生'].includes(doorKey)) {
-      if (deityKey === '阴') f.push({ name: 'Zhen Zha', fullZh: '真诈', nameTh: 'อุบายจริง (真诈)', type: '吉', color: 'red', desc: 'แผนการแยบยล ลึกซึ้ง เหมาะแก่การวางกลยุทธ์ระยะยาว' });
+      if (deityKey === '阴') f.push({ code: '13', name: 'Zhen Zha', label: '13 - Zhen Zha - Real Deception', fullZh: '真诈', nameTh: 'อุบายจริง (真诈)', type: '吉', color: 'red', desc: 'แผนการแยบยล ลึกซึ้ง เหมาะแก่การวางกลยุทธ์ระยะยาว' });
       if (deityKey === '合') f.push({ name: 'Xiu Zha', fullZh: '休诈', nameTh: 'อุบายพัก (休诈)', type: '吉', color: 'red', desc: 'ผูกมิตร เจรจาสงบศึก ค้าขายร่วมทุนราบรื่น' });
       if (deityKey === '地') f.push({ name: 'Zhong Zha', fullZh: '重诈', nameTh: 'อุบายซ้อน (重诈)', type: '吉', color: 'red', desc: 'ตั้งรับเหนียวแน่น วางกับดัก ชัยชนะโดยไม่ต้องปะทะตรงๆ' });
       f.push({ name: 'San Qi Zhi', fullZh: '三奇得使', nameTh: 'สามก้านมงคลได้บริวาร (三奇得使)', type: '吉', color: 'red', desc: 'ก้านมงคลประสานประตูดาว การงานราบรื่น มีผู้ช่วยงานคล่องตัว' });
@@ -569,9 +569,9 @@
       f.push({ name: 'Shen Jia', fullZh: '神假', nameTh: 'เทวะอำพราง (神假)', type: '吉', color: 'red', desc: 'ขับไล่สิ่งชั่วร้าย ชนะคดีความ ฟาดฟันอุปสรรค' });
     }
 
-    // 3. Auspicious Stem Combinations (十干吉格)
-    if (pair === '戊+丙') f.push({ name: 'Qing Long', acronym: 'GDR', fullZh: '青龙返首', nameTh: 'มังกรเขียวหวนคืน (青龙返首 • GDR)', type: '吉', color: 'red', desc: 'มหาลาภ การเงินสำเร็จ ก้าวหน้าทุกทิศทาง โอกาสทอง' });
-    if (pair === '丙+戊') f.push({ name: 'Fei Niao', acronym: 'FBFIC', fullZh: '飞鸟跌穴', nameTh: 'วิหคถลาลม (飞鸟跌穴 • FBFIC)', type: '吉', color: 'red', desc: 'ได้ลาภผลโดยง่าย ไม่ต้องเหน็ดเหนื่อย ประสบชัยชนะ' });
+    // 3. Auspicious Stem Combinations (十干吉格 — 01 Long Fan, 02 Die Xue)
+    if (pair === '戊+丙') f.push({ code: '01', name: 'Long Fan', label: '01 - Long Fan - Green Dragon Returns', acronym: 'GDR', fullZh: '青龙返首', nameTh: 'มังกรเขียวหวนคืน (青龙返首 • GDR)', type: '吉', color: 'red', desc: 'มหาลาภ การเงินสำเร็จ ก้าวหน้าทุกทิศทาง โอกาสทอง' });
+    if (pair === '丙+戊') f.push({ code: '02', name: 'Die Xue', label: '02 - Die Xue - Flying Bird Fall into Cave', acronym: 'FBFIC', fullZh: '飞鸟跌穴', nameTh: 'วิหคถลาลม (飞鸟跌穴 • FBFIC)', type: '吉', color: 'red', desc: 'ได้ลาภผลโดยง่าย ไม่ต้องเหน็ดเหนื่อย ประสบชัยชนะ' });
     if (pair === '乙+丙') f.push({ name: 'Qi Shun', acronym: 'QISHUN', fullZh: '奇顺华盖', nameTh: 'ก้านไม้งามใต้ร่มทอง (奇顺华盖)', type: '吉', color: 'red', desc: 'ก้าวหน้า เจรจาการงานสำเร็จ นำเสนอผลงานได้รับการยอมรับ' });
     if (pair === '乙+丁') f.push({ name: 'Qi Jie', acronym: 'QIJIE', fullZh: '奇捷之心', nameTh: 'ไหวพริบฉับไว (奇捷之心)', type: '吉', color: 'red', desc: 'สติปัญญาเฉียบคม แก้ไขปัญหาได้รวดเร็ว ความคิดสร้างสรรค์' });
     if (pair === '丙+乙') f.push({ name: 'Ri Yue', acronym: 'RIYUE', fullZh: '日月并明', nameTh: 'ตะวันจันทราส่องสว่าง (日月并明)', type: '吉', color: 'red', desc: 'ชื่อเสียง บารมี ผู้ใหญ่อุปถัมภ์ค้ำชู ทำสิ่งใดก็รุ่งเรือง' });
@@ -662,9 +662,9 @@
       f.push({ name: 'Fu Yin', fullZh: '干伏吟', nameTh: 'ก้านซ้อนทับ (伏吟)', type: '凶', color: 'dark', desc: 'ก้านฟ้าตรงกับก้านดิน การงานหยุดนิ่ง ชะลอตัว ควรตั้งรับ' });
     }
 
-    // 5.7 Envoy & Special Palace Formations
-    if (eStem === '丁' && (isEnvoy || doorKey === '伤')) {
-      f.push({ name: 'Yu Nu', acronym: 'YUNU', fullZh: '玉女守门', nameTh: 'หยกกัลยาเฝ้าประตู (玉女守门 • YUNU)', type: '吉', color: 'red', desc: 'โชคลาภการเงิน ความรัก และโอกาสลับที่ไม่คาดฝัน' });
+    // 5.7 Envoy & Special Palace Formations (03 Yu Nu - Jade Maiden Watching The Door)
+    if (eStem === '丁' && isEnvoy) {
+      f.push({ code: '03', name: 'Yu Nu', label: '03 - Yu Nu - Jade Maiden Watching The Door', acronym: 'YUNU', fullZh: '玉女守门', nameTh: 'หยกกัลยาเฝ้าประตู (玉女守门 • YUNU)', type: '吉', color: 'red', desc: 'โชคลาภการเงิน ความรัก และโอกาสลับที่ไม่คาดฝัน' });
     }
     if (pNum === 4 && hStem === '壬') {
       f.push({ name: 'Ren Xing', fullZh: '任刑', nameTh: 'ทัณฑ์เทียนเริ่น (Ren Xing / 任刑)', type: '凶', color: 'dark', desc: 'มีอุปสรรคข้อกฎหมาย หรือระเบียบขั้นตอนซับซ้อน' });
@@ -1587,6 +1587,291 @@
         specialNotes,
         bestActionPalace
       };
+    },
+
+    // =========================================================================
+    // 13 STANDARD FORMATIONS CATALOG + ZHIRUN PERSONAL 3 VICTORIES SCANNER
+    // =========================================================================
+    FORMATION_CATALOG: [
+      { code: '01', en: 'Long Fan - Green Dragon Returns', zh: '青龙返首', th: 'มังกรเขียวหวนคืน', groups: ['3best', '6special'], rule: '天盘戊 + 地盘丙', desc: 'มหาลาภ การเงินสำเร็จ พลิกโอกาสทอง ก้าวหน้าทุกทิศทาง' },
+      { code: '02', en: 'Die Xue - Flying Bird Fall into Cave', zh: '飞鸟跌穴', th: 'วิหคถลาลมสู่รัง', groups: ['3best', '6special'], rule: '天盘丙 + 地盘戊', desc: 'ได้ลาภผลและชัยชนะโดยง่าย โอกาสวิ่งเข้ามาหาเอง' },
+      { code: '03', en: 'Yu Nu - Jade Maiden Watching The Door', zh: '玉女守门', th: 'หยกกัลยาเฝ้าประตู', groups: ['3best', '6special'], rule: '地盘丁 + 值使门', desc: 'โชคลาภ ความรัก เจรจาสมานฉันท์ และโอกาสลับที่คาดไม่ถึง' },
+      { code: '04', en: 'Tian Dun - Heavenly Dun', zh: '天遁', th: 'สวรรค์เร้นกาย', groups: ['6special', 'dun'], rule: '天盘丙 + 生门 + 地盘丁', desc: 'พลังสวรรค์หนุน บารมีสูงส่ง เหมาะเจรจาใหญ่และขอพร' },
+      { code: '05', en: 'Di Dun - Earthly Dun', zh: '地遁', th: 'ปฐพีเร้นกาย', groups: ['6special', 'dun'], rule: '天盘乙 + 开门 + 地盘己', desc: 'ผืนดินค้ำจุน เหมาะอสังหาฯ ตั้งรากฐาน มั่นคงปลอดภัย' },
+      { code: '06', en: 'Ren Dun - Man Dun', zh: '人遁', th: 'มนุษย์เร้นกาย', groups: ['6special', 'dun'], rule: '天盘丁 + 休门 + 太阴', desc: 'ผู้ใหญ่เอ็นดู เมตตามหานิยม ความรัก พันธมิตรเกื้อกูล' },
+      { code: '07', en: 'Shen Dun - Deity Dun', zh: '神遁', th: 'เทวะเร้นกาย', groups: ['dun'], rule: '天盘丙 + 生门 + 九天', desc: 'เทพเทวาคุ้มครอง ปัญญาเฉียบแหลม วางแผนและอธิษฐานสำเร็จ' },
+      { code: '08', en: 'Gui Du - Ghost Dun', zh: '鬼遁', th: 'ภูตเร้นกาย', groups: ['dun'], rule: '天盘乙/丁 + 杜/生/开门 + 九地', desc: 'ซ่อนทรัพย์ ทำงานลับ วิจัยเชิงลึก แคล้วคลาดจากคู่แข่ง' },
+      { code: '09', en: 'Long Dun - Dragon Dun', zh: '龙遁', th: 'มังกรเร้นกาย', groups: ['dun'], rule: '天盘乙 + 开/休/生门 + 坎1宫/地盘癸', desc: 'มังกรลุยน้ำ ทรงพลัง ข้ามอุปสรรค ชนะการแข่งขันใหญ่' },
+      { code: '10', en: 'Yun Dun - Cloud Dun', zh: '云遁', th: 'เมฆาเร้นกาย', groups: ['dun'], rule: '天盘乙 + 开/休/生门 + 地盘辛/坤2宫', desc: 'สงบเยือกเย็น รอจังหวะพลิกเกม ชัยชนะราบรื่นไร้แรงต้าน' },
+      { code: '11', en: 'Hu Dun - Tiger Dun', zh: '虎遁', th: 'พยัคฆ์เร้นกาย', groups: ['dun'], rule: '乙/庚 + 开/休/生门 + 艮8宫', desc: 'อำนาจเด็ดขาด กำราบคู่แข่ง เจรจาต่อรองอย่างเหนือชั้น' },
+      { code: '12', en: 'Feng Dun - Wind Dun', zh: '风遁', th: 'วายุเร้นกาย', groups: ['dun'], rule: '天盘乙 + 开/休/生门 + 巽4宫', desc: 'สายลมหนุนส่ง รวดเร็ว การตลาด ข่าวสารกระจายไกล' },
+      { code: '13', en: 'Zhen Zha - Real Deception', zh: '真诈', th: 'อุบายจริง', groups: [], rule: '乙/丙/丁 + 开/休/生门 + 太阴', desc: 'กลยุทธ์แยบยล เหมาะวางแผนระยะยาว ปิดดีลและชนะแบบนิ่มนวล' }
+    ],
+
+    scanPersonalVictoriesAndFormations: function (options) {
+      const {
+        name = 'เจ้าชะตา',
+        birthDate,       // 'YYYY-MM-DD'
+        birthHour = 12,
+        birthMinute = 0,
+        chartType = 'hour', // 'hour' | 'day' | 'month' | 'year'
+        startDate,       // 'YYYY-MM-DD'
+        endDate,         // 'YYYY-MM-DD'
+        selectedCodes = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13'],
+        matchMode = 'personal', // 'personal' | 'all_highlight' | 'victories_only'
+        onlyClean = false
+      } = options || {};
+
+      if (!birthDate || !/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return null;
+      const bp = birthDate.split('-').map(Number);
+      const birthDateObj = new Date(bp[0], bp[1] - 1, bp[2], birthHour, birthMinute, 0);
+      const birthHourIdx = Math.floor((birthHour + 1) % 24 / 2);
+
+      // 1. Plot Person's Destiny Qi Men Chart (Zhirun Method)
+      const destinyChart = QiMenEngine.plot(birthDateObj, birthHourIdx, birthMinute, 'hour');
+      const destP = destinyChart.destinyPalaceNum;
+      const destVic = destinyChart.victories;
+      const personYearBranch = destinyChart.fourPillars.year.branch.zh;
+      const personDayBranch = destinyChart.fourPillars.day.branch.zh;
+      const branchOrder = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+      const clashBranchOf = (bZh) => {
+        const i = branchOrder.indexOf(bZh);
+        return i >= 0 ? branchOrder[(i + 6) % 12] : '';
+      };
+      const personYrClashZh = clashBranchOf(personYearBranch);
+
+      // 2. Build scan slots for chosen chartType (Zhirun Method)
+      const sp = (startDate || '').split('-').map(Number);
+      const ep = (endDate || '').split('-').map(Number);
+      const sDate = (sp.length === 3 && !isNaN(sp[0])) ? new Date(sp[0], sp[1] - 1, sp[2], 12, 0, 0) : new Date();
+      let eDate = (ep.length === 3 && !isNaN(ep[0])) ? new Date(ep[0], ep[1] - 1, ep[2], 12, 0, 0) : new Date(sDate.getTime() + 6 * 86400000);
+      if (eDate < sDate) eDate = new Date(sDate.getTime());
+
+      const slots = [];
+      const hourLabels = [
+        '23:00–00:59 (子)', '01:00–02:59 (丑)', '03:00–04:59 (寅)', '05:00–06:59 (卯)',
+        '07:00–08:59 (辰)', '09:00–10:59 (巳)', '11:00–12:59 (午)', '13:00–14:59 (未)',
+        '15:00–16:59 (申)', '17:00–18:59 (酉)', '19:00–20:59 (戌)', '21:00–22:59 (亥)'
+      ];
+      const hourMidH = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22];
+      const thMonthsShort = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+      const fmtIso = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      const fmtThDate = (dt) => `${dt.getDate()} ${thMonthsShort[dt.getMonth()]} ${dt.getFullYear() + 543} (${dt.getFullYear()})`;
+
+      if (chartType === 'hour') {
+        const maxDays = 31;
+        let cur = new Date(sDate.getFullYear(), sDate.getMonth(), sDate.getDate());
+        let dCount = 0;
+        while (cur <= eDate && dCount < maxDays) {
+          for (let hIdx = 0; hIdx < 12; hIdx++) {
+            const dt = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate(), hourMidH[hIdx], 0, 0);
+            slots.push({
+              dateObj: dt,
+              iso: fmtIso(cur),
+              hourIdx: hIdx,
+              timeLabel: `${fmtThDate(cur)} · ${hourLabels[hIdx]}`,
+              shortTime: hourLabels[hIdx]
+            });
+          }
+          cur.setDate(cur.getDate() + 1);
+          dCount++;
+        }
+      } else if (chartType === 'day') {
+        const maxDays = 366;
+        let cur = new Date(sDate.getFullYear(), sDate.getMonth(), sDate.getDate(), 12, 0, 0);
+        let dCount = 0;
+        while (cur <= eDate && dCount < maxDays) {
+          slots.push({
+            dateObj: new Date(cur.getTime()),
+            iso: fmtIso(cur),
+            hourIdx: 6,
+            timeLabel: fmtThDate(cur),
+            shortTime: 'ผังวัน (Day Chart)'
+          });
+          cur.setDate(cur.getDate() + 1);
+          dCount++;
+        }
+      } else if (chartType === 'month') {
+        const maxMonths = 60;
+        let y = sDate.getFullYear();
+        let m = sDate.getMonth();
+        const endY = eDate.getFullYear();
+        const endM = eDate.getMonth();
+        let mCount = 0;
+        while ((y < endY || (y === endY && m <= endM)) && mCount < maxMonths) {
+          const dt = new Date(y, m, 15, 12, 0, 0);
+          slots.push({
+            dateObj: dt,
+            iso: fmtIso(dt),
+            hourIdx: 6,
+            timeLabel: `เดือน ${thMonthsShort[m]} พ.ศ. ${y + 543} (${y})`,
+            shortTime: 'ผังเดือน (Month Chart)'
+          });
+          m++;
+          if (m > 11) { m = 0; y++; }
+          mCount++;
+        }
+      } else if (chartType === 'year') {
+        const maxYears = 30;
+        const startY = sDate.getFullYear();
+        const endY = Math.min(startY + maxYears - 1, Math.max(startY, eDate.getFullYear()));
+        for (let y = startY; y <= endY; y++) {
+          const dt = new Date(y, 5, 15, 12, 0, 0);
+          slots.push({
+            dateObj: dt,
+            iso: fmtIso(dt),
+            hourIdx: 6,
+            timeLabel: `ปี ค.ศ. ${y} (พ.ศ. ${y + 543})`,
+            shortTime: 'ผังปี (Year Chart)'
+          });
+        }
+      }
+
+      const codeSet = new Set(selectedCodes);
+      const results = [];
+      let count3Best = 0;
+      let count6Special = 0;
+      let countPersonalMatched = 0;
+
+      const classifyPalaceMatch = (pNum) => {
+        const tags = [];
+        let rank = 5;
+        if (pNum === destP) {
+          tags.push({ type: 'destiny', label: 'ตรงวังชะตาชีวิต (Destiny Palace)' });
+          rank = Math.min(rank, 1);
+        }
+        if (pNum === destVic.door.palaceNum) {
+          tags.push({ type: 'door', label: 'ตรง Life Door Victory (ประตูเกิด/รับทรัพย์)' });
+          rank = Math.min(rank, 2);
+        }
+        if (pNum === destVic.deity.palaceNum) {
+          tags.push({ type: 'deity', label: 'ตรง Nine Heaven Victory (เทพเก้านภากาศ/หนุนหลัง)' });
+          rank = Math.min(rank, 2);
+        }
+        if (pNum === destVic.palace.palaceNum) {
+          tags.push({ type: 'palace', label: 'ตรง Heavenly Yi Victory (ทูตสวรรค์/ชนะคู่แข่ง)' });
+          rank = Math.min(rank, 3);
+        }
+        return { tags, rank, isPersonalMatch: tags.length > 0 };
+      };
+
+      const classifyChartVictory = (chart, pNum) => {
+        const vTags = [];
+        if (chart.victories.deity.palaceNum === pNum) vTags.push('Nine Heaven (九天)');
+        if (chart.victories.door.palaceNum === pNum) vTags.push('Life Door (生门)');
+        if (chart.victories.palace.palaceNum === pNum) vTags.push('Heavenly Yi (太乙)');
+        return vTags;
+      };
+
+      slots.forEach(slot => {
+        const chart = QiMenEngine.plot(slot.dateObj, slot.hourIdx, 0, chartType);
+        const dayBranchZh = chart.fourPillars.day.branch.zh;
+        const isYearClash = (dayBranchZh === personYrClashZh);
+
+        RING_8.forEach(pNum => {
+          const pal = chart.palaces[pNum];
+          if (!pal) return;
+
+          const matchedForms = (pal.formations || []).filter(f => f.code && codeSet.has(f.code));
+          const chartVicTags = classifyChartVictory(chart, pNum);
+          const pMatch = classifyPalaceMatch(pNum);
+
+          const hasMenPo = (pal.formations || []).some(f => f.name === 'Men Po');
+          const hasBadStem = (pal.formations || []).some(f => f.type === '凶' && f.name !== 'Men Po' && f.name !== 'Gong Po');
+          const isClean = !pal.isKongWang && !hasMenPo && !isYearClash;
+
+          if (onlyClean && !isClean) return;
+
+          let include = false;
+          if (matchMode === 'victories_only') {
+            // Sector is one of the chart's 3 Victories AND aligns with the person's Destiny/3 Victories
+            if (chartVicTags.length > 0 && pMatch.isPersonalMatch) {
+              include = true;
+            }
+          } else if (matchMode === 'personal') {
+            if (matchedForms.length > 0 && pMatch.isPersonalMatch) {
+              include = true;
+            }
+          } else {
+            // 'all_highlight': any palace with at least one selected formation
+            if (matchedForms.length > 0) {
+              include = true;
+            }
+          }
+
+          if (!include) return;
+
+          const has3Best = matchedForms.some(f => ['01', '02', '03'].includes(f.code));
+          const has6Special = matchedForms.some(f => ['01', '02', '03', '04', '05', '06'].includes(f.code));
+          if (has3Best) count3Best++;
+          if (has6Special) count6Special++;
+          if (pMatch.isPersonalMatch) countPersonalMatched++;
+
+          // Calculate match score (0-100)
+          let score = 60;
+          if (has3Best) score += 18;
+          else if (has6Special) score += 12;
+          else if (matchedForms.length > 0) score += 8;
+          if (pMatch.tags.some(t => t.type === 'destiny')) score += 14;
+          if (pMatch.tags.some(t => t.type === 'door' || t.type === 'deity')) score += 12;
+          if (pMatch.tags.some(t => t.type === 'palace')) score += 8;
+          if (chartVicTags.length > 0) score += 8;
+          if (pal.isKongWang) score -= 14;
+          if (hasMenPo) score -= 12;
+          if (isYearClash) score -= 16;
+          if (hasBadStem) score -= 6;
+          score = Math.min(99, Math.max(20, Math.round(score)));
+
+          // Action recommendation
+          let actionTip = '';
+          if (chartVicTags.includes('Nine Heaven (九天)') || pMatch.tags.some(t => t.type === 'deity')) {
+            actionTip = `หันหลังให้ทิศ ${pal.pos} (${pal.dirTh}) เพื่อขอพลังฟ้าหนุนหลัง เจรจา ปิดดีล สั่งการ หรืออธิษฐาน`;
+          } else if (chartVicTags.includes('Life Door (生门)') || pMatch.tags.some(t => t.type === 'door')) {
+            actionTip = `หันหน้าหรือเดินทางไปทางทิศ ${pal.pos} (${pal.dirTh}) เพื่อเปิดรับโชคลาภ การเงิน และการเติบโตทางธุรกิจ`;
+          } else if (pMatch.tags.some(t => t.type === 'destiny')) {
+            actionTip = `ทิศ ${pal.pos} (${pal.dirTh}) ตรงกับวังชะตาชีวิตประจำตัว เหมาะตั้งจิต เริ่มงานสำคัญ ประชุม และเสริมบารมีผู้นำ`;
+          } else {
+            actionTip = `ใช้ทิศ ${pal.pos} (${pal.dirTh}) ในการนัดหมาย ประชุม เริ่มงาน หรือเปิดโอกาสใหม่ในช่วงเวลานี้`;
+          }
+
+          results.push({
+            slot,
+            chart,
+            palaceNum: pNum,
+            palace: pal,
+            matchedForms,
+            chartVicTags,
+            personalMatch: pMatch,
+            has3Best,
+            has6Special,
+            isClean,
+            isKongWang: pal.isKongWang,
+            hasMenPo,
+            isYearClash,
+            score,
+            actionTip
+          });
+        });
+      });
+
+      // Sort by chronological order or score? Keep chronological by default with high-priority summary; user can sort!
+      return {
+        name,
+        birthDate,
+        birthHour,
+        birthMinute,
+        chartType,
+        destinyChart,
+        personYearBranch,
+        personDayBranch,
+        personYrClashZh,
+        scannedChartsCount: slots.length,
+        totalFound: results.length,
+        count3Best,
+        count6Special,
+        countPersonalMatched,
+        results
+      };
     }
   };
 
@@ -1694,14 +1979,37 @@
     bindDOMElements: function () {
       this.el = {
         view: document.getElementById('qiMenAppView'),
-        // 4 Main Nav Tabs
+        // 5 Main Nav Tabs
         navRealtime: document.getElementById('qmNavRealtime'),
         navCalculator: document.getElementById('qmNavCalculator'),
         navDestiny: document.getElementById('qmNavDestiny'),
         navAsk: document.getElementById('qmNavAsk'),
+        navVictoryFinder: document.getElementById('qmNavVictoryFinder'),
         calcLockBadge: document.getElementById('qmCalcLockBadge'),
         destinyLockBadge: document.getElementById('qmDestinyLockBadge'),
         askLockBadge: document.getElementById('qmAskLockBadge'),
+        // Mode 5: Personal 3 Victories & Formations Finder (Zhirun)
+        vfSection: document.getElementById('qmVictoryFinderSection'),
+        vfSavedSelect: document.getElementById('qmVfSavedSelect'),
+        vfForm: document.getElementById('qmVfForm'),
+        vfName: document.getElementById('qmVfName'),
+        vfBirthDate: document.getElementById('qmVfBirthDate'),
+        vfBirthHour: document.getElementById('qmVfBirthHour'),
+        vfBirthMinute: document.getElementById('qmVfBirthMinute'),
+        vfGender: document.getElementById('qmVfGender'),
+        vfChartTypeBar: document.getElementById('qmVfChartTypeBar'),
+        vfStartDate: document.getElementById('qmVfStartDate'),
+        vfEndDate: document.getElementById('qmVfEndDate'),
+        vfMatchMode: document.getElementById('qmVfMatchMode'),
+        vfPresetBar: document.getElementById('qmVfPresetBar'),
+        vfFormationsGrid: document.getElementById('qmVfFormationsGrid'),
+        vfOnlyClean: document.getElementById('qmVfOnlyClean'),
+        vfDestinySummary: document.getElementById('qmVfDestinySummary'),
+        vfResultsWrap: document.getElementById('qmVfResultsWrap'),
+        vfKpiBar: document.getElementById('qmVfKpiBar'),
+        vfResultsList: document.getElementById('qmVfResultsList'),
+        upperSection: document.querySelector('#qiMenAppView .qm-upper-section'),
+        mainSection: document.querySelector('#qiMenAppView .qm-main-section'),
         // Mode 4: Ask Qi Men Elements
         askSection: document.getElementById('qmAskSection'),
         askUseNowBtn: document.getElementById('qmAskUseNowBtn'),
@@ -1853,6 +2161,14 @@
           self.switchMainTab('ask');
         });
       }
+
+      // 5. Tier 5: Personal 3 Victories & 13 Formations Finder (Zhirun Method)
+      if (this.el.navVictoryFinder) {
+        this.el.navVictoryFinder.addEventListener('click', () => {
+          self.switchMainTab('victory_finder');
+        });
+      }
+      this.initVictoryFinderControls();
 
       // Mode 4: Ask Qi Men Controls
       if (this.el.askUseNowBtn) {
@@ -2024,10 +2340,29 @@
       if (this.el.navCalculator) this.el.navCalculator.classList.toggle('active', tabKey === 'calculator');
       if (this.el.navDestiny) this.el.navDestiny.classList.toggle('active', tabKey === 'destiny');
       if (this.el.navAsk) this.el.navAsk.classList.toggle('active', tabKey === 'ask');
+      if (this.el.navVictoryFinder) this.el.navVictoryFinder.classList.toggle('active', tabKey === 'victory_finder');
+
+      // Show/Hide Mode 5 Victory Finder vs Standard Chart Sections
+      const isVf = (tabKey === 'victory_finder');
+      if (this.el.vfSection) this.el.vfSection.style.display = isVf ? 'block' : 'none';
+      if (this.el.toolbarCard) this.el.toolbarCard.style.display = isVf ? 'none' : '';
+      if (this.el.upperSection) this.el.upperSection.style.display = isVf ? 'none' : '';
+      if (this.el.mainSection) this.el.mainSection.style.display = isVf ? 'none' : '';
+      if (this.el.detailDrawer) this.el.detailDrawer.style.display = isVf ? 'none' : '';
+      if (isVf && this.el.destinyReadingSection) this.el.destinyReadingSection.style.display = 'none';
+      if (isVf && this.el.profileDestinyBanner) this.el.profileDestinyBanner.style.display = 'none';
 
       // Show/Hide Mode 4 Ask Section
       if (this.el.askSection) {
         this.el.askSection.style.display = (tabKey === 'ask') ? 'flex' : 'none';
+      }
+
+      if (isVf) {
+        if (this.el.chartLevelBar) this.el.chartLevelBar.style.display = 'none';
+        if (this.el.destinySubNavBar) this.el.destinySubNavBar.style.display = 'none';
+        if (this.el.dailyFormationsSection) this.el.dailyFormationsSection.style.display = 'none';
+        this.populateVfSavedProfiles();
+        return;
       }
 
       if (tabKey === 'realtime') {
@@ -3523,6 +3858,452 @@
           </div>
         </div>
       `;
+    },
+
+    // =========================================================================
+    // MODE 5: PERSONAL 3 VICTORIES & 13 FORMATIONS FINDER (ZHIRUN METHOD)
+    // =========================================================================
+    vfChartType: 'hour',
+    vfSortBy: 'time', // 'time' | 'score'
+    vfLastScan: null,
+
+    initVictoryFinderControls: function () {
+      const self = this;
+
+      // 1. Populate Birth Hour (00..23) & Minute (00..59)
+      if (this.el.vfBirthHour && this.el.vfBirthHour.options.length === 0) {
+        for (let h = 0; h < 24; h++) {
+          const opt = document.createElement('option');
+          opt.value = String(h);
+          opt.textContent = String(h).padStart(2, '0');
+          if (h === 12) opt.selected = true;
+          this.el.vfBirthHour.appendChild(opt);
+        }
+      }
+      if (this.el.vfBirthMinute && this.el.vfBirthMinute.options.length === 0) {
+        for (let m = 0; m < 60; m++) {
+          const opt = document.createElement('option');
+          opt.value = String(m);
+          opt.textContent = String(m).padStart(2, '0');
+          if (m === 0) opt.selected = true;
+          this.el.vfBirthMinute.appendChild(opt);
+        }
+      }
+
+      // 2. Render exact 13 Formation Checkboxes matching catalog
+      if (this.el.vfFormationsGrid && this.el.vfFormationsGrid.children.length === 0) {
+        this.el.vfFormationsGrid.innerHTML = QiMenEngine.FORMATION_CATALOG.map(f => {
+          const isBest = f.groups.includes('3best');
+          const isSpec = !isBest && f.groups.includes('6special');
+          const badge = isBest ? '<span class="qm-vf-fbadge best">3 Best</span>' : (isSpec ? '<span class="qm-vf-fbadge spec">6 Special</span>' : '');
+          return `
+            <label class="qm-vf-fchk" title="${f.zh} (${f.rule}) — ${f.desc}">
+              <input type="checkbox" class="qm-vf-form-cb" value="${f.code}" checked>
+              <span class="qm-vf-fchk-code">${f.code}</span>
+              <span class="qm-vf-fchk-text">${f.en} <small>(${f.zh})</small></span>
+              ${badge}
+            </label>
+          `;
+        }).join('');
+      }
+
+      // 3. Default scan date range for Hour Chart (7 days starting today)
+      this.setVfDefaultRange('hour');
+
+      // 4. Chart Type Pill Switcher (Hour / Day / Month / Year)
+      if (this.el.vfChartTypeBar) {
+        this.el.vfChartTypeBar.addEventListener('click', (e) => {
+          const btn = e.target.closest('.qm-vf-pill');
+          if (!btn) return;
+          const level = btn.getAttribute('data-chart') || 'hour';
+          self.vfChartType = level;
+          self.el.vfChartTypeBar.querySelectorAll('.qm-vf-pill').forEach(b => b.classList.toggle('active', b === btn));
+          self.setVfDefaultRange(level);
+          if (self.vfLastScan) self.runVictoryFinderSearch();
+        });
+      }
+
+      // 5. Formation Preset Buttons (All / 3 Best / 6 Special / 9 Dun / Clear)
+      if (this.el.vfPresetBar) {
+        this.el.vfPresetBar.addEventListener('click', (e) => {
+          const btn = e.target.closest('.qm-vf-preset-btn');
+          if (!btn) return;
+          const preset = btn.getAttribute('data-preset');
+          self.applyVfPreset(preset);
+          self.el.vfPresetBar.querySelectorAll('.qm-vf-preset-btn').forEach(b => b.classList.toggle('active', b === btn && preset !== 'clear'));
+        });
+      }
+
+      // 6. Saved BaZi Client Quick Selector
+      if (this.el.vfSavedSelect) {
+        this.el.vfSavedSelect.addEventListener('change', (e) => {
+          const pid = e.target.value;
+          if (!pid) return;
+          const profiles = (window.BaziApp && Array.isArray(window.BaziApp.savedProfiles)) ? window.BaziApp.savedProfiles : [];
+          const found = profiles.find(p => String(p.id) === String(pid));
+          if (!found) return;
+          if (self.el.vfName) self.el.vfName.value = found.name || '';
+          if (self.el.vfBirthDate && found.birthDate) self.el.vfBirthDate.value = found.birthDate;
+          if (self.el.vfGender && found.gender) self.el.vfGender.value = found.gender;
+          if (found.birthTime && found.birthTime.includes(':')) {
+            const tp = found.birthTime.split(':');
+            if (self.el.vfBirthHour) self.el.vfBirthHour.value = String(parseInt(tp[0], 10) || 0);
+            if (self.el.vfBirthMinute) self.el.vfBirthMinute.value = String(parseInt(tp[1], 10) || 0);
+          }
+          self.runVictoryFinderSearch();
+        });
+      }
+
+      // 7. Form Submit
+      if (this.el.vfForm) {
+        this.el.vfForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          self.runVictoryFinderSearch();
+        });
+      }
+    },
+
+    populateVfSavedProfiles: function () {
+      const sel = this.el.vfSavedSelect;
+      if (!sel) return;
+      const cur = sel.value;
+      const profiles = (window.BaziApp && Array.isArray(window.BaziApp.savedProfiles)) ? window.BaziApp.savedProfiles : [];
+      sel.innerHTML = `<option value="">-- เลือกรายชื่อลูกดวง BaZi (${profiles.length} คน) --</option>` +
+        profiles.map(p => `<option value="${p.id}">${p.name} (${p.birthDate || ''} · ${p.birthTime || ''})</option>`).join('');
+      if (cur && profiles.some(p => String(p.id) === String(cur))) {
+        sel.value = cur;
+      }
+    },
+
+    setVfDefaultRange: function (chartType) {
+      const today = new Date();
+      const fmt = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      let start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      let end = new Date(start.getTime());
+
+      if (chartType === 'hour') {
+        end.setDate(end.getDate() + 6); // 7 days (84 hour charts)
+      } else if (chartType === 'day') {
+        end.setDate(end.getDate() + 29); // 30 days (30 day charts)
+      } else if (chartType === 'month') {
+        start = new Date(today.getFullYear(), 0, 1);
+        end = new Date(today.getFullYear(), 11, 31); // 12 months
+      } else if (chartType === 'year') {
+        start = new Date(today.getFullYear(), 0, 1);
+        end = new Date(today.getFullYear() + 11, 11, 31); // 12 years
+      }
+
+      if (this.el.vfStartDate) this.el.vfStartDate.value = fmt(start);
+      if (this.el.vfEndDate) this.el.vfEndDate.value = fmt(end);
+    },
+
+    applyVfPreset: function (preset) {
+      if (!this.el.vfFormationsGrid) return;
+      const cbs = this.el.vfFormationsGrid.querySelectorAll('.qm-vf-form-cb');
+      const bestSet = new Set(['01', '02', '03']);
+      const specialSet = new Set(['01', '02', '03', '04', '05', '06']);
+      const dunSet = new Set(['04', '05', '06', '07', '08', '09', '10', '11', '12']);
+
+      cbs.forEach(cb => {
+        const c = cb.value;
+        if (preset === 'all') cb.checked = true;
+        else if (preset === '3best') cb.checked = bestSet.has(c);
+        else if (preset === '6special') cb.checked = specialSet.has(c);
+        else if (preset === 'dun') cb.checked = dunSet.has(c);
+        else if (preset === 'clear') cb.checked = false;
+      });
+    },
+
+    runVictoryFinderSearch: function () {
+      const birthDate = this.el.vfBirthDate ? this.el.vfBirthDate.value : '';
+      if (!birthDate) {
+        alert('กรุณาระบุวันเดือนปีเกิดของเจ้าชะตาค่ะ');
+        return;
+      }
+
+      const name = (this.el.vfName && this.el.vfName.value.trim()) ? this.el.vfName.value.trim() : 'เจ้าชะตา';
+      const birthHour = this.el.vfBirthHour ? parseInt(this.el.vfBirthHour.value, 10) : 12;
+      const birthMinute = this.el.vfBirthMinute ? parseInt(this.el.vfBirthMinute.value, 10) : 0;
+      const startDate = this.el.vfStartDate ? this.el.vfStartDate.value : '';
+      const endDate = this.el.vfEndDate ? this.el.vfEndDate.value : '';
+      const matchMode = this.el.vfMatchMode ? this.el.vfMatchMode.value : 'personal';
+      const onlyClean = !!(this.el.vfOnlyClean && this.el.vfOnlyClean.checked);
+
+      const selectedCodes = [];
+      if (this.el.vfFormationsGrid) {
+        this.el.vfFormationsGrid.querySelectorAll('.qm-vf-form-cb:checked').forEach(cb => selectedCodes.push(cb.value));
+      }
+
+      if (matchMode !== 'victories_only' && selectedCodes.length === 0) {
+        alert('กรุณาเลือกอย่างน้อย 1 Formation หรือเปลี่ยนโหมดเป็นค้นหา 3 Victories ค่ะ');
+        return;
+      }
+
+      const scan = QiMenEngine.scanPersonalVictoriesAndFormations({
+        name,
+        birthDate,
+        birthHour,
+        birthMinute,
+        chartType: this.vfChartType,
+        startDate,
+        endDate,
+        selectedCodes,
+        matchMode,
+        onlyClean
+      });
+      if (!scan) return;
+
+      this.vfLastScan = scan;
+      this.renderVfDestinySummary(scan);
+      this.renderVfResults(scan);
+    },
+
+    renderVfDestinySummary: function (scan) {
+      const box = this.el.vfDestinySummary;
+      if (!box) return;
+      const dc = scan.destinyChart;
+      const destPal = dc.palaces[dc.destinyPalaceNum];
+      const v = dc.victories;
+      const fp = dc.fourPillars;
+
+      box.style.display = 'block';
+      box.innerHTML = `
+        <div class="qm-vf-dest-top">
+          <div class="qm-vf-dest-id">
+            <strong><i class="fa-solid fa-crown"></i> ผังชะตาฉีเหมินของ ${scan.name}</strong>
+            <span>เกิด ${scan.birthDate} เวลา ${String(scan.birthHour).padStart(2, '0')}:${String(scan.birthMinute).padStart(2, '0')} น. · ผัง ${dc.meta.structure} (${dc.meta.solarTerm} · Zhirun)</span>
+            <span class="qm-vf-dest-fp">4 เสา: ปี ${fp.year.stem.zh}${fp.year.branch.zh} · เดือน ${fp.month.stem.zh}${fp.month.branch.zh} · วัน ${fp.day.stem.zh}${fp.day.branch.zh} · ยาม ${fp.hour.stem.zh}${fp.hour.branch.zh}</span>
+          </div>
+          <div class="qm-vf-dest-grid">
+            <div class="qm-vf-dest-box destiny">
+              <span class="qm-vf-db-lbl">วังชะตาชีวิต (Destiny Palace)</span>
+              <span class="qm-vf-db-val">วัง ${dc.destinyPalaceNum} · ทิศ ${destPal.pos} (${destPal.dirTh})</span>
+              <span class="qm-vf-db-sub">${destPal.deity.zh} · ${destPal.door.zh}门 · ${destPal.star.zh}</span>
+            </div>
+            <div class="qm-vf-dest-box deity">
+              <span class="qm-vf-db-lbl">Victory 1: Nine Heaven (九天)</span>
+              <span class="qm-vf-db-val">วัง ${v.deity.palaceNum} · ทิศ ${v.deity.pos} (${v.deity.dirTh})</span>
+              <span class="qm-vf-db-sub">หันหลังขอพลังฟ้า · เจรจา · ปิดดีล</span>
+            </div>
+            <div class="qm-vf-dest-box door">
+              <span class="qm-vf-db-lbl">Victory 2: Life Door (生门)</span>
+              <span class="qm-vf-db-val">วัง ${v.door.palaceNum} · ทิศ ${v.door.pos} (${v.door.dirTh})</span>
+              <span class="qm-vf-db-sub">หันหน้า/เดินทาง · เปิดรับโชคการเงิน</span>
+            </div>
+            <div class="qm-vf-dest-box palace">
+              <span class="qm-vf-db-lbl">Victory 3: Heavenly Yi (太乙)</span>
+              <span class="qm-vf-db-val">วัง ${v.palace.palaceNum} · ทิศ ${v.palace.pos} (${v.palace.dirTh})</span>
+              <span class="qm-vf-db-sub">ผู้ใหญ่หนุน · ชนะคู่แข่ง · เปิดโอกาส</span>
+            </div>
+          </div>
+        </div>
+      `;
+    },
+
+    buildMiniLuoShuHTML: function (chart, highlightPalaceNum) {
+      const gridOrder = [4, 9, 2, 3, 5, 7, 8, 1, 6];
+      return `
+        <div class="qm-vf-mini-luoshu">
+          ${gridOrder.map(pNum => {
+            const p = chart.palaces[pNum];
+            if (pNum === 5) {
+              return `
+                <div class="qm-vf-ml-cell center">
+                  <div class="qm-vf-ml-pos">กลาง (5)</div>
+                  <div class="qm-vf-ml-ju">${chart.meta.structure}</div>
+                  <div class="qm-vf-ml-sub">Zhirun</div>
+                </div>
+              `;
+            }
+            const isHi = pNum === highlightPalaceNum;
+            return `
+              <div class="qm-vf-ml-cell ${isHi ? 'is-hi' : ''}">
+                <div class="qm-vf-ml-top">
+                  <span class="qm-vf-ml-pos">${p.pos} (${pNum})</span>
+                  <span class="qm-vf-ml-deity">${p.deity ? p.deity.zh : ''}</span>
+                </div>
+                <div class="qm-vf-ml-mid">
+                  <span class="qm-vf-ml-star">${p.star ? p.star.zh : ''}</span>
+                  <span class="qm-vf-ml-stems"><strong>${p.heavenStem ? p.heavenStem.zh : ''}</strong>/${p.earthStem ? p.earthStem.zh : ''}</span>
+                </div>
+                <div class="qm-vf-ml-bot">
+                  <span class="qm-vf-ml-door">${p.door ? p.door.zh + '门' : ''}</span>
+                  ${p.isKongWang ? '<span class="qm-vf-ml-kw">空</span>' : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    },
+
+    renderVfResults: function (scan) {
+      const wrap = this.el.vfResultsWrap;
+      const kpiBar = this.el.vfKpiBar;
+      const listEl = this.el.vfResultsList;
+      if (!wrap || !kpiBar || !listEl) return;
+
+      const self = this;
+      wrap.style.display = 'block';
+
+      const chartTypeNames = {
+        hour: 'Hour Chart (ผังยาม)',
+        day: 'Day Chart (ผังวัน)',
+        month: 'Month Chart (ผังเดือน)',
+        year: 'Year Chart (ผังปี)'
+      };
+
+      kpiBar.innerHTML = `
+        <div class="qm-vf-kpi-grid">
+          <div class="qm-vf-kpi">
+            <span class="qm-vf-kpi-num">${scan.scannedChartsCount}</span>
+            <span class="qm-vf-kpi-lbl">ผังที่สแกน (${chartTypeNames[scan.chartType]})</span>
+          </div>
+          <div class="qm-vf-kpi highlight">
+            <span class="qm-vf-kpi-num">${scan.totalFound}</span>
+            <span class="qm-vf-kpi-lbl">จำนวนช่วงเวลาที่พบ</span>
+          </div>
+          <div class="qm-vf-kpi best">
+            <span class="qm-vf-kpi-num">${scan.count3Best}</span>
+            <span class="qm-vf-kpi-lbl">3 Best (Long Fan / Die Xue / Yu Nu)</span>
+          </div>
+          <div class="qm-vf-kpi personal">
+            <span class="qm-vf-kpi-num">${scan.countPersonalMatched}</span>
+            <span class="qm-vf-kpi-lbl">Match วังชะตา &amp; 3 Victories</span>
+          </div>
+        </div>
+        <div class="qm-vf-sort-row">
+          <span class="qm-vf-sort-info">คำนวณด้วย <strong>Zhirun Method (置闰法)</strong> · แสดงผล ${scan.totalFound} รายการ</span>
+          <div class="qm-vf-sort-btns">
+            <button type="button" class="qm-vf-sort-btn ${this.vfSortBy === 'time' ? 'active' : ''}" data-sort="time">เรียงตามวันเวลา</button>
+            <button type="button" class="qm-vf-sort-btn ${this.vfSortBy === 'score' ? 'active' : ''}" data-sort="score">เรียงตามคะแนน Match สูงสุด</button>
+          </div>
+        </div>
+      `;
+
+      kpiBar.querySelectorAll('.qm-vf-sort-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          self.vfSortBy = btn.getAttribute('data-sort') || 'time';
+          self.renderVfResults(scan);
+        });
+      });
+
+      if (scan.results.length === 0) {
+        listEl.innerHTML = `
+          <div class="qm-vf-empty">
+            <i class="fa-regular fa-compass"></i>
+            <h4>ไม่พบ Formation หรือ 3 Victories ตามเงื่อนไขในช่วงเวลานี้</h4>
+            <p>ลองขยายช่วงวันที่ค้นหา, เลือก Formation เพิ่มเติม หรือเปลี่ยนเงื่อนไขจับคู่เป็น "แสดงทุกทิศที่เกิด Formation" ค่ะ</p>
+          </div>
+        `;
+        return;
+      }
+
+      const sorted = scan.results.slice();
+      if (this.vfSortBy === 'score') {
+        sorted.sort((a, b) => b.score - a.score);
+      }
+
+      listEl.innerHTML = sorted.map((item, idx) => {
+        const pal = item.palace;
+        const formBadges = item.matchedForms.map(f => {
+          const isBest = ['01', '02', '03'].includes(f.code);
+          const isSpec = !isBest && ['04', '05', '06'].includes(f.code);
+          const cls = isBest ? 'best' : (isSpec ? 'spec' : 'std');
+          return `<span class="qm-vf-rform ${cls}" title="${f.desc}">${f.code} · ${f.name} (${f.fullZh})</span>`;
+        }).join('');
+
+        const chartVicBadges = item.chartVicTags.map(vt => `<span class="qm-vf-rvic">★ ${vt}</span>`).join('');
+        const personalTags = item.personalMatch.isPersonalMatch
+          ? item.personalMatch.tags.map(t => `<span class="qm-vf-rpmatch ${t.type}">${t.label}</span>`).join('')
+          : '<span class="qm-vf-rpmatch general">ทิศมงคลในผัง (ไม่ได้ทับ 3 Victories โดยตรง)</span>';
+
+        const statusPills = [];
+        if (item.isClean) statusPills.push('<span class="qm-vf-status clean">วังสะอาด (Clean)</span>');
+        if (item.isKongWang) statusPills.push('<span class="qm-vf-status warn">ติด空亡 (คงบ่วง)</span>');
+        if (item.hasMenPo) statusPills.push('<span class="qm-vf-status warn">ติด门迫 (ประตูพิฆาต)</span>');
+        if (item.isYearClash) statusPills.push('<span class="qm-vf-status danger">วันชงปีเกิดเจ้าชะตา</span>');
+
+        return `
+          <div class="qm-vf-result-card ${item.has3Best ? 'has-3best' : ''} ${item.personalMatch.isPersonalMatch ? 'is-pmatch' : ''}">
+            <div class="qm-vf-rc-top">
+              <div class="qm-vf-rc-time">
+                <span class="qm-vf-rc-dt">${item.slot.timeLabel}</span>
+                <span class="qm-vf-rc-ju">${item.chart.meta.structure} · ${item.chart.meta.solarTerm} · Zhirun</span>
+              </div>
+              <div class="qm-vf-rc-right">
+                ${statusPills.join('')}
+                <span class="qm-vf-rc-score ${item.score >= 82 ? 'high' : (item.score >= 65 ? 'mid' : 'low')}">Match ${item.score}%</span>
+              </div>
+            </div>
+
+            <div class="qm-vf-rc-body">
+              <div class="qm-vf-rc-dir-box">
+                <span class="qm-vf-rc-dir-pos">${pal.pos}</span>
+                <span class="qm-vf-rc-dir-th">วัง ${item.palaceNum} · ${pal.dirTh}</span>
+                <span class="qm-vf-rc-elems">${pal.heavenStem.zh}/${pal.earthStem.zh} · ${pal.door.zh}门 · ${pal.star.zh} · ${pal.deity.zh}</span>
+              </div>
+
+              <div class="qm-vf-rc-details">
+                <div class="qm-vf-rc-badges-row">
+                  ${formBadges}
+                  ${chartVicBadges}
+                </div>
+                <div class="qm-vf-rc-pmatch-row">${personalTags}</div>
+                <div class="qm-vf-rc-tip"><i class="fa-solid fa-compass"></i> <strong>กลยุทธ์:</strong> ${item.actionTip}</div>
+              </div>
+
+              <div class="qm-vf-rc-actions">
+                <button type="button" class="qm-vf-btn-mini" data-toggle-mini="${idx}">
+                  <i class="fa-solid fa-table-cells"></i> ดูผัง 9 วัง
+                </button>
+                <button type="button" class="qm-vf-btn-open" data-open-idx="${idx}">
+                  <i class="fa-solid fa-arrow-up-right-from-square"></i> เปิดผังเต็ม
+                </button>
+              </div>
+            </div>
+
+            <div class="qm-vf-rc-mini-drawer" id="qmVfMiniDrawer_${idx}" style="display: none;">
+              ${this.buildMiniLuoShuHTML(item.chart, item.palaceNum)}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Toggle Inline 9-Palace Mini Chart
+      listEl.querySelectorAll('[data-toggle-mini]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = btn.getAttribute('data-toggle-mini');
+          const drawer = document.getElementById(`qmVfMiniDrawer_${i}`);
+          if (!drawer) return;
+          const opening = drawer.style.display === 'none';
+          drawer.style.display = opening ? 'block' : 'none';
+          btn.classList.toggle('active', opening);
+        });
+      });
+
+      // Open in Full 4-Level Calculator (or Real-Time if guest)
+      listEl.querySelectorAll('[data-open-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = parseInt(btn.getAttribute('data-open-idx'), 10);
+          const item = sorted[i];
+          if (!item) return;
+          self.currentDate = new Date(item.slot.dateObj.getTime());
+          self.currentHourIdx = item.slot.hourIdx;
+          self.calculatorLevel = scan.chartType;
+          self.selectedPalaceNum = item.palaceNum;
+          if (self.isLoggedIn()) {
+            self.switchMainTab('calculator');
+            self.switchCalculatorLevel(scan.chartType);
+          } else {
+            self.switchMainTab('realtime');
+            self.currentDate = new Date(item.slot.dateObj.getTime());
+            self.currentHourIdx = item.slot.hourIdx;
+            self.render();
+          }
+          self.selectPalace(item.palaceNum);
+        });
+      });
     }
   };
 

@@ -46,7 +46,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
   <link rel="stylesheet" href="styles.css?v=20261205_v11">
-  <link rel="stylesheet" href="bumji-pro-theme.css?v=20261209_v10">
+  <link rel="stylesheet" href="bumji-pro-theme.css?v=20261209_v11">
 
   <!-- Strict Mobile Fit Shield (Zero Horizontal Overflow Guarantee) -->
   <style id="strict-mobile-fit">
@@ -2538,6 +2538,13 @@
           <span>4. ถามฉีเหมิน</span>
           <span class="qm-lock-badge" id="qmAskLockBadge"><i class="fa-solid fa-lock"></i> สมาชิก</span>
         </button>
+
+        <!-- Tier 5: Personal 3 Victories & 13 Formations Finder (Zhirun Method) -->
+        <button type="button" class="qm-nav-pill" id="qmNavVictoryFinder"
+          title="ค้นหา 3 Victories และ 13 Formations เฉพาะบุคคล (Hour / Day / Month / Year • Zhirun Method)">
+          <i class="fa-solid fa-trophy"></i>
+          <span>5. ค้นหา 3 Victories &amp; Formations</span>
+        </button>
       </div>
 
 
@@ -2709,6 +2716,126 @@
 
         <!-- Dynamic Answer & Strategic Analysis Result Container -->
         <div id="qmAskResultContainer" class="qm-ask-result-container" style="display: none;"></div>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- MODE 5: PERSONAL 3 VICTORIES & 13 FORMATIONS FINDER (ZHIRUN) -->
+      <!-- ============================================================ -->
+      <div id="qmVictoryFinderSection" class="qm-vf-section" style="display: none;">
+        <!-- Control & Input Card -->
+        <div class="qm-vf-card">
+          <div class="qm-vf-head">
+            <div>
+              <h3 class="qm-vf-title"><i class="fa-solid fa-trophy"></i> ค้นหา 3 Victories &amp; Formations เฉพาะเจ้าชะตา</h3>
+              <p class="qm-vf-sub">ระบุวันเดือนปีเวลาเกิดเพื่อถอดผังชะตาฉีเหมิน จากนั้นสแกนหาช่วงเวลาที่เกิด <strong>3 Victories (三胜)</strong> และ <strong>13 Formations</strong> บนผัง Hour / Day / Month / Year ด้วยสูตร <strong>Zhirun Method (置闰法)</strong></p>
+            </div>
+            <div class="qm-vf-head-right">
+              <span class="qm-intl-badge"><i class="fa-solid fa-globe"></i> Method: <strong>Zhirun (置闰法)</strong></span>
+              <div class="qm-vf-saved-wrap">
+                <label for="qmVfSavedSelect"><i class="fa-solid fa-address-book"></i> ดึงลูกดวง BaZi:</label>
+                <select id="qmVfSavedSelect" class="qm-select qm-vf-saved-select">
+                  <option value="">-- เลือกรายชื่อที่บันทึกไว้ --</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <form id="qmVfForm" class="qm-vf-form">
+            <!-- Row 1: Birth Data -->
+            <div class="qm-vf-grid-birth">
+              <div class="qm-vf-field">
+                <label for="qmVfName">ชื่อเจ้าชะตา</label>
+                <input type="text" id="qmVfName" class="qm-vf-input" placeholder="เช่น คุณบุ๋ม, น้องอาร์ท">
+              </div>
+              <div class="qm-vf-field">
+                <label for="qmVfBirthDate">วันเดือนปีเกิด (ค.ศ.)</label>
+                <input type="date" id="qmVfBirthDate" class="qm-vf-input" required>
+              </div>
+              <div class="qm-vf-field">
+                <label>เวลาเกิด (24 ชม.)</label>
+                <div class="qm-vf-time-row">
+                  <select id="qmVfBirthHour" class="qm-select qm-vf-select" aria-label="ชั่วโมงเกิด"></select>
+                  <span class="qm-vf-colon">:</span>
+                  <select id="qmVfBirthMinute" class="qm-select qm-vf-select" aria-label="นาทีเกิด"></select>
+                </div>
+              </div>
+              <div class="qm-vf-field">
+                <label for="qmVfGender">เพศ</label>
+                <select id="qmVfGender" class="qm-select qm-vf-select">
+                  <option value="female">หญิง (Female)</option>
+                  <option value="male">ชาย (Male)</option>
+                </select>
+              </div>
+              <div class="qm-vf-field qm-vf-submit-wrap">
+                <label>&nbsp;</label>
+                <button type="submit" id="qmVfSearchBtn" class="qm-vf-search-btn">
+                  <i class="fa-solid fa-magnifying-glass-chart"></i> สแกนหาฤกษ์ฉีเหมิน (Zhirun)
+                </button>
+              </div>
+            </div>
+
+            <!-- Row 2: Chart Level (Hour/Day/Month/Year) + Date Range + Match Mode -->
+            <div class="qm-vf-options-row">
+              <div class="qm-vf-opt-block">
+                <span class="qm-vf-opt-label"><i class="fa-solid fa-layer-group"></i> เลือกประเภทผังคำนวณ:</span>
+                <div class="qm-vf-chart-pills" id="qmVfChartTypeBar">
+                  <button type="button" class="qm-vf-pill active" data-chart="hour">Hour Chart (ผังยาม)</button>
+                  <button type="button" class="qm-vf-pill" data-chart="day">Day Chart (ผังวัน)</button>
+                  <button type="button" class="qm-vf-pill" data-chart="month">Month Chart (ผังเดือน)</button>
+                  <button type="button" class="qm-vf-pill" data-chart="year">Year Chart (ผังปี)</button>
+                </div>
+              </div>
+
+              <div class="qm-vf-opt-block">
+                <span class="qm-vf-opt-label"><i class="fa-regular fa-calendar"></i> ช่วงเวลาที่ต้องการค้นหา:</span>
+                <div class="qm-vf-range-row">
+                  <input type="date" id="qmVfStartDate" class="qm-vf-input qm-vf-date-sm" aria-label="วันเริ่มต้น">
+                  <span class="qm-vf-range-sep">ถึง</span>
+                  <input type="date" id="qmVfEndDate" class="qm-vf-input qm-vf-date-sm" aria-label="วันสิ้นสุด">
+                </div>
+              </div>
+
+              <div class="qm-vf-opt-block">
+                <span class="qm-vf-opt-label"><i class="fa-solid fa-bullseye"></i> เงื่อนไขจับคู่เจ้าชะตา:</span>
+                <select id="qmVfMatchMode" class="qm-select qm-vf-select">
+                  <option value="personal">เฉพาะที่ Match วังชะตา &amp; 3 Victories ของเจ้าชะตา</option>
+                  <option value="all_highlight">แสดงทุกทิศที่เกิด Formation (ไฮไลต์ทิศที่ตรงเจ้าชะตา)</option>
+                  <option value="victories_only">ค้นหาทิศ 3 Victories (Nine Heaven / Life Door / Heavenly Yi)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Row 3: Formations Filter (3 Best, 6 Special, 01..13) -->
+            <div class="qm-vf-formations-panel">
+              <div class="qm-vf-form-bar-head">
+                <span class="qm-vf-opt-label"><i class="fa-solid fa-chess-queen"></i> เลือก Formation ที่ต้องการค้นหา:</span>
+                <div class="qm-vf-preset-btns" id="qmVfPresetBar">
+                  <button type="button" class="qm-vf-preset-btn active" data-preset="all">ทั้งหมด (13 Formations)</button>
+                  <button type="button" class="qm-vf-preset-btn" data-preset="3best">3 Best (01–03)</button>
+                  <button type="button" class="qm-vf-preset-btn" data-preset="6special">6 Special (01–06)</button>
+                  <button type="button" class="qm-vf-preset-btn" data-preset="dun">9 Dun (04–12)</button>
+                  <button type="button" class="qm-vf-preset-btn" data-preset="clear">ล้างตัวเลือก</button>
+                </div>
+                <label class="qm-vf-clean-toggle">
+                  <input type="checkbox" id="qmVfOnlyClean">
+                  <span>เฉพาะวังสะอาด (ไม่ติด 空亡 / 门迫)</span>
+                </label>
+              </div>
+              <div class="qm-vf-formations-grid" id="qmVfFormationsGrid">
+                <!-- Populated dynamically with 01..13 exact checkboxes -->
+              </div>
+            </div>
+          </form>
+
+          <!-- Person Destiny 3 Victories Summary Strip -->
+          <div id="qmVfDestinySummary" class="qm-vf-destiny-summary" style="display: none;"></div>
+        </div>
+
+        <!-- Results Dashboard -->
+        <div id="qmVfResultsWrap" class="qm-vf-results-wrap" style="display: none;">
+          <div id="qmVfKpiBar" class="qm-vf-kpi-bar"></div>
+          <div id="qmVfResultsList" class="qm-vf-results-list"></div>
+        </div>
       </div>
 
       <!-- 2. Upper Section: Four Pillars Table (Left) + Chart Info Table (Right) -->
@@ -3627,7 +3754,7 @@
   <!-- Load 12 Day Officers Database (Jian Chu 12 Shen) -->
   <script src="data/12-day-officers.js?v=20261209_v2"></script>
   <script src="tongshu.js?v=20261209_v11"></script>
-  <script src="qimen.js?v=20261209_v2"></script>
+  <script src="qimen.js?v=20261209_v3"></script>
   <!-- Master BaZi Lineage Knowledge Database (คลังฐานข้อมูลโหราศาสตร์จีนปาจื่อ) -->
   <script src="data/bazi-knowledge/bazi-ten-gods-db.js?v=20261115_v5_0618"></script>
   <script src="data/bazi-knowledge/bazi-elements-career-db.js?v=20261115_v5_0618"></script>
