@@ -458,7 +458,7 @@
     sendConfirmationEmailToCustomer: async function (booking) {
       try {
         const payload = {
-          _subject: `✨ ยืนยันการนัดหมายดูดวงกับแม่หมอติ๊ดติ๊ด (${booking.date} เวลา ${booking.timeRange})`,
+          _subject: `✨ ยืนยันการนัดหมายดูดวงกับ BUMJI (${booking.date} เวลา ${booking.timeRange})`,
           _replyto: ADMIN_EMAIL,
           "เรียนคุณ": booking.name,
           "สถานะการนัดหมาย": "✅ ได้รับการยืนยันคิวเรียบร้อยแล้ว",
@@ -466,7 +466,7 @@
           "วันที่นัดหมาย": booking.dateLabel || booking.date,
           "ช่วงเวลานัดหมาย": booking.timeRange,
           "บริการ": booking.service,
-          "ผู้ให้บริการ": "แม่หมอติ๊ดติ๊ด (Bumji)",
+          "ผู้ให้บริการ": "BUMJI",
           "สิ่งที่ต้องเตรียม": "คำถามที่ต้องการถาม, วันเดือนปีเกิดและเวลาเกิดที่แน่นอน",
           "ข้อความจากแม่หมอ": "แม่หมอได้รับคิวและตอบรับการนัดหมายเรียบร้อยแล้วค่ะ แล้วพบกันตามวันและเวลาที่นัดหมายนะคะ ขอบพระคุณมากค่ะ 💖"
         };

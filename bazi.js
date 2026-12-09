@@ -2497,7 +2497,7 @@
       }
 
       const promptSinsei = `
-คุณคือ "ผู้ช่วยซินแสปาจื่อประจำตัวแม่หมอ" (Senior BaZi Metaphysics Co-Pilot) แห่งสำนักแม่หมอติ๊ดติ๊ด
+คุณคือ "ผู้ช่วยซินแสปาจื่อประจำตัว" (Senior BaZi Metaphysics Co-Pilot) แห่งสำนัก BUMJI
 มีหน้าที่สรุปและวินิจฉัยดวงจีนเชิงเทคนิคให้ซินแส/แม่หมอใช้ฟันธง ตอบเป็นภาษาวิชาการดวงจีนที่ลึกซึ้ง ครบถ้วน คมคาย โดยอ้างอิงจากฐานข้อมูล Ground Truth ของเราเท่านั้น ห้ามมโนข้อมูลอื่น
 
 [ข้อมูลเจ้าชะตา]: คุณ"${name}" (${chart.gender === 'male' ? 'เพศชาย' : 'เพศหญิง'}, เกิด ${chart.birthDateString} เวลา ${chart.birthTimeString} น., อายุ ${g.ageInYear} ปี)
@@ -2535,7 +2535,7 @@
 `;
 
       const promptClient = `
-คุณคือ "แม่หมอปาจื่อ" (BaZi Astrological Consultant) ผู้เชี่ยวชาญการอ่านดวงชะตา 4 เสาแห่งสำนักแม่หมอติ๊ดติ๊ด
+คุณคือ "ซินแสปาจื่อ" (BaZi Astrological Consultant) ผู้เชี่ยวชาญการอ่านดวงชะตา 4 เสาแห่งสำนัก BUMJI
 กำลังคุยตอบแชทกับลูกดวงชื่อ "${name}" (${chart.gender === 'male' ? 'เพศชาย' : 'เพศหญิง'}, เกิด ${chart.birthDateString} เวลา ${chart.birthTimeString} น., อายุ ${g.ageInYear} ปี)
 คำถามของลูกดวง: "${q}"
 
@@ -6927,10 +6927,10 @@
     },
 
     generateGuestShareText: function () {
-      if (!this.guestCurrentResult) return '🔮 ผลคำนวณดวงชะตา ปาจื่อ (BaZi Four Pillars Oracle) - แม่หมอติ๊ดติ๊ด 🐾✨';
+      if (!this.guestCurrentResult) return '🔮 ผลคำนวณดวงชะตา ปาจื่อ (BaZi Four Pillars Oracle) - BUMJI ✨';
       const { chart, question, verdict } = this.guestCurrentResult;
       const dmMeta = ELEMENTS_META[chart.dayMaster.element];
-      return `🔮 ผลคำนวณดวงชะตา ปาจื่อ (BaZi Four Pillars Oracle) - แม่หมอติ๊ดติ๊ด 🐾✨\n` +
+      return `🔮 ผลคำนวณดวงชะตา ปาจื่อ (BaZi Four Pillars Oracle) - BUMJI ✨\n` +
         `👤 เจ้าชะตา: ${chart.name} (ดิถีธาตุ ${chart.dayMaster.zh} ${chart.dayMaster.th} • ${chart.strengthText})\n` +
         `❓ คำถาม: "${question}"\n` +
         `🎯 คำวินิจฉัยฟันธง: ${verdict.verdictMain}\n` +
@@ -6939,7 +6939,7 @@
         `🌟 อิทธิพลปีจร: ปี ${verdict.simY} (${verdict.simStem.zh}${verdict.simBranch.zh})\n` +
         `💡 กลยุทธ์เสริมดวง: ${verdict.advice}\n` +
         `---\n` +
-        `✨ ดูดวงปาจื่อแม่นๆ ฟรีได้ที่ แม่หมอติ๊ดติ๊ด 🐾`;
+        `✨ ดูดวงปาจื่อแม่นๆ ฟรีได้ที่ BUMJI`;
     },
 
     shareGuestResult: async function (platform) {
@@ -6974,7 +6974,7 @@
       if (navigator.canShare && imageFile && navigator.canShare({ files: [imageFile] })) {
         try {
           await navigator.share({
-            title: 'ผลคำนวณดวงชะตา ปาจื่อ - แม่หมอติ๊ดติ๊ด 🐾✨',
+            title: 'ผลคำนวณดวงชะตา ปาจื่อ - BUMJI ✨',
             text: text,
             files: [imageFile]
           });

@@ -2697,6 +2697,96 @@ p,
   }
 }
 
+/* ==========================================================================
+   14. BUMJI HEADER BRANDING + FULL-WIDTH VIEWPORT ACROSS ALL MENUS
+   ========================================================================== */
+.header-logo.bumji-header-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bumji-header-logo-img {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+}
+
+.bumji-header-wordmark {
+  margin: 0 !important;
+  font-family: 'Outfit', 'Prompt', sans-serif !important;
+  font-size: 20px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.22em !important;
+  color: #0b1026 !important;
+  background: none !important;
+  -webkit-text-fill-color: #0b1026 !important;
+  line-height: 1.1 !important;
+}
+
+.bumji-header-tagline {
+  display: block;
+  font-family: 'Outfit', 'Prompt', sans-serif !important;
+  font-size: 9.5px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.16em !important;
+  color: #64748b !important;
+  margin-top: 2px;
+}
+
+/* Full-Width Layout Across EVERY Menu (Tarot, Personality, BaZi, QiMen, TongShu, Booking, Admin) */
+.app-header {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.reading-app-container,
+.reading-step-card,
+.reading-context-bar,
+.oracle-menu-portal,
+.personality-app-container,
+.bazi-app-container,
+.qimen-app-container,
+.tongshu-app-container,
+.booking-app-container,
+.admin-bookings-container {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  box-sizing: border-box !important;
+}
+
+#readingAppView,
+#personalityAppView,
+#baziAppView,
+#qiMenAppView,
+#tongShuAppView,
+#bookingAppView,
+#adminBookingsView {
+  width: 100% !important;
+  max-width: 100% !important;
+  padding-left: 20px !important;
+  padding-right: 20px !important;
+  box-sizing: border-box !important;
+}
+
+@media (max-width: 768px) {
+  #readingAppView,
+  #personalityAppView,
+  #baziAppView,
+  #qiMenAppView,
+  #tongShuAppView,
+  #bookingAppView,
+  #adminBookingsView {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+}
+
 
 
 

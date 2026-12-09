@@ -424,10 +424,10 @@
       const guild = this.currentCatData.primaryGuild;
       const name = document.getElementById('personalityName')?.value || 'คุณ';
 
-      let text = `✨ ทายนิสัยฉบับน้องเหมียว (Structure & Cat Profile) • แม่หมอติ๊ดติ๊ด ✨\n`;
+      let text = `✨ ทายนิสัยฉบับน้องเหมียว (Structure & Cat Profile) • BUMJI ✨\n`;
       text += `━━━━━━━━━━━━━━━━━━━━━\n`;
       text += `👤 เจ้าชะตา: ${name}\n`;
-      text += `🐱 แมวตัวแทนตามหลักแม่หมอติ๊ดติ๊ด:\n`;
+      text += `🐱 แมวตัวแทนตามหลัก BUMJI:\n`;
       text += `  • สายพันธุ์หลัก: ${cat.catEmoji} ${cat.catBreed} (${cat.title})\n`;
       if (this.currentCatData?.compositePersona?.compositeTitle) {
         text += `  • เอกลักษณ์ย่อย: ${this.currentCatData.compositePersona.compositeTitle}\n`;
@@ -449,7 +449,7 @@
 
       text += `\n🐱 ${cat.healingAdvice}\n`;
       text += `━━━━━━━━━━━━━━━━━━━━━\n`;
-      text += `ทายนิสัยฉบับน้องเหมียวของคุณได้ที่: แม่หมอติ๊ดติ๊ด (Destiny Arcana)`;
+      text += `ทายนิสัยฉบับน้องเหมียวของคุณได้ที่: BUMJI`;
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => {
@@ -509,7 +509,7 @@
           <div class="story-preview-wrap">
             <div class="story-poster-card" id="storyPosterElement">
               <div class="story-header-brand">
-                <span class="story-brand-badge">แม่หมอติ๊ดติ๊ด • DESTINY ARCANA</span>
+                <span class="story-brand-badge">BUMJI • KNOWLEDGE • INTUITION • CREATION</span>
                 <span class="story-card-type">STRUCTURE &amp; CAT PROFILE</span>
               </div>
 
@@ -538,7 +538,7 @@
               </div>
 
               <div class="story-footer">
-                <span>ทายนิสัยฉบับน้องเหมียวของคุณได้ที่: แม่หมอติ๊ดติ๊ด</span>
+                <span>ทายนิสัยฉบับน้องเหมียวของคุณได้ที่: BUMJI</span>
               </div>
             </div>
           </div>
@@ -643,7 +643,7 @@
                 <i class="fa-solid fa-cat"></i>
               </div>
               <div class="p-header-titles">
-                <h3>แมวประจำตัวตนตามหลักการของแม่หมอติ๊ดติ๊ด (The Cat Persona)</h3>
+                <h3>แมวประจำตัวตนตามหลักการของ BUMJI (The Cat Persona)</h3>
                 <span class="p-header-sub">ถอดรหัสพฤติกรรม จิตวิทยา และเอกลักษณ์ของจิตวิญญาณแมวตามสัดส่วน 10 Profiles</span>
               </div>
             </div>
@@ -798,7 +798,7 @@
             <div class="mother-cat-advice-card">
               <div class="m-avatar"><i class="fa-solid fa-cat"></i></div>
               <div class="m-text">
-                <h4>คำแนะนำฮีลใจจากแม่หมอติ๊ดติ๊ด 🐱💖</h4>
+                <h4>คำแนะนำฮีลใจจาก BUMJI 🐱💖</h4>
                 <p>${cat.healingAdvice}</p>
               </div>
             </div>

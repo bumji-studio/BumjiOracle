@@ -3693,7 +3693,7 @@
 
     copyDailySummary: function () {
       const info = TongShuEngine.calculate(this.currentDate);
-      const text = `✨ ปฏิทินฤกษ์ยามจีน TongShu (通書) - DESTINY ARCANA ✨
+      const text = `✨ ปฏิทินฤกษ์ยามจีน TongShu (通書) - BUMJI ✨
 ━━━━━━━━━━━━━━━━━━━━
 📅 วันที่: ${info.gregorianThai}
 🏮 จีน: ${info.lunarDateString}
@@ -3719,7 +3719,7 @@ ${info.deityOracle.quote}
 🔢 เลขมงคล: ${info.deityOracle.luckyNumbers}
 🎨 สีมงคล: ${info.deityOracle.luckyColor}
 ━━━━━━━━━━━━━━━━━━━━
-ดูดวงไพ่และคำนวณฤกษ์ยามแม่นยำได้ที่ระบบ DESTINY ARCANA`;
+ดูดวงไพ่และคำนวณฤกษ์ยามแม่นยำได้ที่ระบบ BUMJI`;
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => {

@@ -2347,7 +2347,7 @@
       const dateStr = `${this.currentDate.getFullYear()}-${String(this.currentDate.getMonth() + 1).padStart(2, '0')}-${String(this.currentDate.getDate()).padStart(2, '0')} เวลา ${chart.hourDisplay}`;
 
       const prompt = `
-คุณคือปรมาจารย์ฉีเหมินตุ้นเจี่ยพยากรณ์ (Qi Men Dun Jia Master) แห่งสำนักแม่หมอติ๊ดติ๊ด
+คุณคือปรมาจารย์ฉีเหมินตุ้นเจี่ยพยากรณ์ (Qi Men Dun Jia Master) แห่งสำนัก BUMJI
 ผู้ใช้ตั้งคำถามว่า: "${analysis.question}"
 วันและเวลาที่ผูกผัง: ${dateStr} (${chart.meta.structure})
 หมวดเรื่องที่ถาม: ${analysis.topicTitle}
