@@ -3918,6 +3918,126 @@ p,
   #qiMenAppView .qm-dc-month-grid { min-width: 860px; }
 }
 
+/* ==========================================================================
+   17. UNIFIED SITE-WIDE [วัน][เดือน][ปี พ.ศ. (ค.ศ.)] DATE SELECTOR
+   ========================================================================== */
+.bj-dmy-native-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  pointer-events: none !important;
+}
+
+.bj-dmy-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-width: 245px;
+  box-sizing: border-box;
+}
+
+.bj-dmy-select {
+  height: 36px;
+  padding: 0 7px;
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0 !important;
+  color: #0b1026 !important;
+  font-family: 'Prompt', sans-serif !important;
+  font-size: 12.5px !important;
+  font-weight: 400 !important;
+  outline: none;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: border-color 0.14s ease;
+}
+
+.bj-dmy-select:hover,
+.bj-dmy-select:focus {
+  border-color: #0b1026 !important;
+}
+
+.bj-dmy-day {
+  width: 64px;
+  flex: 0 0 64px;
+}
+
+.bj-dmy-month {
+  width: 76px;
+  flex: 0 0 76px;
+}
+
+.bj-dmy-year {
+  flex: 1 1 124px;
+  min-width: 124px;
+}
+
+/* TongShu Expert Toolbar: Inline [วัน][เดือน][ปี] + Compact Calendar Icon Button */
+#tongShuAppView .ts-date-picker-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+#tongShuAppView .ts-date-picker-wrap .bj-dmy-group {
+  width: auto;
+  min-width: 268px;
+}
+
+#tongShuAppView .ts-date-cal-icon-btn {
+  width: 36px !important;
+  height: 36px !important;
+  padding: 0 !important;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* QiMen Victory Finder Date Range (2 DMY pickers side-by-side cleanly) */
+#qiMenAppView .qm-vf-range-row {
+  flex-wrap: wrap;
+}
+#qiMenAppView .qm-vf-range-row .bj-dmy-group {
+  width: auto;
+  min-width: 256px;
+}
+#qiMenAppView .qm-vf-range-row .bj-dmy-select {
+  height: 34px;
+  font-size: 12px !important;
+}
+
+/* Personality & Booking pages: slight clean radius match while keeping exact same [วัน][เดือน][ปี] layout */
+#personalityAppView .bj-dmy-select,
+#adminBookingsView .bj-dmy-select {
+  height: 40px;
+  border-radius: 8px !important;
+}
+
+@media (max-width: 640px) {
+  .bj-dmy-group {
+    min-width: 0;
+    width: 100%;
+  }
+  .bj-dmy-day {
+    width: 58px;
+    flex: 0 0 58px;
+  }
+  .bj-dmy-month {
+    width: 68px;
+    flex: 0 0 68px;
+  }
+  .bj-dmy-year {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+}
+
 
 
 

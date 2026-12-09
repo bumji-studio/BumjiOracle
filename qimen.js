@@ -2166,7 +2166,7 @@
         for (let y = 2035; y >= 1920; y--) {
           const opt = document.createElement('option');
           opt.value = String(y);
-          opt.textContent = `${y} (${y + 543})`;
+          opt.textContent = `พ.ศ. ${y + 543} (${y})`;
           this.el.yearSelect.appendChild(opt);
         }
       }

@@ -46,7 +46,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
   <link rel="stylesheet" href="styles.css?v=20261205_v11">
-  <link rel="stylesheet" href="bumji-pro-theme.css?v=20261209_v12">
+  <link rel="stylesheet" href="bumji-pro-theme.css?v=20261209_v13">
 
   <!-- Strict Mobile Fit Shield (Zero Horizontal Overflow Guarantee) -->
   <style id="strict-mobile-fit">
@@ -2001,13 +2001,12 @@
             </button>
           </div>
           <div class="ts-date-picker-wrap" id="tsDatePickerWrap">
-            <button type="button" class="ts-date-picker-box ts-date-picker-trigger" id="tsDatePickerTrigger"
+            <input type="date" id="tsDatePicker" data-bumji-date="true">
+            <button type="button" class="ts-date-picker-box ts-date-picker-trigger ts-date-cal-icon-btn" id="tsDatePickerTrigger"
               aria-haspopup="dialog" aria-expanded="false" title="เปิดปฏิทินเลือกวันที่">
               <i class="fa-regular fa-calendar-days ts-picker-icon"></i>
-              <span class="ts-picker-label" id="tsDatePickerLabel">เลือกวันที่</span>
-              <i class="fa-solid fa-chevron-down ts-picker-caret"></i>
+              <span class="ts-picker-label" id="tsDatePickerLabel" style="display:none;">เลือกวันที่</span>
             </button>
-            <input type="date" id="tsDatePicker" class="ts-date-native-hidden" aria-hidden="true" tabindex="-1">
 
             <!-- Interactive Calendar Popover (TongShu Expert) -->
             <div class="ts-date-cal-popover hidden" id="tsDateCalendarPopover" role="dialog" aria-label="ปฏิทินเลือกวันที่">
@@ -2410,7 +2409,7 @@
               </div>
 
               <div class="ts-pf-field">
-                <label for="tsPersonalBirthDate">วันเดือนปีเกิด (ค.ศ.)</label>
+                <label for="tsPersonalBirthDate">วันเดือนปีเกิด</label>
                 <input type="date" id="tsPersonalBirthDate" class="ts-pf-input" required>
               </div>
 
@@ -2832,7 +2831,7 @@
                 <input type="text" id="qmVfName" class="qm-vf-input" placeholder="เช่น คุณบุ๋ม, น้องอาร์ท">
               </div>
               <div class="qm-vf-field">
-                <label for="qmVfBirthDate">วันเดือนปีเกิด (ค.ศ.)</label>
+                <label for="qmVfBirthDate">วันเดือนปีเกิด</label>
                 <input type="date" id="qmVfBirthDate" class="qm-vf-input" required>
               </div>
               <div class="qm-vf-field">
@@ -3008,10 +3007,9 @@
               </div>
 
               <div class="p-field date-field-wrapper">
-                <label for="personalityBirthDate"><i class="fa-solid fa-calendar-day"></i> วันเดือนปีเกิด (ค.ศ.)
-                  *</label>
+                <label for="personalityBirthDate"><i class="fa-solid fa-calendar-day"></i> วันเดือนปีเกิด *</label>
                 <div class="p-date-input-group">
-                  <input type="text" id="personalityBirthDate" placeholder="YYYY-MM-DD เช่น 1977-07-23"
+                  <input type="text" id="personalityBirthDate" data-bumji-date="true" placeholder="YYYY-MM-DD เช่น 1977-07-23"
                     inputmode="numeric" autocomplete="bday" required>
                   <button type="button" class="btn-picker-trigger" id="personalityDatePickerBtn"
                     title="เปิดปฏิทินเลือกวันเดือนปีเกิด">
@@ -3830,6 +3828,8 @@
   <script src="visitor-stats.js?v=20261126_v1"></script>
   <!-- Security & Anti-Theft Guard Engine (ระบบคุ้มครองลิขสิทธิ์และป้องกันการขโมยข้อมูล) -->
   <script src="security.js?v=20261116_sec_v1"></script>
+  <!-- Unified Site-Wide [วัน][เดือน][ปี พ.ศ. (ค.ศ.)] Date Selector -->
+  <script src="bumji-date-select.js?v=20261209_v1"></script>
   <!-- Load App scripts -->
   <script src="auth.js?v=20261115_v5_0618"></script>
   <script src="booking.js?v=20261209_v2"></script>
@@ -3838,7 +3838,7 @@
   <!-- Load 12 Day Officers Database (Jian Chu 12 Shen) -->
   <script src="data/12-day-officers.js?v=20261209_v2"></script>
   <script src="tongshu.js?v=20261209_v11"></script>
-  <script src="qimen.js?v=20261209_v4"></script>
+  <script src="qimen.js?v=20261209_v5"></script>
   <!-- Master BaZi Lineage Knowledge Database (คลังฐานข้อมูลโหราศาสตร์จีนปาจื่อ) -->
   <script src="data/bazi-knowledge/bazi-ten-gods-db.js?v=20261115_v5_0618"></script>
   <script src="data/bazi-knowledge/bazi-elements-career-db.js?v=20261115_v5_0618"></script>
