@@ -1249,95 +1249,166 @@
 }
 
 /* ==========================================================================
-   10. TONG SHU TYPOGRAPHY REFINEMENT — SOFT MEDIUM WEIGHTS (NO HEAVY BOLD)
+   10. SITE-WIDE TYPOGRAPHY REFINEMENT — SOFT MEDIUM WEIGHTS (NO HEAVY BOLD)
+   Applies across the entire site (Header, Tarot, Personality, BaZi, QiMen,
+   TongShu, Booking, Modals) while preserving FontAwesome icon weights.
    ========================================================================== */
-#tongShuAppView {
+html,
+body {
   font-weight: 400;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Replace harsh 700/800 bold on Thai UI elements with clean Medium (500) */
-#tongShuAppView strong,
-#tongShuAppView b,
-#tongShuAppView button,
-#tongShuAppView th,
-#tongShuAppView label,
-#tongShuAppView .bazi-mode-btn,
-#tongShuAppView .bazi-mode-btn.active,
-#tongShuAppView .ts-subtab-btn,
-#tongShuAppView .ts-hour-filter-btn,
-#tongShuAppView .ts-btn,
-#tongShuAppView .ts-badge-pill,
-#tongShuAppView .ts-live-badge,
-#tongShuAppView .ts-shichen-current-badge,
-#tongShuAppView .ts-hour-now-pill,
-#tongShuAppView .ts-clock-subhead,
-#tongShuAppView .ts-clock-time,
-#tongShuAppView .ts-clock-pillar-en,
-#tongShuAppView .ts-clock-pillar-th,
-#tongShuAppView .ts-clock-qpill,
-#tongShuAppView .ts-star-name,
-#tongShuAppView .ts-clock-day-officer strong,
-#tongShuAppView .ts-clock-day-en,
-#tongShuAppView .ts-mx-header-bar,
-#tongShuAppView .ts-mx-time,
-#tongShuAppView .ts-mx-py,
-#tongShuAppView .ts-mx-deity-en,
-#tongShuAppView .ts-mx-star-en,
-#tongShuAppView .ts-cal-cell-header,
-#tongShuAppView .ts-cal-lunar-pill,
-#tongShuAppView .ts-cal-officer-line,
-#tongShuAppView .ts-cal-officer-line strong,
-#tongShuAppView .ts-cal-warn-strip,
-#tongShuAppView .ts-cal-not-suitable-txt,
-#tongShuAppView .ts-cal-good-hrs,
-#tongShuAppView .ts-cal-view-arrow,
-#tongShuAppView .ts-cal-leg-badge,
-#tongShuAppView .ts-act-tag,
-#tongShuAppView .ts-dir-label,
-#tongShuAppView .ts-dir-val,
-#tongShuAppView .ts-status-title,
-#tongShuAppView .ts-finder-rank,
-#tongShuAppView .ts-finder-score,
-#tongShuAppView .ts-finder-date-th,
-#tongShuAppView .ts-purpose-pill,
-#tongShuAppView .ts-ext-toggle,
-#tongShuAppView .ts-select {
+/* Soft Medium (500) for all emphasis, labels, buttons, tabs, badges, table headers */
+strong,
+b,
+th,
+label,
+button,
+select,
+.nav-tab,
+.nav-tab.active,
+.standalone-badge,
+.auth-btn,
+.bazi-sub-nav-btn,
+.bazi-sub-nav-btn.active,
+.bazi-sub-nav-btn .sub-nav-title,
+.bazi-mode-btn,
+.bazi-mode-btn.active,
+.bazi-section-num-pill,
+.bazi-btn-primary,
+.bazi-btn-save,
+.bazi-btn-saved-list,
+.bazi-btn-go-advance,
+.bazi-nav-btn,
+.bazi-quick-chip,
+.bazi-chat-mode-btn,
+.bazi-chat-send-btn,
+.bazi-prof-panel-header,
+.bazi-profiling-footer-bar,
+.prof-bar-pct,
+.prof-name-en,
+.bazi-cloud-btn,
+.bazi-cloud-sync-status,
+.qm-nav-pill,
+.qm-nav-pill.active,
+.qm-level-btn,
+.qm-level-btn strong,
+.qm-sub-pill,
+.qm-live-pill,
+.qm-intl-badge,
+.qm-ask-submit-btn,
+.qm-ask-chip,
+.qm-btn-now-quick,
+.qm-picker-label,
+.ts-subtab-btn,
+.ts-hour-filter-btn,
+.ts-btn,
+.ts-badge-pill,
+.ts-live-badge,
+.ts-shichen-current-badge,
+.ts-hour-now-pill,
+.ts-clock-subhead,
+.ts-clock-time,
+.ts-clock-pillar-en,
+.ts-clock-pillar-th,
+.ts-clock-qpill,
+.ts-star-name,
+.ts-clock-day-en,
+.ts-mx-header-bar,
+.ts-mx-time,
+.ts-mx-py,
+.ts-mx-deity-en,
+.ts-mx-star-en,
+.ts-cal-cell-header,
+.ts-cal-lunar-pill,
+.ts-cal-officer-line,
+.ts-cal-warn-strip,
+.ts-cal-not-suitable-txt,
+.ts-cal-good-hrs,
+.ts-cal-view-arrow,
+.ts-cal-leg-badge,
+.ts-act-tag,
+.ts-dir-label,
+.ts-dir-val,
+.ts-status-title,
+.ts-finder-rank,
+.ts-finder-score,
+.ts-finder-date-th,
+.ts-purpose-pill,
+.ts-ext-toggle,
+.ts-select,
+.step-badge,
+.btn,
+.btn-primary,
+.btn-secondary,
+.card-title,
+.slot-pos-badge,
+.personality-badge,
+.booking-badge {
   font-weight: 500 !important;
   letter-spacing: 0.01em;
 }
 
-/* Gentle Semi-Medium (600) only for major headings, big calendar dates, and Chinese GanZhi */
-#tongShuAppView h2,
-#tongShuAppView h3,
-#tongShuAppView h4,
-#tongShuAppView .ts-hero-date-gregorian,
-#tongShuAppView .ts-cal-big-num,
-#tongShuAppView .ts-clock-gz,
-#tongShuAppView .ts-clock-day-gz,
-#tongShuAppView .ts-mx-gz,
-#tongShuAppView .ts-cal-gz,
-#tongShuAppView .ts-ganzhi-box strong,
-#tongShuAppView .ts-deity-name,
-#tongShuAppView .bumji-wordmark {
+/* Gentle Semi-Medium (600) only for major headings, big numbers, and Chinese GanZhi characters */
+h1,
+h2,
+h3,
+h4,
+h5,
+.header-logo h1,
+.step-title,
+.bazi-section-title-text,
+.bumji-wordmark,
+.bumji-module-kicker,
+.ts-hero-date-gregorian,
+.ts-cal-big-num,
+.ts-clock-gz,
+.ts-clock-day-gz,
+.ts-mx-gz,
+.ts-cal-gz,
+.ts-ganzhi-box strong,
+.ts-deity-name,
+.modal-header h3 {
   font-weight: 600 !important;
 }
 
-/* Keep descriptions and body text crisp Regular (400) for high contrast vs Medium (500) */
-#tongShuAppView p,
-#tongShuAppView .ts-star-desc,
-#tongShuAppView .ts-clock-act-text,
-#tongShuAppView .ts-mx-star-th,
-#tongShuAppView .ts-mx-deity-th,
-#tongShuAppView .ts-cal-day-pillar,
-#tongShuAppView .ts-cal-clash-line,
-#tongShuAppView .ts-cal-legend-item,
-#tongShuAppView .ts-clock-day-pillars,
-#tongShuAppView .ts-clock-day-clash,
-#tongShuAppView .ts-clock-day-officer span {
+/* Crisp Regular (400) for body copy, descriptions, subtitles, and secondary notes */
+p,
+.subtitle,
+.sub-nav-desc,
+.mode-sub,
+.bazi-section-desc-text,
+.bazi-section-en-badge,
+.bumji-tagline,
+.bumji-module-sub,
+.step-desc,
+.ts-star-desc,
+.ts-clock-act-text,
+.ts-mx-star-th,
+.ts-mx-deity-th,
+.ts-cal-day-pillar,
+.ts-cal-clash-line,
+.ts-cal-legend-item,
+.ts-clock-day-pillars,
+.ts-clock-day-clash,
+.ts-clock-day-officer span {
   font-weight: 400 !important;
 }
+
+/* Explicitly preserve FontAwesome icon font weights so solid icons never break */
+.fa-solid,
+.fas {
+  font-weight: 900 !important;
+}
+.fa-regular,
+.far,
+.fa-brands,
+.fab {
+  font-weight: 400 !important;
+}
+
 
 
 

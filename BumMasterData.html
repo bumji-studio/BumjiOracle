@@ -949,6 +949,32 @@
       font-size: 12px;
       color: #94a3b8;
     }
+
+    /* Soft Medium Typography Refinement (No Heavy Bold — Crisp Thai Readability) */
+    html, body {
+      font-weight: 400;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    strong, b, th, label, button, select,
+    .bmd-title-pill, .bmd-nav-link, .bmd-jump-link,
+    .bmd-pill-btn, .bmd-submit-btn, .bmd-reset-btn,
+    .bmd-field-label, .branch-name-row, .branch-th-name,
+    .branch-idx, .branch-hidden, .inter-chip, .pillar-age-pill,
+    .tt-label, .tt-badge, .tt-title,
+    .bmd-pair-pillar-box strong, .tt-pillar-mini strong {
+      font-weight: 500 !important;
+      letter-spacing: 0.01em;
+    }
+    h1, h2, h3, .bmd-title, .bmd-logo, .bmd-panel-title,
+    .bmd-table-header-title, .branch-zh-badge, .pillar-zh-badge, .chip-zh {
+      font-weight: 600 !important;
+    }
+    p, .bmd-subtitle, .th-sub, .branch-meta, .pillar-domain, .tt-body {
+      font-weight: 400 !important;
+    }
+    .fa-solid, .fas { font-weight: 900 !important; }
+    .fa-regular, .far, .fa-brands, .fab { font-weight: 400 !important; }
   </style>
 </head>
 <body>
