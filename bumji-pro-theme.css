@@ -1712,6 +1712,295 @@ p,
   color: #334155 !important;
 }
 
+/* ==========================================================================
+   12. 12 DAY OFFICERS (12 เจ้า DATE SELECTION — 建除十二神) HERO & STRIP
+   ========================================================================== */
+#tongShuAppView .ts-officer-hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 0 !important;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0b1026;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+#tongShuAppView .ts-officer-hero-kicker {
+  font-size: 11px;
+  font-weight: 400 !important;
+  color: #64748b;
+  letter-spacing: 0.02em;
+  border-right: 1px solid rgba(15, 23, 42, 0.14);
+  padding-right: 8px;
+}
+
+#tongShuAppView .ts-officer-hero-main {
+  font-size: 13.5px;
+  font-weight: 600 !important;
+}
+
+#tongShuAppView .ts-officer-hero-zh {
+  font-weight: 400 !important;
+  opacity: 0.85;
+}
+
+#tongShuAppView .ts-officer-hero-pill.officer-great {
+  background: #ecfdf5 !important;
+  border-color: #6ee7b7 !important;
+  color: #065f46 !important;
+}
+#tongShuAppView .ts-officer-hero-pill.officer-great .ts-officer-hero-kicker { color: #047857; }
+
+#tongShuAppView .ts-officer-hero-pill.officer-auspicious {
+  background: #eef2ff !important;
+  border-color: #a5b4fc !important;
+  color: #1e3a8a !important;
+}
+#tongShuAppView .ts-officer-hero-pill.officer-auspicious .ts-officer-hero-kicker { color: #3730a3; }
+
+#tongShuAppView .ts-officer-hero-pill.officer-neutral {
+  background: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+
+#tongShuAppView .ts-officer-hero-pill.officer-caution {
+  background: #fffbeb !important;
+  border-color: #fcd34d !important;
+  color: #92400e !important;
+}
+#tongShuAppView .ts-officer-hero-pill.officer-caution .ts-officer-hero-kicker { color: #b45309; }
+
+#tongShuAppView .ts-officer-hero-pill.officer-danger {
+  background: #fef2f2 !important;
+  border-color: #fca5a5 !important;
+  color: #991b1b !important;
+}
+#tongShuAppView .ts-officer-hero-pill.officer-danger .ts-officer-hero-kicker { color: #b91c1c; }
+
+/* 12-Officer Interactive Cycle Strip inside Hero Card */
+#tongShuAppView .ts-officers-strip-wrap {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+}
+
+#tongShuAppView .ts-officers-strip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+#tongShuAppView .ts-officers-strip-title {
+  font-size: 12px;
+  font-weight: 500 !important;
+  color: #0b1026;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#tongShuAppView .ts-officers-strip-hint {
+  font-size: 11px;
+  font-weight: 400 !important;
+  color: #64748b;
+}
+
+#tongShuAppView .ts-officers-strip-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 4px;
+}
+
+#tongShuAppView .ts-officer-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 4px;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 0 !important;
+  color: #334155 !important;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+  text-align: center;
+}
+
+#tongShuAppView .ts-officer-chip:hover {
+  border-color: #0b1026 !important;
+  background: #f8fafc !important;
+}
+
+#tongShuAppView .ts-off-chip-top {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  line-height: 1.15;
+}
+
+#tongShuAppView .ts-off-chip-zh {
+  font-size: 12px;
+  font-weight: 600 !important;
+}
+
+#tongShuAppView .ts-off-chip-en {
+  font-size: 10.5px;
+  font-weight: 500 !important;
+  letter-spacing: -0.01em;
+}
+
+#tongShuAppView .ts-off-chip-th {
+  font-size: 10px;
+  font-weight: 400 !important;
+  color: #64748b;
+  line-height: 1.1;
+}
+
+/* Subtle top border cue for each officer's quality */
+#tongShuAppView .ts-officer-chip.officer-great { border-top: 2px solid #10b981 !important; }
+#tongShuAppView .ts-officer-chip.officer-auspicious { border-top: 2px solid #4f46e5 !important; }
+#tongShuAppView .ts-officer-chip.officer-neutral { border-top: 2px solid #94a3b8 !important; }
+#tongShuAppView .ts-officer-chip.officer-caution { border-top: 2px solid #f59e0b !important; }
+#tongShuAppView .ts-officer-chip.officer-danger { border-top: 2px solid #ef4444 !important; }
+
+/* Highlight Today's Active Officer */
+#tongShuAppView .ts-officer-chip.is-active,
+#tongShuAppView .ts-officer-chip.is-active:hover {
+  background: #0b1026 !important;
+  border-color: #0b1026 !important;
+  color: #ffffff !important;
+}
+#tongShuAppView .ts-officer-chip.is-active .ts-off-chip-th {
+  color: #cbd5e1 !important;
+}
+
+/* Quick Officer Detail Drawer */
+#tongShuAppView .ts-officer-quick-detail {
+  margin-top: 8px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-left: 3px solid #0b1026;
+  font-size: 12px;
+  color: #1e293b;
+}
+
+#tongShuAppView .ts-officer-quick-detail.hidden {
+  display: none !important;
+}
+
+#tongShuAppView .ts-off-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+#tongShuAppView .ts-off-detail-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #0b1026;
+}
+
+#tongShuAppView .ts-off-detail-zh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background: #0b1026;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600 !important;
+}
+
+#tongShuAppView .ts-off-detail-qual {
+  font-size: 11px;
+  padding: 1px 7px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-weight: 500 !important;
+}
+#tongShuAppView .ts-off-detail-qual.officer-great { border-color: #6ee7b7; background: #ecfdf5; color: #065f46; }
+#tongShuAppView .ts-off-detail-qual.officer-auspicious { border-color: #a5b4fc; background: #eef2ff; color: #1e3a8a; }
+#tongShuAppView .ts-off-detail-qual.officer-caution { border-color: #fcd34d; background: #fffbeb; color: #92400e; }
+#tongShuAppView .ts-off-detail-qual.officer-danger { border-color: #fca5a5; background: #fef2f2; color: #991b1b; }
+
+#tongShuAppView .ts-off-detail-today {
+  font-size: 10.5px;
+  padding: 1px 7px;
+  background: #0b1026;
+  color: #ffffff;
+  font-weight: 500 !important;
+}
+
+#tongShuAppView .ts-off-detail-close {
+  background: transparent !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #64748b !important;
+  width: 24px;
+  height: 24px;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+#tongShuAppView .ts-off-detail-desc {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: #334155;
+  line-height: 1.5;
+}
+
+#tongShuAppView .ts-off-detail-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+#tongShuAppView .ts-off-detail-col {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #334155;
+}
+
+#tongShuAppView .ts-off-detail-col.good .ts-off-detail-col-lbl { color: #047857; font-weight: 500 !important; }
+#tongShuAppView .ts-off-detail-col.bad .ts-off-detail-col-lbl { color: #be123c; font-weight: 500 !important; }
+
+/* Calendar Officer Color Coding */
+#tongShuAppView .ts-cal-off-en.officer-great { color: #047857; }
+#tongShuAppView .ts-cal-off-en.officer-auspicious { color: #1d4ed8; }
+#tongShuAppView .ts-cal-off-en.officer-caution { color: #b45309; }
+#tongShuAppView .ts-cal-off-en.officer-danger { color: #dc2626; }
+
+@media (max-width: 1024px) {
+  #tongShuAppView .ts-officers-strip-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  #tongShuAppView .ts-officers-strip-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #tongShuAppView .ts-off-detail-cols {
+    grid-template-columns: 1fr;
+  }
+}
+
 
 
 

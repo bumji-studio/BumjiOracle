@@ -95,7 +95,7 @@
       taboo: ['ขึ้นศาลฟ้องร้อง', 'เสี่ยงโชคการพนัน', 'กิจกรรมเสี่ยงภัย']
     },
     {
-      zh: '定', py: 'Dìng', en: 'Settle', th: 'ติ้ง (มั่นคง/แน่นอน)',
+      zh: '定', py: 'Dìng', en: 'Stable', th: 'ติ้ง (มั่นคง/แน่นอน)',
       quality: 'มงคลยิ่ง', rating: 5, stars: '⭐⭐⭐⭐⭐',
       badgeClass: 'officer-great',
       desc: 'วันแห่งความมั่นคงถาวร วางรากฐานอันยั่งยืน ตกลงสัญญา หมั้นหมาย',
@@ -1545,6 +1545,7 @@
         heroDateGregorian: document.getElementById('tsHeroDateGregorian'),
         heroDateLunar: document.getElementById('tsHeroDateLunar'),
         heroDayGanZhi: document.getElementById('tsHeroDayGanZhi'),
+        heroDateOfficerBox: document.getElementById('tsHeroDateOfficerBox'),
         heroScoreBadge: document.getElementById('tsHeroScoreBadge'),
         heroStatusTitle: document.getElementById('tsHeroStatusTitle'),
         heroSolarTermBadge: document.getElementById('tsHeroSolarTermBadge'),
@@ -1552,6 +1553,8 @@
         heroMansionBadge: document.getElementById('tsHeroMansionBadge'),
         heroNaYinBadge: document.getElementById('tsHeroNaYinBadge'),
         heroOfficerSummary: document.getElementById('tsHeroOfficerSummary'),
+        twelveOfficersStrip: document.getElementById('tsTwelveOfficersStrip'),
+        officerQuickDetail: document.getElementById('tsOfficerQuickDetail'),
 
         // Activities
         suitableTagsList: document.getElementById('tsSuitableTagsList'),
@@ -2044,6 +2047,15 @@
       if (this.el.heroDayGanZhi) {
         this.el.heroDayGanZhi.innerHTML = `วัน <strong>${info.dayGanZhi}</strong> (${info.dayStem.th} • ${info.dayBranch.th})`;
       }
+      if (this.el.heroDateOfficerBox) {
+        const off = info.officer;
+        const offShortTh = (off.th || '').split(' ')[0];
+        this.el.heroDateOfficerBox.className = `ts-officer-hero-pill ${off.badgeClass || 'officer-neutral'}`;
+        this.el.heroDateOfficerBox.innerHTML = `
+          <span class="ts-officer-hero-kicker">12 เจ้า · Date Selection</span>
+          <span class="ts-officer-hero-main">วัน ${off.en} <span class="ts-officer-hero-zh">(${off.zh} · ${offShortTh})</span></span>
+        `;
+      }
       if (this.el.heroScoreBadge) {
         this.el.heroScoreBadge.innerHTML = `<i class="fa-solid fa-star"></i> ความมงคล ${info.baseScore}% (${info.officer.stars})`;
       }
@@ -2054,10 +2066,91 @@
       }
 
       if (this.el.heroSolarTermBadge) this.el.heroSolarTermBadge.textContent = `สารท ${info.currentSolarTerm}`;
-      if (this.el.heroOfficerBadge) this.el.heroOfficerBadge.textContent = `12 เทพผู้พิทักษ์: ${info.officer.zh} (${info.officer.th})`;
-      if (this.el.heroMansionBadge) this.el.heroMansionBadge.textContent = `28 ดาวฤกษ์: ${info.mansion.zh} (${info.mansion.nameTh})`;
+      if (this.el.heroOfficerBadge) {
+        this.el.heroOfficerBadge.innerHTML = `<i class="fa-solid fa-shield-halved"></i> 12 เจ้า Date Selection: <strong>วัน ${info.officer.en}</strong> (${info.officer.zh} · ${info.officer.th}) · ${info.officer.quality}`;
+      }
+      if (this.el.heroMansionBadge) {
+        this.el.heroMansionBadge.innerHTML = `<i class="fa-solid fa-certificate"></i> 28 ดาวฤกษ์: ${info.mansion.zh} (${info.mansion.nameTh})`;
+      }
       if (this.el.heroNaYinBadge) this.el.heroNaYinBadge.textContent = `ธาตุสถิต: ${info.naYin}`;
       if (this.el.heroOfficerSummary) this.el.heroOfficerSummary.textContent = `${info.officer.desc} • ${info.mansion.desc}`;
+
+      // 12 Day Officers (12 เจ้า Date Selection) Interactive Reference Strip
+      if (this.el.twelveOfficersStrip) {
+        const self = this;
+        const activeIdx = info.officerIdx;
+        this.el.twelveOfficersStrip.innerHTML = DAY_OFFICERS.map((off, idx) => {
+          const isTodayOff = idx === activeIdx;
+          const shortTh = (off.th || '').split(' ')[0];
+          const cls = [
+            'ts-officer-chip',
+            off.badgeClass || 'officer-neutral',
+            isTodayOff ? 'is-active' : ''
+          ].filter(Boolean).join(' ');
+          return `
+            <button type="button" class="${cls}" data-off-idx="${idx}" title="${idx + 1}. ${off.en} (${off.zh} · ${off.th}) — ${off.quality}: ${off.desc}">
+              <span class="ts-off-chip-top">
+                <span class="ts-off-chip-zh">${off.zh}</span>
+                <span class="ts-off-chip-en">${off.en}</span>
+              </span>
+              <span class="ts-off-chip-th">${shortTh}</span>
+            </button>
+          `;
+        }).join('');
+
+        if (this.el.officerQuickDetail) {
+          this.el.officerQuickDetail.classList.add('hidden');
+          this.el.officerQuickDetail.removeAttribute('data-open-idx');
+        }
+
+        this.el.twelveOfficersStrip.querySelectorAll('.ts-officer-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.getAttribute('data-off-idx'), 10);
+            const detailEl = self.el.officerQuickDetail;
+            if (!detailEl) return;
+            const prevOpen = detailEl.getAttribute('data-open-idx');
+            if (prevOpen === String(idx) && !detailEl.classList.contains('hidden')) {
+              detailEl.classList.add('hidden');
+              detailEl.removeAttribute('data-open-idx');
+              return;
+            }
+            const off = DAY_OFFICERS[idx];
+            const dbOff = (window.TWELVE_DAY_OFFICERS_DB && window.TWELVE_DAY_OFFICERS_DB.officers && window.TWELVE_DAY_OFFICERS_DB.officers[idx]) || off;
+            const isTodayOff = idx === activeIdx;
+            detailEl.setAttribute('data-open-idx', String(idx));
+            detailEl.classList.remove('hidden');
+            detailEl.innerHTML = `
+              <div class="ts-off-detail-head">
+                <div class="ts-off-detail-title">
+                  <span class="ts-off-detail-zh">${off.zh}</span>
+                  <span><strong>${idx + 1}. วัน ${off.en}</strong> (${off.py} · ${off.th})</span>
+                  <span class="ts-off-detail-qual ${off.badgeClass || ''}">${off.quality}</span>
+                  ${isTodayOff ? '<span class="ts-off-detail-today">เจ้าประจำวันที่เลือก</span>' : ''}
+                </div>
+                <button type="button" class="ts-off-detail-close" id="tsOffDetailCloseBtn" aria-label="ปิด">&times;</button>
+              </div>
+              <p class="ts-off-detail-desc">${dbOff.desc || off.desc}${dbOff.guidelines ? ' — ' + dbOff.guidelines : ''}</p>
+              <div class="ts-off-detail-cols">
+                <div class="ts-off-detail-col good">
+                  <span class="ts-off-detail-col-lbl"><i class="fa-solid fa-plus"></i> เหมาะทำ (宜):</span>
+                  <span>${(off.suitable || []).join(' · ')}</span>
+                </div>
+                <div class="ts-off-detail-col bad">
+                  <span class="ts-off-detail-col-lbl"><i class="fa-solid fa-minus"></i> ควรเลี่ยง (忌):</span>
+                  <span>${(off.taboo || []).join(' · ')}</span>
+                </div>
+              </div>
+            `;
+            const closeBtn = document.getElementById('tsOffDetailCloseBtn');
+            if (closeBtn) {
+              closeBtn.addEventListener('click', () => {
+                detailEl.classList.add('hidden');
+                detailEl.removeAttribute('data-open-idx');
+              });
+            }
+          });
+        });
+      }
 
       // Activities: Suitable (宜) & Taboo (忌)
       if (this.el.suitableTagsList) {
@@ -2318,7 +2411,7 @@
                   <div class="ts-finder-date-lunar">${info.lunarDateString}</div>
                 </div>
                 <div class="ts-finder-tags">
-                  <span class="ts-badge-pill gold"><i class="fa-solid fa-gem"></i> ${info.officer.th}</span>
+                  <span class="ts-badge-pill gold"><i class="fa-solid fa-gem"></i> วัน ${info.officer.en} (${info.officer.zh} · ${info.officer.th})</span>
                   <span class="ts-badge-pill emerald"><i class="fa-solid fa-compass"></i> ทิศโชค: ${info.caiShenDir}</span>
                   <span class="ts-badge-pill warning"><i class="fa-solid fa-triangle-exclamation"></i> ชงปี${info.clashZodiac}</span>
                 </div>
@@ -2481,7 +2574,7 @@
                 <span>${info.dayBranch.thShort} · ${info.dayStem.elTh}</span>
               </div>
               <div class="ts-cal-officer-line">
-                <strong>${officerNum}. ${info.officer.py} (${info.officer.zh})</strong> ${info.officer.en}
+                <strong class="ts-cal-off-en ${info.officer.badgeClass || ''}">${officerNum}. ${info.officer.en}</strong> (${info.officer.zh} · ${info.officer.py})
               </div>
               ${warningsHtml}
               <div class="ts-cal-clash-line">ชงปี: ${info.clashZodiac}</div>
@@ -2553,7 +2646,7 @@
 🏮 จีน: ${info.lunarDateString}
 ☯️ พลังฟ้าดิน: วัน${info.dayGanZhi} (${info.dayStem.th} • ${info.dayBranch.th})
 🌟 สถานะฤกษ์: ${info.dayStatusTitle} (${info.baseScore}%)
-🛡️ 12 เทพผู้พิทักษ์: ${info.officer.zh} (${info.officer.th})
+🛡️ 12 เจ้า Date Selection: วัน ${info.officer.en} (${info.officer.zh} · ${info.officer.th})
 ✨ 28 ดาวนักษัตร: ${info.mansion.zh} (${info.mansion.nameTh})
 
 ✅ 宜 สิ่งที่ควรทำ:
@@ -2588,7 +2681,7 @@ ${info.deityOracle.quote}
 
     shareToLine: function () {
       const info = TongShuEngine.calculate(this.currentDate);
-      const summary = `📅 ฤกษ์ยามจีน TongShu (${info.gregorianThai}): ${info.dayStatusTitle} | 12เทพ: ${info.officer.zh} | ทิศโชค: ${info.caiShenDir} | ชงปี: ${info.clashZodiac}`;
+      const summary = `📅 ฤกษ์ยามจีน TongShu (${info.gregorianThai}): ${info.dayStatusTitle} | 12 เจ้า: วัน ${info.officer.en} (${info.officer.zh}) | ทิศโชค: ${info.caiShenDir} | ชงปี: ${info.clashZodiac}`;
       const url = `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent(summary)}`;
       window.open(url, '_blank');
     },

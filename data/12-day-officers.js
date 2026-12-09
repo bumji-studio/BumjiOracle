@@ -142,7 +142,7 @@ var TWELVE_DAY_OFFICERS_DB = {
         zh: '定',
         zhTraditional: '定',
         py: 'Dìng',
-        en: 'Settle',
+        en: 'Stable',
         th: 'ติ้ง (มั่นคง / แน่นอน)',
         elementPhase: 'หยั่งราก (Stability)',
         quality: 'มงคลยิ่ง (Great Auspicious)',
