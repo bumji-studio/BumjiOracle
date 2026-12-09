@@ -46,7 +46,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
   <link rel="stylesheet" href="styles.css?v=20261205_v11">
-  <link rel="stylesheet" href="bumji-pro-theme.css?v=20261209_v11">
+  <link rel="stylesheet" href="bumji-pro-theme.css?v=20261209_v12">
 
   <!-- Strict Mobile Fit Shield (Zero Horizontal Overflow Guarantee) -->
   <style id="strict-mobile-fit">
@@ -2576,6 +2576,12 @@
           <i class="fa-solid fa-chess-knight"></i> <span>2. โครงสร้างวันนี้ที่ Match กับดวงคุณ (Formations)</span>
           <span class="qm-sparkle-count" id="qmMatchCountBadge">0</span>
         </button>
+        <button type="button" class="qm-sub-pill" id="qmSubPillDailyCal">
+          <i class="fa-solid fa-calendar-week"></i> <span>3. ฤกษ์ยามฉีเหมิน รายวัน (7 วัน · ผังยาม)</span>
+        </button>
+        <button type="button" class="qm-sub-pill" id="qmSubPillMonthlyCal">
+          <i class="fa-solid fa-calendar-days"></i> <span>4. ฤกษ์ยามฉีเหมิน รายเดือน (ผังวัน)</span>
+        </button>
       </div>
 
       <!-- 1. Header Toolbar (Date/Time & Presets) -->
@@ -2644,6 +2650,84 @@
       <!-- Formations Dashboard (Shown in Mode 3 Sub-tab 2) -->
       <div id="qmDailyFormationsSection" class="qm-daily-formations-section" style="display: none;">
         <!-- Dynamically rendered in JS -->
+      </div>
+
+      <!-- Destiny 3 Victories Calendar Section (Shown in Mode 3 Sub-tabs 3 Weekly & 4 Monthly) -->
+      <div id="qmDestinyCalendarSection" class="qm-dest-cal-section" style="display: none;">
+        <!-- Active Destiny Owner & Quick Client Switcher Strip -->
+        <div class="qm-dc-profile-bar" id="qmDestCalProfileBar"></div>
+
+        <!-- Sub-view 3: Weekly 7-Day Hourly Schedule (Sun - Sat, Morning to Night, Hour Chart Zhirun) -->
+        <div id="qmDestWeeklyWrap" class="qm-dc-card" style="display: none;">
+          <div class="qm-dc-toolbar">
+            <div class="qm-dc-nav-group">
+              <button type="button" class="qm-dc-btn" id="qmDcPrevWeekBtn">
+                <i class="fa-solid fa-chevron-left"></i> วีคก่อนหน้า (Previous)
+              </button>
+              <button type="button" class="qm-dc-btn primary" id="qmDcThisWeekBtn">สัปดาห์นี้</button>
+              <button type="button" class="qm-dc-btn" id="qmDcNextWeekBtn">
+                วีคถัดไป (Next) <i class="fa-solid fa-chevron-right"></i>
+              </button>
+            </div>
+            <div class="qm-dc-range-title" id="qmDcWeekRangeTitle">สัปดาห์นี้ · ผังยาม (Hour Chart · Zhirun)</div>
+            <div class="qm-dc-filters">
+              <label class="qm-dc-chk"><input type="checkbox" id="qmDcWeekPersonalOnly" checked><span>เฉพาะเข้าเกณฑ์เจ้าชะตา</span></label>
+              <label class="qm-dc-chk"><input type="checkbox" id="qmDcWeekCleanOnly"><span>ซ่อน 空亡/门迫</span></label>
+              <label class="qm-dc-chk"><input type="checkbox" id="qmDcWeekIncludeNight"><span>รวมช่วงดึก (23:00–05:00)</span></label>
+            </div>
+          </div>
+
+          <div class="qm-dc-legend-row">
+            <span class="qm-dc-leg-chip deity">九天 · Nine Heaven (หันหลังขอพลังฟ้า)</span>
+            <span class="qm-dc-leg-chip door">生门 · Life Door (หันหน้า/เดินทางรับทรัพย์)</span>
+            <span class="qm-dc-leg-chip palace">太乙 · Heavenly Yi (ผู้ใหญ่หนุน/ชนะคู่แข่ง)</span>
+            <span class="qm-dc-leg-hint">คลิกที่ช่องชั่วโมงใดก็ได้เพื่อดูผัง 9 วังเต็ม (Zhirun Method)</span>
+          </div>
+
+          <div id="qmDcWeekDetailDrawer" class="qm-dc-detail-drawer" style="display: none;"></div>
+
+          <div class="qm-dc-week-table-wrap">
+            <div id="qmDestWeeklyGrid" class="qm-dc-week-grid"></div>
+          </div>
+        </div>
+
+        <!-- Sub-view 4: Monthly Calendar (Day Chart Zhirun) -->
+        <div id="qmDestMonthlyWrap" class="qm-dc-card" style="display: none;">
+          <div class="qm-dc-toolbar">
+            <div class="qm-dc-nav-group">
+              <button type="button" class="qm-dc-btn" id="qmDcPrevMonthBtn">
+                <i class="fa-solid fa-chevron-left"></i> เดือนก่อน
+              </button>
+              <select id="qmDcMonthSelect" class="qm-select qm-dc-select" aria-label="เลือกเดือน">
+                <option value="1">มกราคม (Jan)</option>
+                <option value="2">กุมภาพันธ์ (Feb)</option>
+                <option value="3">มีนาคม (Mar)</option>
+                <option value="4">เมษายน (Apr)</option>
+                <option value="5">พฤษภาคม (May)</option>
+                <option value="6">มิถุนายน (Jun)</option>
+                <option value="7">กรกฎาคม (Jul)</option>
+                <option value="8">สิงหาคม (Aug)</option>
+                <option value="9">กันยายน (Sep)</option>
+                <option value="10">ตุลาคม (Oct)</option>
+                <option value="11">พฤศจิกายน (Nov)</option>
+                <option value="12">ธันวาคม (Dec)</option>
+              </select>
+              <select id="qmDcYearSelect" class="qm-select qm-dc-select" aria-label="เลือกปี"></select>
+              <button type="button" class="qm-dc-btn primary" id="qmDcThisMonthBtn">เดือนนี้</button>
+              <button type="button" class="qm-dc-btn" id="qmDcNextMonthBtn">
+                เดือนถัดไป <i class="fa-solid fa-chevron-right"></i>
+              </button>
+            </div>
+            <div class="qm-dc-filters">
+              <label class="qm-dc-chk"><input type="checkbox" id="qmDcMonthPersonalOnly" checked><span>เฉพาะเข้าเกณฑ์เจ้าชะตา</span></label>
+              <label class="qm-dc-chk"><input type="checkbox" id="qmDcMonthCleanOnly"><span>ซ่อน 空亡/门迫</span></label>
+            </div>
+          </div>
+
+          <div id="qmDestMonthlyKpi" class="qm-dc-monthly-kpi"></div>
+          <div id="qmDcMonthDetailDrawer" class="qm-dc-detail-drawer" style="display: none;"></div>
+          <div id="qmDestMonthlyGrid" class="qm-dc-month-grid"></div>
+        </div>
       </div>
 
       <!-- Mode 4: Qi Men Question Divination / Forecasting Section (Shown in Mode 4 Ask) -->
@@ -3754,7 +3838,7 @@
   <!-- Load 12 Day Officers Database (Jian Chu 12 Shen) -->
   <script src="data/12-day-officers.js?v=20261209_v2"></script>
   <script src="tongshu.js?v=20261209_v11"></script>
-  <script src="qimen.js?v=20261209_v3"></script>
+  <script src="qimen.js?v=20261209_v4"></script>
   <!-- Master BaZi Lineage Knowledge Database (คลังฐานข้อมูลโหราศาสตร์จีนปาจื่อ) -->
   <script src="data/bazi-knowledge/bazi-ten-gods-db.js?v=20261115_v5_0618"></script>
   <script src="data/bazi-knowledge/bazi-elements-career-db.js?v=20261115_v5_0618"></script>

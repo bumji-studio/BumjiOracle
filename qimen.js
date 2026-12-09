@@ -1872,6 +1872,69 @@
         countPersonalMatched,
         results
       };
+    },
+
+    evaluateChartVictoriesForDestiny: function (destinyChart, targetChart, options) {
+      const { personalOnly = true, cleanOnly = false } = options || {};
+      if (!destinyChart || !targetChart || !targetChart.victories) return { items: [], isYearClash: false, personalMatchCount: 0 };
+
+      const destP = destinyChart.destinyPalaceNum;
+      const destVic = destinyChart.victories;
+      const branchOrder = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+      const pYrBr = destinyChart.fourPillars.year.branch.zh;
+      const pYrIdx = branchOrder.indexOf(pYrBr);
+      const pYrClashZh = pYrIdx >= 0 ? branchOrder[(pYrIdx + 6) % 12] : '';
+      const isYearClash = (targetChart.fourPillars.day.branch.zh === pYrClashZh);
+
+      const vicDefs = [
+        { key: 'deity', zh: '九天', en: 'Nine Heaven', th: 'เทพเก้านภากาศ', obj: targetChart.victories.deity, action: 'หันหลังขอพลังฟ้า · เจรจา · ปิดดีล' },
+        { key: 'door', zh: '生门', en: 'Life Door', th: 'ประตูเกิด/ทรัพย์', obj: targetChart.victories.door, action: 'หันหน้า/เดินทาง · เปิดรับโชคการเงิน' },
+        { key: 'palace', zh: '太乙', en: 'Heavenly Yi', th: 'ทูตสวรรค์', obj: targetChart.victories.palace, action: 'ผู้ใหญ่หนุน · ชนะคู่แข่ง · เปิดโอกาส' }
+      ];
+
+      const items = [];
+      let personalMatchCount = 0;
+
+      vicDefs.forEach(vd => {
+        const pNum = vd.obj.palaceNum;
+        const pal = targetChart.palaces[pNum];
+        if (!pal) return;
+
+        const matchTags = [];
+        if (pNum === destP) matchTags.push('วังชะตาชีวิต');
+        if (pNum === destVic.deity.palaceNum) matchTags.push('Nine Heaven เดิม');
+        if (pNum === destVic.door.palaceNum) matchTags.push('Life Door เดิม');
+        if (pNum === destVic.palace.palaceNum) matchTags.push('Heavenly Yi เดิม');
+
+        const isPersonalMatch = matchTags.length > 0;
+        const hasMenPo = (pal.formations || []).some(f => f.name === 'Men Po');
+        const isClean = !pal.isKongWang && !hasMenPo;
+        const bonusForms = (pal.formations || []).filter(f => f.code);
+
+        if (isPersonalMatch) personalMatchCount++;
+        if (personalOnly && !isPersonalMatch) return;
+        if (cleanOnly && !isClean) return;
+
+        items.push({
+          key: vd.key,
+          zh: vd.zh,
+          en: vd.en,
+          th: vd.th,
+          palaceNum: pNum,
+          pos: pal.pos,
+          dirTh: pal.dirTh,
+          palace: pal,
+          isPersonalMatch,
+          matchTags,
+          bonusForms,
+          isKongWang: pal.isKongWang,
+          hasMenPo,
+          isClean,
+          action: vd.action
+        });
+      });
+
+      return { items, isYearClash, personalMatchCount };
     }
   };
 
@@ -2025,7 +2088,33 @@
         destinySubNavBar: document.getElementById('qmDestinySubNavBar'),
         subPillChart: document.getElementById('qmSubPillChart'),
         subPillFormations: document.getElementById('qmSubPillFormations'),
+        subPillDailyCal: document.getElementById('qmSubPillDailyCal'),
+        subPillMonthlyCal: document.getElementById('qmSubPillMonthlyCal'),
         matchCountBadge: document.getElementById('qmMatchCountBadge'),
+        // Mode 3 Sub-tabs 3 & 4: Destiny 3 Victories Weekly & Monthly Calendars
+        destCalSection: document.getElementById('qmDestinyCalendarSection'),
+        destCalProfileBar: document.getElementById('qmDestCalProfileBar'),
+        destWeeklyWrap: document.getElementById('qmDestWeeklyWrap'),
+        destMonthlyWrap: document.getElementById('qmDestMonthlyWrap'),
+        dcPrevWeekBtn: document.getElementById('qmDcPrevWeekBtn'),
+        dcThisWeekBtn: document.getElementById('qmDcThisWeekBtn'),
+        dcNextWeekBtn: document.getElementById('qmDcNextWeekBtn'),
+        dcWeekRangeTitle: document.getElementById('qmDcWeekRangeTitle'),
+        dcWeekPersonalOnly: document.getElementById('qmDcWeekPersonalOnly'),
+        dcWeekCleanOnly: document.getElementById('qmDcWeekCleanOnly'),
+        dcWeekIncludeNight: document.getElementById('qmDcWeekIncludeNight'),
+        dcWeekDetailDrawer: document.getElementById('qmDcWeekDetailDrawer'),
+        destWeeklyGrid: document.getElementById('qmDestWeeklyGrid'),
+        dcPrevMonthBtn: document.getElementById('qmDcPrevMonthBtn'),
+        dcNextMonthBtn: document.getElementById('qmDcNextMonthBtn'),
+        dcThisMonthBtn: document.getElementById('qmDcThisMonthBtn'),
+        dcMonthSelect: document.getElementById('qmDcMonthSelect'),
+        dcYearSelect: document.getElementById('qmDcYearSelect'),
+        dcMonthPersonalOnly: document.getElementById('qmDcMonthPersonalOnly'),
+        dcMonthCleanOnly: document.getElementById('qmDcMonthCleanOnly'),
+        destMonthlyKpi: document.getElementById('qmDestMonthlyKpi'),
+        dcMonthDetailDrawer: document.getElementById('qmDcMonthDetailDrawer'),
+        destMonthlyGrid: document.getElementById('qmDestMonthlyGrid'),
         // Toolbar Cards & Groups
         toolbarCard: document.getElementById('qmToolbarCard'),
         liveStatusPill: document.getElementById('qmLiveStatusPill'),
@@ -2226,7 +2315,7 @@
         });
       }
 
-      // 6. Mode 3: Destiny Sub-Tabs Switcher (Chart vs Formations)
+      // 6. Mode 3: Destiny Sub-Tabs Switcher (Chart / Formations / Weekly Daily Cal / Monthly Cal)
       if (this.el.subPillChart) {
         this.el.subPillChart.addEventListener('click', () => {
           self.switchDestinySubTab('chart');
@@ -2237,6 +2326,17 @@
           self.switchDestinySubTab('formations');
         });
       }
+      if (this.el.subPillDailyCal) {
+        this.el.subPillDailyCal.addEventListener('click', () => {
+          self.switchDestinySubTab('daily_cal');
+        });
+      }
+      if (this.el.subPillMonthlyCal) {
+        this.el.subPillMonthlyCal.addEventListener('click', () => {
+          self.switchDestinySubTab('monthly_cal');
+        });
+      }
+      this.initDestinyCalendarControls();
 
       // Date Selectors: Day, Month, Year
       const onDateSelectChange = () => {
@@ -2345,6 +2445,7 @@
       // Show/Hide Mode 5 Victory Finder vs Standard Chart Sections
       const isVf = (tabKey === 'victory_finder');
       if (this.el.vfSection) this.el.vfSection.style.display = isVf ? 'block' : 'none';
+      if (this.el.destCalSection && tabKey !== 'destiny') this.el.destCalSection.style.display = 'none';
       if (this.el.toolbarCard) this.el.toolbarCard.style.display = isVf ? 'none' : '';
       if (this.el.upperSection) this.el.upperSection.style.display = isVf ? 'none' : '';
       if (this.el.mainSection) this.el.mainSection.style.display = isVf ? 'none' : '';
@@ -2418,6 +2519,22 @@
       this.destinySubTab = subTab;
       if (this.el.subPillChart) this.el.subPillChart.classList.toggle('active', subTab === 'chart');
       if (this.el.subPillFormations) this.el.subPillFormations.classList.toggle('active', subTab === 'formations');
+      if (this.el.subPillDailyCal) this.el.subPillDailyCal.classList.toggle('active', subTab === 'daily_cal');
+      if (this.el.subPillMonthlyCal) this.el.subPillMonthlyCal.classList.toggle('active', subTab === 'monthly_cal');
+
+      const isCalSub = (subTab === 'daily_cal' || subTab === 'monthly_cal');
+      if (this.el.destCalSection) this.el.destCalSection.style.display = isCalSub ? 'flex' : 'none';
+      if (this.el.destWeeklyWrap) this.el.destWeeklyWrap.style.display = (subTab === 'daily_cal') ? 'block' : 'none';
+      if (this.el.destMonthlyWrap) this.el.destMonthlyWrap.style.display = (subTab === 'monthly_cal') ? 'block' : 'none';
+
+      // Toggle standard chart containers when in Calendar Sub-tabs
+      if (this.el.toolbarCard) this.el.toolbarCard.style.display = isCalSub ? 'none' : '';
+      if (this.el.upperSection) this.el.upperSection.style.display = isCalSub ? 'none' : '';
+      if (this.el.mainSection) this.el.mainSection.style.display = isCalSub ? 'none' : '';
+      if (this.el.detailDrawer) this.el.detailDrawer.style.display = isCalSub ? 'none' : '';
+      if (isCalSub && this.el.destinyReadingSection) this.el.destinyReadingSection.style.display = 'none';
+      if (isCalSub && this.el.profileDestinyBanner) this.el.profileDestinyBanner.style.display = 'none';
+      if (isCalSub && this.el.dailyFormationsSection) this.el.dailyFormationsSection.style.display = 'none';
 
       if (subTab === 'chart') {
         this.isDestinyMode = true;
@@ -2432,6 +2549,14 @@
         if (this.el.dateGroup) this.el.dateGroup.style.display = 'none';
         if (this.el.hourPickerBox) this.el.hourPickerBox.style.display = 'none';
         this.renderDailyFormationsDashboard();
+      } else if (subTab === 'daily_cal') {
+        this.isDestinyMode = true;
+        this.renderDestinyCalProfileBar();
+        this.renderDestinyWeeklyCalendar();
+      } else if (subTab === 'monthly_cal') {
+        this.isDestinyMode = true;
+        this.renderDestinyCalProfileBar();
+        this.renderDestinyMonthlyCalendar();
       }
     },
 
@@ -4302,6 +4427,511 @@
             self.render();
           }
           self.selectPalace(item.palaceNum);
+        });
+      });
+    },
+
+    // =========================================================================
+    // MODE 3 SUB-TABS 3 & 4: DESTINY 3 VICTORIES WEEKLY (HOUR) & MONTHLY (DAY)
+    // =========================================================================
+    dcWeekStart: null, // Always Sunday (00:00)
+    dcMonthYear: new Date().getFullYear(),
+    dcMonthNum: new Date().getMonth() + 1,
+    dcSelectedProfileId: '',
+
+    getSundayOfWeek: function (dateObj) {
+      const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+      const dow = d.getDay(); // 0 = Sun .. 6 = Sat
+      d.setDate(d.getDate() - dow);
+      return d;
+    },
+
+    initDestinyCalendarControls: function () {
+      const self = this;
+      this.dcWeekStart = this.getSundayOfWeek(new Date());
+
+      // Populate Monthly Year Select (2024..2035)
+      if (this.el.dcYearSelect && this.el.dcYearSelect.options.length === 0) {
+        for (let y = 2024; y <= 2035; y++) {
+          const opt = document.createElement('option');
+          opt.value = String(y);
+          opt.textContent = `พ.ศ. ${y + 543} (${y})`;
+          if (y === this.dcMonthYear) opt.selected = true;
+          this.el.dcYearSelect.appendChild(opt);
+        }
+      }
+
+      // Weekly Navigation (Previous / This Week / Next)
+      if (this.el.dcPrevWeekBtn) {
+        this.el.dcPrevWeekBtn.addEventListener('click', () => {
+          self.dcWeekStart = new Date(self.dcWeekStart.getFullYear(), self.dcWeekStart.getMonth(), self.dcWeekStart.getDate() - 7);
+          self.renderDestinyWeeklyCalendar();
+        });
+      }
+      if (this.el.dcNextWeekBtn) {
+        this.el.dcNextWeekBtn.addEventListener('click', () => {
+          self.dcWeekStart = new Date(self.dcWeekStart.getFullYear(), self.dcWeekStart.getMonth(), self.dcWeekStart.getDate() + 7);
+          self.renderDestinyWeeklyCalendar();
+        });
+      }
+      if (this.el.dcThisWeekBtn) {
+        this.el.dcThisWeekBtn.addEventListener('click', () => {
+          self.dcWeekStart = self.getSundayOfWeek(new Date());
+          self.renderDestinyWeeklyCalendar();
+        });
+      }
+
+      [this.el.dcWeekPersonalOnly, this.el.dcWeekCleanOnly, this.el.dcWeekIncludeNight].forEach(chk => {
+        if (chk) chk.addEventListener('change', () => self.renderDestinyWeeklyCalendar());
+      });
+
+      // Monthly Navigation
+      if (this.el.dcPrevMonthBtn) {
+        this.el.dcPrevMonthBtn.addEventListener('click', () => {
+          self.dcMonthNum--;
+          if (self.dcMonthNum < 1) { self.dcMonthNum = 12; self.dcMonthYear--; }
+          self.renderDestinyMonthlyCalendar();
+        });
+      }
+      if (this.el.dcNextMonthBtn) {
+        this.el.dcNextMonthBtn.addEventListener('click', () => {
+          self.dcMonthNum++;
+          if (self.dcMonthNum > 12) { self.dcMonthNum = 1; self.dcMonthYear++; }
+          self.renderDestinyMonthlyCalendar();
+        });
+      }
+      if (this.el.dcThisMonthBtn) {
+        this.el.dcThisMonthBtn.addEventListener('click', () => {
+          const now = new Date();
+          self.dcMonthYear = now.getFullYear();
+          self.dcMonthNum = now.getMonth() + 1;
+          self.renderDestinyMonthlyCalendar();
+        });
+      }
+      if (this.el.dcMonthSelect) {
+        this.el.dcMonthSelect.addEventListener('change', (e) => {
+          self.dcMonthNum = parseInt(e.target.value, 10) || 1;
+          self.renderDestinyMonthlyCalendar();
+        });
+      }
+      if (this.el.dcYearSelect) {
+        this.el.dcYearSelect.addEventListener('change', (e) => {
+          self.dcMonthYear = parseInt(e.target.value, 10) || new Date().getFullYear();
+          self.renderDestinyMonthlyCalendar();
+        });
+      }
+
+      [this.el.dcMonthPersonalOnly, this.el.dcMonthCleanOnly].forEach(chk => {
+        if (chk) chk.addEventListener('change', () => self.renderDestinyMonthlyCalendar());
+      });
+    },
+
+    getDestinyChartForCalendar: function () {
+      const profile = this.activeProfile || this.getProfileData();
+      const bStr = (profile && profile.birthDate) ? profile.birthDate : '1988-08-08';
+      const bp = bStr.split('-').map(Number);
+      const tStr = (profile && profile.birthTime && profile.birthTime.includes(':')) ? profile.birthTime : '12:00';
+      const tp = tStr.split(':').map(Number);
+      const safeH = isNaN(tp[0]) ? 12 : tp[0];
+      const safeM = isNaN(tp[1]) ? 0 : tp[1];
+      const destDate = new Date(bp[0] || 1988, (bp[1] || 8) - 1, bp[2] || 8, safeH, safeM, 0);
+      const destHourIdx = Math.floor((safeH + 1) % 24 / 2);
+      const destinyChart = QiMenEngine.plot(destDate, destHourIdx, safeM, 'hour');
+      return { profile, destinyChart };
+    },
+
+    renderDestinyCalProfileBar: function () {
+      const bar = this.el.destCalProfileBar;
+      if (!bar) return;
+      const self = this;
+      const { profile, destinyChart } = this.getDestinyChartForCalendar();
+      const destPal = destinyChart.palaces[destinyChart.destinyPalaceNum];
+      const v = destinyChart.victories;
+      const savedProfiles = (window.BaziApp && Array.isArray(window.BaziApp.savedProfiles)) ? window.BaziApp.savedProfiles : [];
+
+      bar.innerHTML = `
+        <div class="qm-dc-prof-left">
+          <div class="qm-dc-prof-name">
+            <i class="fa-solid fa-crown"></i> เจ้าชะตา: <strong>${profile.name || 'โปรไฟล์ของฉัน'}</strong>
+            <span class="qm-dc-prof-birth">(${profile.birthDate || '-'} · ${profile.birthTime || '12:00'} น. · ${destinyChart.meta.structure} Zhirun)</span>
+          </div>
+          <div class="qm-dc-prof-tags">
+            <span class="qm-dc-ptag dest">วังชะตา: วัง ${destinyChart.destinyPalaceNum} (${destPal.pos})</span>
+            <span class="qm-dc-ptag deity">九天 Nine Heaven: วัง ${v.deity.palaceNum} (${v.deity.pos})</span>
+            <span class="qm-dc-ptag door">生门 Life Door: วัง ${v.door.palaceNum} (${v.door.pos})</span>
+            <span class="qm-dc-ptag palace">太乙 Heavenly Yi: วัง ${v.palace.palaceNum} (${v.palace.pos})</span>
+          </div>
+        </div>
+        <div class="qm-dc-prof-right">
+          <label for="qmDcClientSwitch"><i class="fa-solid fa-users"></i> เปลี่ยนเจ้าชะตา:</label>
+          <select id="qmDcClientSwitch" class="qm-select qm-dc-select">
+            <option value="">โปรไฟล์ปัจจุบัน (${profile.name || 'ของฉัน'})</option>
+            ${savedProfiles.map(p => `<option value="${p.id}" ${String(p.id) === String(this.dcSelectedProfileId) ? 'selected' : ''}>${p.name} (${p.birthDate || ''} · ${p.birthTime || ''})</option>`).join('')}
+          </select>
+        </div>
+      `;
+
+      const sw = document.getElementById('qmDcClientSwitch');
+      if (sw) {
+        sw.addEventListener('change', (e) => {
+          const pid = e.target.value;
+          self.dcSelectedProfileId = pid;
+          if (pid) {
+            const found = savedProfiles.find(p => String(p.id) === String(pid));
+            if (found) {
+              self.activeProfile = {
+                name: found.name,
+                birthDate: found.birthDate,
+                birthTime: (found.birthTime && found.birthTime.includes(':')) ? found.birthTime : '12:00',
+                gender: found.gender || 'female'
+              };
+            }
+          } else {
+            self.activeProfile = self.getProfileData();
+          }
+          self.renderDestinyCalProfileBar();
+          if (self.destinySubTab === 'daily_cal') self.renderDestinyWeeklyCalendar();
+          else if (self.destinySubTab === 'monthly_cal') self.renderDestinyMonthlyCalendar();
+        });
+      }
+    },
+
+    openDestinyCalDetailDrawer: function (drawerEl, chart, evalData, titleText, chartType, dateObj, hourIdx, showJumpToWeek) {
+      if (!drawerEl || !chart) return;
+      const self = this;
+      const firstHi = (evalData.items && evalData.items.length > 0) ? evalData.items[0].palaceNum : chart.victories.door.palaceNum;
+
+      const vicCardsHtml = (evalData.items.length > 0 ? evalData.items : []).map(it => {
+        const cleanBadge = it.isClean ? '<span class="qm-vf-status clean">สะอาด</span>' : `${it.isKongWang ? '<span class="qm-vf-status warn">空亡</span>' : ''}${it.hasMenPo ? '<span class="qm-vf-status warn">门迫</span>' : ''}`;
+        const formTxt = it.bonusForms.length > 0
+          ? `<div class="qm-dc-dform">★ Formation: ${it.bonusForms.map(f => `${f.code} ${f.name} (${f.fullZh})`).join(', ')}</div>`
+          : '';
+        return `
+          <div class="qm-dc-dvic-card ${it.key}">
+            <div class="qm-dc-dvic-top">
+              <strong>${it.zh} ${it.en} (${it.th})</strong>
+              <span class="qm-dc-dvic-dir">ทิศ ${it.pos} · วัง ${it.palaceNum} (${it.dirTh})</span>
+              ${cleanBadge}
+            </div>
+            <div class="qm-dc-dvic-match">
+              ${it.isPersonalMatch ? `<span class="qm-dc-dmatch-pill">เข้าเกณฑ์: ตรง ${it.matchTags.join(' + ')}</span>` : '<span class="qm-dc-dmatch-pill muted">ทิศ Victory ประจำผัง</span>'}
+              <span class="qm-dc-dvic-elems">${it.palace.heavenStem.zh}/${it.palace.earthStem.zh} · ${it.palace.door.zh}门 · ${it.palace.star.zh} · ${it.palace.deity.zh}</span>
+            </div>
+            ${formTxt}
+            <div class="qm-dc-dvic-tip"><i class="fa-solid fa-compass"></i> ${it.action}</div>
+          </div>
+        `;
+      }).join('') || `<div class="qm-dc-dempty">ช่วงเวลานี้ไม่มี 3 Victories ที่ตรงกับวังชะตา/3 Victories เดิมโดยตรง (ดูผัง 9 วังเต็มด้านข้าง)</div>`;
+
+      drawerEl.style.display = 'block';
+      drawerEl.innerHTML = `
+        <div class="qm-dc-drawer-head">
+          <div>
+            <h4>${titleText}</h4>
+            <span class="qm-dc-drawer-sub">${chart.meta.chartTypeName} · ${chart.meta.structure} (${chart.meta.solarTerm} · Zhirun) · วัน${chart.fourPillars.day.stem.zh}${chart.fourPillars.day.branch.zh} ยาม${chart.fourPillars.hour.stem.zh}${chart.fourPillars.hour.branch.zh} ${evalData.isYearClash ? '· <strong style="color:#dc2626;">วันชงปีเกิดเจ้าชะตา</strong>' : ''}</span>
+          </div>
+          <div class="qm-dc-drawer-actions">
+            ${showJumpToWeek ? `<button type="button" class="qm-dc-btn" id="qmDcJumpWeekBtn"><i class="fa-solid fa-calendar-week"></i> ดูตารางรายชั่วโมงวีคนี้</button>` : ''}
+            <button type="button" class="qm-dc-btn primary" id="qmDcOpenFullChartBtn"><i class="fa-solid fa-arrow-up-right-from-square"></i> เปิดผังเต็ม</button>
+            <button type="button" class="qm-dc-close-x" id="qmDcCloseDrawerBtn" title="ปิด">&times;</button>
+          </div>
+        </div>
+        <div class="qm-dc-drawer-body">
+          <div class="qm-dc-drawer-vics">${vicCardsHtml}</div>
+          <div class="qm-dc-drawer-chart">${this.buildMiniLuoShuHTML(chart, firstHi)}</div>
+        </div>
+      `;
+
+      const closeBtn = drawerEl.querySelector('#qmDcCloseDrawerBtn');
+      if (closeBtn) closeBtn.addEventListener('click', () => { drawerEl.style.display = 'none'; });
+
+      const openFullBtn = drawerEl.querySelector('#qmDcOpenFullChartBtn');
+      if (openFullBtn) {
+        openFullBtn.addEventListener('click', () => {
+          self.currentDate = new Date(dateObj.getTime());
+          self.currentHourIdx = hourIdx;
+          self.calculatorLevel = chartType;
+          self.selectedPalaceNum = firstHi;
+          self.switchMainTab('calculator');
+          self.switchCalculatorLevel(chartType);
+          self.selectPalace(firstHi);
+        });
+      }
+
+      const jumpWeekBtn = drawerEl.querySelector('#qmDcJumpWeekBtn');
+      if (jumpWeekBtn) {
+        jumpWeekBtn.addEventListener('click', () => {
+          self.dcWeekStart = self.getSundayOfWeek(dateObj);
+          self.switchDestinySubTab('daily_cal');
+        });
+      }
+
+      drawerEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    },
+
+    renderDestinyWeeklyCalendar: function () {
+      const grid = this.el.destWeeklyGrid;
+      if (!grid) return;
+      const self = this;
+
+      if (!this.dcWeekStart) this.dcWeekStart = this.getSundayOfWeek(new Date());
+      const { destinyChart } = this.getDestinyChartForCalendar();
+      const personalOnly = this.el.dcWeekPersonalOnly ? this.el.dcWeekPersonalOnly.checked : true;
+      const cleanOnly = this.el.dcWeekCleanOnly ? this.el.dcWeekCleanOnly.checked : false;
+      const includeNight = this.el.dcWeekIncludeNight ? this.el.dcWeekIncludeNight.checked : false;
+
+      if (this.el.dcWeekDetailDrawer) this.el.dcWeekDetailDrawer.style.display = 'none';
+
+      const thMonthsShort = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+      const dayNamesShort = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+
+      // Build 7 days starting Sunday -> Saturday
+      const weekDays = [];
+      for (let i = 0; i < 7; i++) {
+        const dt = new Date(this.dcWeekStart.getFullYear(), this.dcWeekStart.getMonth(), this.dcWeekStart.getDate() + i, 12, 0, 0);
+        const daySampleChart = QiMenEngine.plot(dt, 6, 0, 'hour');
+        weekDays.push({
+          idx: i,
+          dateObj: dt,
+          dayName: dayNamesShort[i],
+          dayNum: dt.getDate(),
+          monthShort: thMonthsShort[dt.getMonth()],
+          yearTh: dt.getFullYear() + 543,
+          dayGz: `${daySampleChart.fourPillars.day.stem.zh}${daySampleChart.fourPillars.day.branch.zh}`,
+          iso: `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
+        });
+      }
+
+      const d0 = weekDays[0], d6 = weekDays[6];
+      if (this.el.dcWeekRangeTitle) {
+        this.el.dcWeekRangeTitle.textContent = `อาทิตย์ ${d0.dayNum} ${d0.monthShort} – เสาร์ ${d6.dayNum} ${d6.monthShort} ${d6.yearTh} (${d6.dateObj.getFullYear()}) · ผังยาม (Hour Chart · Zhirun)`;
+      }
+
+      // Morning to Night (05:00 - 23:00 -> hIdx 3..11), optionally include late night (hIdx 0, 1, 2)
+      const allSlots = [
+        { hIdx: 3, time: '05:00–07:00', br: '卯 (เถาะ)', midH: 6, period: 'เช้า' },
+        { hIdx: 4, time: '07:00–09:00', br: '辰 (มะโรง)', midH: 8, period: 'เช้า' },
+        { hIdx: 5, time: '09:00–11:00', br: '巳 (มะเส็ง)', midH: 10, period: 'สาย' },
+        { hIdx: 6, time: '11:00–13:00', br: '午 (มะเมีย)', midH: 12, period: 'เที่ยง' },
+        { hIdx: 7, time: '13:00–15:00', br: '未 (มะแม)', midH: 14, period: 'บ่าย' },
+        { hIdx: 8, time: '15:00–17:00', br: '申 (วอก)', midH: 16, period: 'บ่าย' },
+        { hIdx: 9, time: '17:00–19:00', br: '酉 (ระกา)', midH: 18, period: 'เย็น' },
+        { hIdx: 10, time: '19:00–21:00', br: '戌 (จอ)', midH: 20, period: 'ค่ำ' },
+        { hIdx: 11, time: '21:00–23:00', br: '亥 (กุน)', midH: 22, period: 'มืด' }
+      ];
+      const nightSlots = [
+        { hIdx: 0, time: '23:00–01:00', br: '子 (ชวด)', midH: 0, period: 'ดึก' },
+        { hIdx: 1, time: '01:00–03:00', br: '丑 (ฉลู)', midH: 2, period: 'ดึก' },
+        { hIdx: 2, time: '03:00–05:00', br: '寅 (ขาล)', midH: 4, period: 'เช้ามืด' }
+      ];
+      const activeSlots = includeNight ? [...nightSlots, ...allSlots] : allSlots;
+
+      const todayObj = new Date();
+      const todayIso = `${todayObj.getFullYear()}-${String(todayObj.getMonth() + 1).padStart(2, '0')}-${String(todayObj.getDate()).padStart(2, '0')}`;
+      const cellCache = {};
+
+      let html = `
+        <div class="qm-dc-wk-head corner">ช่วงเวลา<br><small>(ผังยาม)</small></div>
+        ${weekDays.map(wd => `
+          <div class="qm-dc-wk-head ${wd.idx === 0 ? 'sun' : (wd.idx === 6 ? 'sat' : '')} ${wd.iso === todayIso ? 'is-today' : ''}">
+            <div class="qm-dc-wk-dname">${wd.dayName}</div>
+            <div class="qm-dc-wk-dnum">${wd.dayNum} ${wd.monthShort}</div>
+            <div class="qm-dc-wk-dgz">${wd.dayGz}</div>
+          </div>
+        `).join('')}
+      `;
+
+      activeSlots.forEach(slot => {
+        html += `
+          <div class="qm-dc-wk-timecell">
+            <span class="qm-dc-wk-tval">${slot.time}</span>
+            <span class="qm-dc-wk-tbr">${slot.br}</span>
+          </div>
+        `;
+
+        weekDays.forEach(wd => {
+          const slotDate = new Date(wd.dateObj.getFullYear(), wd.dateObj.getMonth(), wd.dateObj.getDate(), slot.midH, 0, 0);
+          const hourChart = QiMenEngine.plot(slotDate, slot.hIdx, 0, 'hour');
+          const ev = QiMenEngine.evaluateChartVictoriesForDestiny(destinyChart, hourChart, { personalOnly, cleanOnly });
+          const cellKey = `${wd.iso}_${slot.hIdx}`;
+          cellCache[cellKey] = {
+            chart: hourChart,
+            ev,
+            dateObj: slotDate,
+            hIdx: slot.hIdx,
+            title: `${wd.dayName}ที่ ${wd.dayNum} ${wd.monthShort} ${wd.yearTh} · เวลา ${slot.time} (${slot.br})`
+          };
+
+          const hasMatch = ev.items.length > 0;
+          const isMulti = ev.items.filter(x => x.isPersonalMatch).length >= 2;
+          const cellCls = [
+            'qm-dc-wk-cell',
+            hasMatch ? 'has-vic' : 'no-vic',
+            isMulti ? 'is-multi' : '',
+            ev.isYearClash ? 'is-yrclash' : '',
+            wd.iso === todayIso ? 'is-today-col' : ''
+          ].filter(Boolean).join(' ');
+
+          const chipsHtml = hasMatch
+            ? ev.items.map(it => {
+              const formStar = it.bonusForms.length > 0 ? ` ★${it.bonusForms[0].name}` : '';
+              const warnMark = !it.isClean ? `<span class="qm-dc-wmark">${it.isKongWang ? '空' : '迫'}</span>` : '';
+              return `
+                <div class="qm-dc-vchip ${it.key} ${it.isPersonalMatch ? 'matched' : ''}" title="${it.zh} ${it.en} @ ทิศ ${it.pos} (วัง ${it.palaceNum}) ${it.isPersonalMatch ? '→ ตรง ' + it.matchTags.join(', ') : ''}">
+                  <span class="qm-dc-vc-main"><strong>${it.zh}</strong> ${it.pos}</span>
+                  ${it.isPersonalMatch ? `<span class="qm-dc-vc-sub">${it.matchTags[0]}${formStar}</span>` : ''}
+                  ${warnMark}
+                </div>
+              `;
+            }).join('')
+            : '<span class="qm-dc-dash">—</span>';
+
+          html += `
+            <div class="${cellCls}" data-cell-key="${cellKey}">
+              ${chipsHtml}
+            </div>
+          `;
+        });
+      });
+
+      grid.innerHTML = html;
+
+      grid.querySelectorAll('.qm-dc-wk-cell').forEach(cell => {
+        cell.addEventListener('click', () => {
+          const key = cell.getAttribute('data-cell-key');
+          const data = cellCache[key];
+          if (!data) return;
+          grid.querySelectorAll('.qm-dc-wk-cell.is-selected').forEach(c => c.classList.remove('is-selected'));
+          cell.classList.add('is-selected');
+          self.openDestinyCalDetailDrawer(self.el.dcWeekDetailDrawer, data.chart, data.ev, data.title, 'hour', data.dateObj, data.hIdx, false);
+        });
+      });
+    },
+
+    renderDestinyMonthlyCalendar: function () {
+      const grid = this.el.destMonthlyGrid;
+      if (!grid) return;
+      const self = this;
+
+      const year = this.dcMonthYear;
+      const month = this.dcMonthNum; // 1..12
+      if (this.el.dcMonthSelect) this.el.dcMonthSelect.value = String(month);
+      if (this.el.dcYearSelect) this.el.dcYearSelect.value = String(year);
+
+      const { profile, destinyChart } = this.getDestinyChartForCalendar();
+      const personalOnly = this.el.dcMonthPersonalOnly ? this.el.dcMonthPersonalOnly.checked : true;
+      const cleanOnly = this.el.dcMonthCleanOnly ? this.el.dcMonthCleanOnly.checked : false;
+
+      if (this.el.dcMonthDetailDrawer) this.el.dcMonthDetailDrawer.style.display = 'none';
+
+      const firstDay = new Date(year, month - 1, 1);
+      const startDow = firstDay.getDay(); // 0 = Sunday
+      const totalDays = new Date(year, month, 0).getDate();
+      const thMonthsShort = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+      const dayNamesShort = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+      const mShort = thMonthsShort[month - 1];
+
+      const todayObj = new Date();
+      const todayIso = `${todayObj.getFullYear()}-${String(todayObj.getMonth() + 1).padStart(2, '0')}-${String(todayObj.getDate()).padStart(2, '0')}`;
+
+      const dayCache = {};
+      let matchedDaysCount = 0;
+      let multiMatchDaysCount = 0;
+      let bonusFormDaysCount = 0;
+
+      let cellsHtml = `
+        <div class="qm-dc-mo-head sun">อาทิตย์</div>
+        <div class="qm-dc-mo-head">จันทร์</div>
+        <div class="qm-dc-mo-head">อังคาร</div>
+        <div class="qm-dc-mo-head">พุธ</div>
+        <div class="qm-dc-mo-head">พฤหัสบดี</div>
+        <div class="qm-dc-mo-head">ศุกร์</div>
+        <div class="qm-dc-mo-head sat">เสาร์</div>
+      `;
+
+      for (let i = 0; i < startDow; i++) {
+        cellsHtml += `<div class="qm-dc-mo-cell empty"></div>`;
+      }
+
+      for (let d = 1; d <= totalDays; d++) {
+        const dt = new Date(year, month - 1, d, 12, 0, 0);
+        const dayChart = QiMenEngine.plot(dt, 6, 0, 'day');
+        const ev = QiMenEngine.evaluateChartVictoriesForDestiny(destinyChart, dayChart, { personalOnly, cleanOnly });
+        const iso = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const dayGz = `${dayChart.fourPillars.day.stem.zh}${dayChart.fourPillars.day.branch.zh}`;
+        const matchedCount = ev.items.filter(x => x.isPersonalMatch).length;
+        const hasBonusForm = ev.items.some(x => x.bonusForms.length > 0);
+
+        if (matchedCount > 0) matchedDaysCount++;
+        if (matchedCount >= 2) multiMatchDaysCount++;
+        if (hasBonusForm) bonusFormDaysCount++;
+
+        dayCache[iso] = {
+          chart: dayChart,
+          ev,
+          dateObj: dt,
+          title: `วัน${dayNamesShort[dt.getDay()]}ที่ ${d} ${mShort} พ.ศ. ${year + 543} (${year}) · ผังวัน (Day Chart)`
+        };
+
+        const cls = [
+          'qm-dc-mo-cell',
+          matchedCount >= 2 ? 'is-super' : (matchedCount === 1 ? 'has-vic' : 'no-vic'),
+          ev.isYearClash ? 'is-yrclash' : '',
+          iso === todayIso ? 'is-today' : ''
+        ].filter(Boolean).join(' ');
+
+        const chipsHtml = ev.items.length > 0
+          ? ev.items.map(it => {
+            const formTag = it.bonusForms.length > 0 ? `<span class="qm-dc-mform">★ ${it.bonusForms[0].name}</span>` : '';
+            const warnMark = !it.isClean ? `<span class="qm-dc-wmark">${it.isKongWang ? '空' : '迫'}</span>` : '';
+            return `
+              <div class="qm-dc-vchip ${it.key} ${it.isPersonalMatch ? 'matched' : ''}">
+                <span class="qm-dc-vc-main"><strong>${it.zh} ${it.en}</strong> · ${it.pos}</span>
+                ${it.isPersonalMatch ? `<span class="qm-dc-vc-sub">ตรง ${it.matchTags[0]}</span>` : ''}
+                ${formTag}
+                ${warnMark}
+              </div>
+            `;
+          }).join('')
+          : '<span class="qm-dc-dash-mo">ไม่มี 3 Victories ตรงวังชะตา</span>';
+
+        cellsHtml += `
+          <div class="${cls}" data-iso="${iso}">
+            <div class="qm-dc-mo-top">
+              <div class="qm-dc-mo-meta">
+                <span class="qm-dc-mo-gz">${dayGz}</span>
+                <span class="qm-dc-mo-ju">${dayChart.meta.structure}</span>
+              </div>
+              <span class="qm-dc-mo-num">${d}</span>
+            </div>
+            <div class="qm-dc-mo-vics">${chipsHtml}</div>
+            <div class="qm-dc-mo-foot">
+              ${ev.isYearClash ? '<span class="qm-dc-clash-flag">ชงปีเกิด</span>' : `<span class="qm-dc-mo-cnt">${matchedCount > 0 ? `เข้าเกณฑ์ ${matchedCount} ทิศ` : 'ผังวัน Zhirun'}</span>`}
+              <span class="qm-dc-mo-arr">ดูผังวัน →</span>
+            </div>
+          </div>
+        `;
+      }
+
+      grid.innerHTML = cellsHtml;
+
+      if (this.el.destMonthlyKpi) {
+        this.el.destMonthlyKpi.innerHTML = `
+          <div class="qm-dc-mkpi"><strong>${totalDays}</strong><span>วันทั้งหมดในเดือน ${mShort} ${year + 543} (ผังวัน · Zhirun)</span></div>
+          <div class="qm-dc-mkpi good"><strong>${matchedDaysCount}</strong><span>วันที่ 3 Victories เข้าเกณฑ์เจ้าชะตา (${profile.name || 'ฉัน'})</span></div>
+          <div class="qm-dc-mkpi best"><strong>${multiMatchDaysCount}</strong><span>วันเด่นพิเศษ (เข้าเกณฑ์ 2–3 Victories พร้อมกัน)</span></div>
+          <div class="qm-dc-mkpi bonus"><strong>${bonusFormDaysCount}</strong><span>วันที่พ่วง Formation พิเศษในทิศ Victory</span></div>
+        `;
+      }
+
+      grid.querySelectorAll('.qm-dc-mo-cell:not(.empty)').forEach(cell => {
+        cell.addEventListener('click', () => {
+          const iso = cell.getAttribute('data-iso');
+          const data = dayCache[iso];
+          if (!data) return;
+          grid.querySelectorAll('.qm-dc-mo-cell.is-selected').forEach(c => c.classList.remove('is-selected'));
+          cell.classList.add('is-selected');
+          self.openDestinyCalDetailDrawer(self.el.dcMonthDetailDrawer, data.chart, data.ev, data.title, 'day', data.dateObj, 6, true);
         });
       });
     }
