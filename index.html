@@ -700,12 +700,11 @@
               </select>
             </div>
 
-            <!-- 3. วันเดือนปีเกิด (พิมพ์ + Dropdown วัน เดือน ปี) -->
+            <!-- 3. วันเดือนปีเกิด (Dropdown วัน เดือน ปี พ.ศ. / ค.ศ.) -->
             <div class="bazi-form-field field-birthdate">
-              <label><i class="fa-solid fa-calendar-day"></i> 3. วันเดือนปีเกิด (พิมพ์ หรือ เลือกจากรายการ):</label>
+              <label><i class="fa-solid fa-calendar-day"></i> 3. วันเดือนปีเกิด:</label>
               <div class="bazi-dual-date-row">
-                <input type="date" id="baziDateInput" class="bazi-control bazi-date-picker"
-                  title="พิมพ์หรือเลือกจากปฏิทิน">
+                <input type="date" id="baziDateInput" class="bazi-control bazi-date-picker" data-no-dmy="true" style="display: none;" aria-hidden="true" tabindex="-1">
                 <div class="bazi-dropdowns-row">
                   <select id="baziBirthDay" class="bazi-control select-day" aria-label="เลือกวันเกิด (1-31)"></select>
                   <select id="baziBirthMonth" class="bazi-control select-month" aria-label="เลือกเดือนเกิด"></select>
