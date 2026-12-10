@@ -1180,9 +1180,45 @@
         const acadTxt = zodiacNames[tsPerson.academicBranch] || '-';
         const breakerTxt = zodiacNames[tsPerson.personalBreakerBranch] || '-';
 
-        const ACT_ICONS = window.TongShuEngine.CAL_ACTIVITY_ICONS || {};
+        const FALLBACK_ACT_ICONS = {
+          contract:   { icon: 'fa-file-signature',   label: 'เซ็นสัญญา / ตกลงข้อสัญญา', short: 'เซ็นสัญญา' },
+          business:   { icon: 'fa-store',            label: 'เปิดธุรกิจ / เปิดร้าน / เปิดตัว', short: 'เปิดธุรกิจ' },
+          finance:    { icon: 'fa-sack-dollar',      label: 'ลงทุน / ธุรกรรมการเงิน / เก็บทรัพย์', short: 'การเงิน/ลงทุน' },
+          meeting:    { icon: 'fa-people-group',     label: 'ประชุมเจรจา / พบผู้ใหญ่ / พันธมิตร', short: 'เจรจา/พบผู้ใหญ่' },
+          love:       { icon: 'fa-heart',            label: 'นัดเดท / ความรัก / เสริมเสน่ห์', short: 'ความรัก/เดท' },
+          wedding:    { icon: 'fa-ring',             label: 'แต่งงาน / หมั้นหมาย / สู่ขอ', short: 'แต่งงาน/หมั้น' },
+          travel:     { icon: 'fa-plane-departure',  label: 'เดินทางไกล / ท่องเที่ยว', short: 'เดินทาง' },
+          property:   { icon: 'fa-house-chimney',    label: 'ซื้อบ้าน-ที่ดิน / ย้ายเข้าบ้านใหม่', short: 'บ้าน/อสังหาฯ' },
+          renovation: { icon: 'fa-hammer',           label: 'ซ่อมแซม / ต่อเติม / ปรับฮวงจุ้ย', short: 'ซ่อมแซม/ฮวงจุ้ย' },
+          demolish:   { icon: 'fa-trowel-bricks',    label: 'รื้อถอน / ขุดเจาะ / ตัดแต่ง', short: 'รื้อถอน/ขุดดิน' },
+          medical:    { icon: 'fa-suitcase-medical', label: 'รักษาโรค / พบแพทย์ / ผ่าตัด', short: 'พบแพทย์/รักษา' },
+          study:      { icon: 'fa-book-open',        label: 'การศึกษา / เริ่มเรียน / สอบ', short: 'เรียน/สอบ' },
+          prayer:     { icon: 'fa-hands-praying',    label: 'ทำบุญ / ไหว้พระ / สะเดาะเคราะห์', short: 'ทำบุญ/ไหว้พระ' },
+          lawsuit:    { icon: 'fa-scale-balanced',   label: 'ขึ้นศาล / คดีความ / ฟ้องร้อง', short: 'คดีความ/ศาล' },
+          funeral:    { icon: 'fa-cross',            label: 'งานอวมงคล / ฌาปนกิจ', short: 'งานอวมงคล' },
+          rest:       { icon: 'fa-umbrella-beach',   label: 'พักผ่อน / เก็บตัว / วางแผนเงียบๆ', short: 'พักผ่อน/วางแผน' }
+        };
+        const engineIcons = window.TongShuEngine.CAL_ACTIVITY_ICONS || {};
+        const ACT_ICONS = Object.assign({}, FALLBACK_ACT_ICONS, engineIcons);
         const iconOrder = ['contract', 'business', 'finance', 'meeting', 'love', 'wedding', 'travel', 'property', 'renovation', 'demolish', 'medical', 'study', 'prayer', 'lawsuit', 'funeral', 'rest'];
         const OFFICERS_LIST = window.TongShuEngine.DAY_OFFICERS || [];
+
+        const miniIconIndexStripHtml = `
+          <div class="eb-pcal-mini-index">
+            <div class="eb-pmi-head">
+              <strong>Index สัญลักษณ์:</strong>
+              <span class="eb-pmi-sign good"><i class="fa-solid fa-plus"></i> เหมาะทำ (สีเขียว)</span>
+              <span class="eb-pmi-sign bad"><i class="fa-solid fa-minus"></i> ไม่เหมาะทำ (สีแดง)</span>
+            </div>
+            <div class="eb-pmi-list">
+              ${iconOrder.map(k => {
+                const ic = ACT_ICONS[k];
+                const shortTxt = (FALLBACK_ACT_ICONS[k] && FALLBACK_ACT_ICONS[k].short) || ic.label.split(' / ')[0];
+                return `<span class="eb-pmi-item"><i class="fa-solid ${ic.icon}"></i> ${escapeHtml(shortTxt)}</span>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
 
         // Page 7-0: Icon Index & Personal Date Selection Guide
         pages.push({
@@ -1351,6 +1387,7 @@
                 ${renderOneMonthCal(mStart)}
                 ${renderOneMonthCal(mEnd)}
               </div>
+              ${miniIconIndexStripHtml}
             `
           });
         }

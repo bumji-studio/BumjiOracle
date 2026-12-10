@@ -1660,6 +1660,55 @@ body.reader-mode .eb-reader-toc-sidebar {
   text-overflow: ellipsis;
 }
 
+/* Compact Mini Icon Index Strip pinned on EVERY 12-Month Calendar Page */
+.eb-pcal-mini-index {
+  margin-top: 8px;
+  padding: 6px 8px;
+  background: #fafafa;
+  border: 1px solid var(--eb-border);
+  font-size: 8.5px;
+  color: var(--eb-ink-soft);
+}
+
+.eb-pmi-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 4px;
+  color: var(--eb-ink);
+}
+
+.eb-pmi-sign {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  font-size: 8.2px;
+  font-weight: 500;
+}
+.eb-pmi-sign.good { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+.eb-pmi-sign.bad { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+
+.eb-pmi-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+  line-height: 1.35;
+}
+
+.eb-pmi-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--eb-ink-soft);
+  white-space: nowrap;
+}
+.eb-pmi-item i {
+  color: var(--eb-ink);
+  font-size: 8.5px;
+}
+
 @media (max-width: 768px) {
   .eb-icon-index-grid,
   .eb-off-index-grid {
