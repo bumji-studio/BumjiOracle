@@ -1709,6 +1709,122 @@ body.reader-mode .eb-reader-toc-sidebar {
   font-size: 8.5px;
 }
 
+/* ==========================================================================
+   CHAPTER 4: 12-MONTH 5-CATEGORY DETAILED CARDS (3 MONTHS PER A4 PAGE)
+   ========================================================================== */
+.eb-mfull-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.eb-mfull-card {
+  border: 1px solid var(--eb-border-strong);
+  border-left: 3.5px solid #94a3b8;
+  background: #ffffff;
+  padding: 9px 11px;
+  break-inside: avoid;
+}
+.eb-mfull-card.auspicious { border-left-color: var(--eb-good); background: #fcfffe; }
+.eb-mfull-card.clash { border-left-color: var(--eb-bad); background: #fffcfc; }
+
+.eb-mfull-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #f1f5f9;
+  margin-bottom: 6px;
+}
+
+.eb-mfull-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.eb-mfull-gz {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 18px;
+  font-weight: 600;
+  padding: 2px 7px;
+  background: #fafafa;
+  border: 1px solid var(--eb-border-strong);
+  line-height: 1.15;
+}
+
+.eb-mfull-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--eb-ink);
+}
+.eb-mfull-title small {
+  font-weight: 400;
+  color: var(--eb-muted);
+  font-size: 10px;
+}
+
+.eb-mfull-sub {
+  font-size: 10px;
+  color: var(--eb-muted);
+}
+
+.eb-mfull-overview {
+  font-size: 10.5px;
+  color: var(--eb-ink);
+  background: #fafafa;
+  border: 1px solid var(--eb-border);
+  padding: 5px 8px;
+  margin-bottom: 6px;
+  line-height: 1.45;
+}
+
+.eb-mfull-4grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+  margin-bottom: 6px;
+}
+
+.eb-mfull-cat {
+  font-size: 10.2px;
+  color: var(--eb-ink-soft);
+  line-height: 1.42;
+}
+
+.eb-mfull-cat-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 500;
+  color: var(--eb-ink);
+  font-size: 10.3px;
+  margin-bottom: 1px;
+}
+
+.eb-mfull-cat p {
+  margin: 0;
+}
+
+.eb-mfull-dates {
+  padding-top: 5px;
+  border-top: 1px dashed var(--eb-border);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 9.8px;
+}
+.eb-mfull-dates .good-line { color: #065f46; }
+.eb-mfull-dates .bad-line { color: #991b1b; }
+
+@media (max-width: 768px) {
+  .eb-mfull-4grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 768px) {
   .eb-icon-index-grid,
   .eb-off-index-grid {

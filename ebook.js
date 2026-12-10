@@ -510,11 +510,11 @@
       }
       if (cfg.sections.annual) {
         chMap.annual = chNum++;
-        tocEntries.push({ id: 'ebChAnnual', num: String(chMap.annual).padStart(2, '0'), label: `เจาะลึกดวงรายปี ${yrBe} (${cfg.targetYear}) & 4 มิติชีวิต` });
+        tocEntries.push({ id: 'ebChAnnual', num: String(chMap.annual).padStart(2, '0'), label: `เจาะลึกดวงรายปี ${yrBe} (${cfg.targetYear}) · 5 หมวดชีวิต (ภาพรวม·งาน·เงิน·รัก·สุขภาพ)` });
       }
       if (cfg.sections.months) {
         chMap.months = chNum++;
-        tocEntries.push({ id: 'ebChMonths1', num: String(chMap.months).padStart(2, '0'), label: 'แผนที่ชีวิต 12 เดือน & วันมงคลเฉพาะบุคคล (TongShu)' });
+        tocEntries.push({ id: 'ebChMonths1', num: String(chMap.months).padStart(2, '0'), label: 'เจาะลึกดวงรายเดือน 12 เดือน · ครบ 5 หมวดทุกเดือน & วันมงคลเฉพาะบุคคล' });
       }
       if (cfg.sections.qimen) {
         chMap.qimen = chNum++;
@@ -942,7 +942,7 @@
         }
       }
 
-      // ---- CHAPTER 2: ANNUAL FORECAST & 4 LIFE PILLARS ----
+      // ---- CHAPTER 3: เจาะลึกดวงรายปี (5 หมวดชัดเจน: ภาพรวมชีวิต · การงาน · การเงิน · ความรัก · สุขภาพ) ----
       if (cfg.sections.annual && annual) {
         const curDy = annual.curDaYun;
         const dyText = curDy && curDy.stem
@@ -956,8 +956,8 @@
           body: `
             <div class="eb-ch-header">
               <div>
-                <span class="eb-ch-kicker">CHAPTER ${String(chMap.annual).padStart(2, '0')} · ANNUAL STRATEGY ${cfg.targetYear}</span>
-                <h2 class="eb-ch-title">เจาะลึกดวงรายปี พ.ศ. ${yrBe} (${cfg.targetYear}) &amp; กลยุทธ์ 4 มิติชีวิต</h2>
+                <span class="eb-ch-kicker">CHAPTER ${String(chMap.annual).padStart(2, '0')} · ANNUAL FORECAST ${cfg.targetYear}</span>
+                <h2 class="eb-ch-title">เจาะลึกดวงรายปี พ.ศ. ${yrBe} (${cfg.targetYear}) — แยก 5 หมวดชีวิต</h2>
               </div>
               <span class="eb-ch-zh">流年运势</span>
             </div>
@@ -965,63 +965,94 @@
             <div class="eb-annual-hero">
               <div class="eb-annual-gz">${annual.stem.zh}${annual.branch.zh}</div>
               <div class="eb-annual-text">
-                <div style="margin-bottom:4px;">
+                <div>
                   <strong>ปีจร ${cfg.targetYear} (${annual.stem.th} · ${annual.branch.th})</strong> · ดาวประจำปี: <strong>${annual.stemGod ? annual.stemGod.zh + ' (' + annual.stemGod.th + ')' : ''}</strong> · วัยจร 10 ปีปัจจุบัน: <strong>${escapeHtml(dyText)}</strong> (อายุ ${annual.ageInYear} ปี)
                 </div>
-                <div>${escapeHtml(annual.overview)}</div>
+                <div class="eb-interactions-row" style="margin:6px 0 0;">
+                  ${harmoniesHtml}${clashesHtml}
+                  ${(!harmoniesHtml && !clashesHtml) ? '<span class="eb-int-pill">พลังงานปีจรไหลเวียนสมดุล ไม่มีแรงปะทะรุนแรงกับ 4 เสาเดิม</span>' : ''}
+                </div>
               </div>
             </div>
 
-            <div class="eb-sec-title">ปฏิกิริยาปีจรต่อผังดวง 4 เสา (ฮะเสริม vs ชง/เฮ้ง/ไห่)</div>
-            <div class="eb-interactions-row">
-              ${harmoniesHtml}${clashesHtml}
-              ${(!harmoniesHtml && !clashesHtml) ? '<span class="eb-int-pill">พลังงานปีจรไหลเวียนสมดุล ไม่มีแรงปะทะรุนแรงกับ 4 เสาเดิม</span>' : ''}
-            </div>
-
-            <div class="eb-sec-title">ยุทธศาสตร์ 4 มิติชีวิต ประจำปี ${yrBe} (${cfg.targetYear})</div>
-            <div class="eb-4life-grid">
-              <div class="eb-life-card">
-                <h4><i class="fa-solid fa-briefcase"></i> 1. การงาน &amp; ธุรกิจ (Career &amp; Business)</h4>
-                <p>${escapeHtml(annual.career)}</p>
+            <div class="eb-sec-title">คำพยากรณ์ประจำปี พ.ศ. ${yrBe} (${cfg.targetYear}) แยกตามหมวดหมู่</div>
+            <div class="eb-5life-overview">
+              <div class="eb-life-main-card">
+                <h4><i class="fa-solid fa-compass"></i> 1. ภาพรวมชีวิตประจำปี (Annual Life Overview)</h4>
+                <p>${escapeHtml(annual.overview)}</p>
               </div>
-              <div class="eb-life-card">
-                <h4><i class="fa-solid fa-coins"></i> 2. การเงิน &amp; การลงทุน (Wealth &amp; Assets)</h4>
-                <p>${escapeHtml(annual.wealth)}</p>
-              </div>
-              <div class="eb-life-card">
-                <h4><i class="fa-solid fa-heart"></i> 3. ความรัก &amp; ความสัมพันธ์ (Relationships)</h4>
-                <p>${escapeHtml(annual.love)}</p>
-              </div>
-              <div class="eb-life-card">
-                <h4><i class="fa-solid fa-heart-pulse"></i> 4. สุขภาพ &amp; พลังงานชีวิต (Health &amp; Balance)</h4>
-                <p>${escapeHtml(annual.health)}</p>
+              <div class="eb-4life-grid" style="margin-top:0;">
+                <div class="eb-life-card">
+                  <h4><i class="fa-solid fa-briefcase"></i> 2. ด้านการงาน (Career &amp; Business)</h4>
+                  <p>${escapeHtml(annual.career)}</p>
+                </div>
+                <div class="eb-life-card">
+                  <h4><i class="fa-solid fa-coins"></i> 3. ด้านการเงิน (Wealth &amp; Finance)</h4>
+                  <p>${escapeHtml(annual.wealth)}</p>
+                </div>
+                <div class="eb-life-card">
+                  <h4><i class="fa-solid fa-heart"></i> 4. ด้านความรัก (Love &amp; Relationships)</h4>
+                  <p>${escapeHtml(annual.love)}</p>
+                </div>
+                <div class="eb-life-card">
+                  <h4><i class="fa-solid fa-heart-pulse"></i> 5. ด้านสุขภาพ (Health &amp; Wellness)</h4>
+                  <p>${escapeHtml(annual.health)}</p>
+                </div>
               </div>
             </div>
           `
         });
       }
 
-      // ---- CHAPTER 3: 12-MONTH ROADMAP + PERSONAL TONGSHU BEST/BREAKER DATES (2 A4 PAGES) ----
+      // ---- CHAPTER 4: แผนที่ชีวิต 12 เดือน — ครบทั้ง 5 หมวดทุกเดือน (4 ไตรมาส / 4 หน้า A4) ----
       const topAuspiciousMonths = [];
       if (cfg.sections.months && months.length > 0) {
-        const renderMonthBatch = (slice, halfTitle, pageId) => {
+        const renderQuarterPage = (slice, qIdx, qTitle, pageId) => {
           const cardsHtml = slice.map(m => {
             if (m.ratingType === 'auspicious') topAuspiciousMonths.push(m.solarTh || m.labelDate);
-            // Map solar month index (0=Feb..11=Jan next) to Gregorian calendar month for TongShu scan
-            const gregMonth = ((m.index + 1) % 12) + 1; // idx 0 (Feb) -> 2, ..., idx 10 (Dec) -> 12, idx 11 (Jan) -> 1
+            const gregMonth = ((m.index + 1) % 12) + 1;
             const gregYear = m.index === 11 ? (cfg.targetYear + 1) : cfg.targetYear;
             const tsDates = this.computePersonalMonthDates(tsPerson, gregYear, gregMonth);
 
             return `
-              <div class="eb-month-card ${m.ratingType || ''}">
-                <div class="eb-m-head">
-                  <span class="eb-m-title">${escapeHtml(m.solarTh || m.labelDate)} · ${m.stem.zh}${m.branch.zh} (${m.stemGod ? m.stemGod.zh : ''})</span>
+              <div class="eb-mfull-card ${m.ratingType || ''}">
+                <div class="eb-mfull-head">
+                  <div class="eb-mfull-title-wrap">
+                    <span class="eb-mfull-gz el-${m.stem.element}">${m.stem.zh}${m.branch.zh}</span>
+                    <div>
+                      <div class="eb-mfull-title">${escapeHtml(m.solarTh || m.labelDate)} <small>(${escapeHtml(m.dates || '')})</small></div>
+                      <div class="eb-mfull-sub">ดาวประจำเดือน: ${m.stemGod ? m.stemGod.zh + ' (' + m.stemGod.th + ')' : ''} · ${m.stem.th} ${m.branch.th}</div>
+                    </div>
+                  </div>
                   <span class="eb-m-badge">${escapeHtml(m.ratingBadgeShort || m.ratingBadge || 'สมดุล')}</span>
                 </div>
-                <div class="eb-m-desc">${escapeHtml(m.overview || m.career || '')}</div>
-                <div class="eb-m-dates">
-                  <div class="good-line"><strong>★ วันมงคลเฉพาะดวง (${MONTHS_SHORT[gregMonth - 1]}):</strong> ${tsDates.bestDays.join(' · ') || '-'}</div>
-                  <div class="bad-line"><strong>⚠ วันชงเจ้าชะตา (Personal Breaker):</strong> ${tsDates.breakerDays.join(', ') || 'ไม่มีวันชงปีเกิด'}</div>
+
+                <div class="eb-mfull-overview">
+                  <strong><i class="fa-solid fa-compass"></i> ภาพรวมชีวิตเดือนนี้:</strong> ${escapeHtml(m.overview || '')}
+                </div>
+
+                <div class="eb-mfull-4grid">
+                  <div class="eb-mfull-cat">
+                    <span class="eb-mfull-cat-lbl"><i class="fa-solid fa-briefcase"></i> ด้านการงาน</span>
+                    <p>${escapeHtml(m.career || '-')}</p>
+                  </div>
+                  <div class="eb-mfull-cat">
+                    <span class="eb-mfull-cat-lbl"><i class="fa-solid fa-coins"></i> ด้านการเงิน</span>
+                    <p>${escapeHtml(m.wealth || '-')}</p>
+                  </div>
+                  <div class="eb-mfull-cat">
+                    <span class="eb-mfull-cat-lbl"><i class="fa-solid fa-heart"></i> ด้านความรัก</span>
+                    <p>${escapeHtml(m.love || '-')}</p>
+                  </div>
+                  <div class="eb-mfull-cat">
+                    <span class="eb-mfull-cat-lbl"><i class="fa-solid fa-heart-pulse"></i> ด้านสุขภาพ</span>
+                    <p>${escapeHtml(m.health || '-')}</p>
+                  </div>
+                </div>
+
+                <div class="eb-mfull-dates">
+                  <span class="good-line"><strong>★ วันมงคลเฉพาะดวง (${MONTHS_SHORT[gregMonth - 1]}):</strong> ${tsDates.bestDays.join(' · ') || '-'}</span>
+                  <span class="bad-line"><strong>⚠ วันชงเจ้าชะตา:</strong> ${tsDates.breakerDays.join(', ') || 'ไม่มี'}</span>
                 </div>
               </div>
             `;
@@ -1030,20 +1061,22 @@
           pages.push({
             id: pageId,
             body: `
-              <div class="eb-ch-header">
+              <div class="eb-ch-header" style="margin-bottom:10px;padding-bottom:7px;">
                 <div>
-                  <span class="eb-ch-kicker">CHAPTER ${String(chMap.months).padStart(2, '0')} · 12-MONTH ROADMAP &amp; PERSONAL TONG SHU</span>
-                  <h2 class="eb-ch-title">แผนที่ชีวิต 12 เดือน &amp; ฤกษ์เฉพาะบุคคล — ${halfTitle}</h2>
+                  <span class="eb-ch-kicker">CHAPTER ${String(chMap.months).padStart(2, '0')} · 12-MONTH FORECAST — QUARTER ${qIdx}/4</span>
+                  <h2 class="eb-ch-title" style="font-size:18px;">เจาะลึกดวงรายเดือน 5 หมวดชีวิต — ${qTitle}</h2>
                 </div>
-                <span class="eb-ch-zh">流月择日</span>
+                <span class="eb-ch-zh">流月详解</span>
               </div>
-              <div class="eb-months-grid">${cardsHtml}</div>
+              <div class="eb-mfull-stack">${cardsHtml}</div>
             `
           });
         };
 
-        renderMonthBatch(months.slice(0, 6), `ครึ่งปีแรก (เดือน 1–6 ปี ${cfg.targetYear})`, 'ebChMonths1');
-        renderMonthBatch(months.slice(6, 12), `ครึ่งปีหลัง (เดือน 7–12 ปี ${cfg.targetYear})`, 'ebChMonths2');
+        renderQuarterPage(months.slice(0, 3), 1, `ไตรมาส 1 (เดือนสารท 1–3 · ปี ${cfg.targetYear})`, 'ebChMonths1');
+        renderQuarterPage(months.slice(3, 6), 2, `ไตรมาส 2 (เดือนสารท 4–6 · ปี ${cfg.targetYear})`, 'ebChMonths2');
+        renderQuarterPage(months.slice(6, 9), 3, `ไตรมาส 3 (เดือนสารท 7–9 · ปี ${cfg.targetYear})`, 'ebChMonths3');
+        renderQuarterPage(months.slice(9, 12), 4, `ไตรมาส 4 (เดือนสารท 10–12 · ปี ${cfg.targetYear})`, 'ebChMonths4');
       }
 
       // ---- CHAPTER 4: QI MEN DUN JIA 3 VICTORIES & ANNUAL FORMATIONS (ZHIRUN) ----
