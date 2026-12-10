@@ -157,6 +157,7 @@
         secMonths: document.getElementById('ebSecMonths'),
         secQiMen: document.getElementById('ebSecQiMen'),
         secNote: document.getElementById('ebSecNote'),
+        secPersonalCal: document.getElementById('ebSecPersonalCal'),
         noteInput: document.getElementById('ebPersonalNoteInput'),
         generateBtn: document.getElementById('ebGenerateBtn'),
         exportPdfBtn: document.getElementById('ebExportPdfBtn'),
@@ -262,7 +263,7 @@
       }
 
       // Live re-render on chapter checkboxes / year / edition change
-      [this.el.targetYearSelect, this.el.editionSelect, this.el.secBazi, this.el.secDaYun, this.el.secAnnual, this.el.secMonths, this.el.secQiMen, this.el.secNote].forEach(ctrl => {
+      [this.el.targetYearSelect, this.el.editionSelect, this.el.secBazi, this.el.secDaYun, this.el.secAnnual, this.el.secMonths, this.el.secQiMen, this.el.secNote, this.el.secPersonalCal].forEach(ctrl => {
         if (ctrl) ctrl.addEventListener('change', () => self.renderBook());
       });
 
@@ -337,13 +338,14 @@
           annual: this.el.secAnnual ? this.el.secAnnual.checked : true,
           months: this.el.secMonths ? this.el.secMonths.checked : true,
           qimen: this.el.secQiMen ? this.el.secQiMen.checked : true,
-          note: this.el.secNote ? this.el.secNote.checked : true
+          note: this.el.secNote ? this.el.secNote.checked : true,
+          pcal: this.el.secPersonalCal ? this.el.secPersonalCal.checked : true
         }
       };
     },
 
     expandCompactPayload: function (p) {
-      const secArr = Array.isArray(p.s) ? p.s : ['bazi', 'dayun', 'annual', 'months', 'qimen', 'note'];
+      const secArr = Array.isArray(p.s) ? p.s : ['bazi', 'dayun', 'annual', 'months', 'qimen', 'note', 'pcal'];
       return {
         name: p.n || 'เจ้าชะตา',
         birthDate: p.d || '1988-08-08',
@@ -360,7 +362,8 @@
           annual: secArr.includes('annual'),
           months: secArr.includes('months'),
           qimen: secArr.includes('qimen'),
-          note: secArr.includes('note')
+          note: secArr.includes('note'),
+          pcal: secArr.includes('pcal')
         }
       };
     },
@@ -381,6 +384,7 @@
       if (this.el.secMonths) this.el.secMonths.checked = !!cfg.sections.months;
       if (this.el.secQiMen) this.el.secQiMen.checked = !!cfg.sections.qimen;
       if (this.el.secNote) this.el.secNote.checked = !!cfg.sections.note;
+      if (this.el.secPersonalCal) this.el.secPersonalCal.checked = !!cfg.sections.pcal;
     },
 
     buildShareableUrl: function () {
@@ -519,6 +523,10 @@
       if (cfg.sections.note) {
         chMap.note = chNum++;
         tocEntries.push({ id: 'ebChNote', num: String(chMap.note).padStart(2, '0'), label: 'บันทึกคำแนะนำจาก BUMJI & Action Checklist' });
+      }
+      if (cfg.sections.pcal) {
+        chMap.pcal = chNum++;
+        tocEntries.push({ id: 'ebChPCal1', num: String(chMap.pcal).padStart(2, '0'), label: `ฤกษ์ยามมงคลประจำตัว · ปฏิทิน 12 เดือน ปี ${yrBe} (TongShu)` });
       }
 
       // ---- PAGE 1: COVER PAGE ----
@@ -1162,6 +1170,120 @@
             </div>
           `
         });
+      }
+
+      // ---- CHAPTER 7 (6 A4 PAGES — 2 MONTHS/PAGE): ปฏิทินฤกษ์ยามมงคลประจำตัว 12 เดือน (Tong Shu & Date Selection ล้วน) ----
+      if (cfg.sections.pcal && tsPerson && window.TongShuEngine) {
+        const zodiacNames = ['ชวด', 'ฉลู', 'ขาล', 'เถาะ', 'มะโรง', 'มะเส็ง', 'มะเมีย', 'มะแม', 'วอก', 'ระกา', 'จอ', 'กุน'];
+        const nobleTxt = tsPerson.noblemanBranchesDM.map(i => zodiacNames[i]).join(', ');
+        const prosTxt = zodiacNames[tsPerson.prosperityBranch] || '-';
+        const breakerTxt = zodiacNames[tsPerson.personalBreakerBranch] || '-';
+
+        const renderOneMonthCal = (month1) => {
+          const cal = window.TongShuEngine.getMonthDays(cfg.targetYear, month1);
+          const evaluated = cal.days.map(d => ({
+            dayNum: d.dayNum,
+            ev: window.TongShuEngine.evaluatePersonalDay(d.info, tsPerson)
+          }));
+
+          const topBest = evaluated
+            .filter(x => !x.ev.isPersonalBreaker && x.ev.tier !== 'avoid')
+            .slice()
+            .sort((a, b) => b.ev.score - a.ev.score)
+            .slice(0, 4)
+            .map(x => `${x.dayNum}`);
+          const breakers = evaluated
+            .filter(x => x.ev.isPersonalBreaker)
+            .map(x => `${x.dayNum}`);
+
+          let cellsHtml = `
+            <div class="eb-pcal-wd sun">อา.</div>
+            <div class="eb-pcal-wd">จ.</div>
+            <div class="eb-pcal-wd">อ.</div>
+            <div class="eb-pcal-wd">พ.</div>
+            <div class="eb-pcal-wd">พฤ.</div>
+            <div class="eb-pcal-wd">ศ.</div>
+            <div class="eb-pcal-wd sat">ส.</div>
+          `;
+
+          for (let i = 0; i < cal.startingDayOfWeek; i++) {
+            cellsHtml += `<div class="eb-pcal-cell empty"></div>`;
+          }
+
+          evaluated.forEach(item => {
+            const ev = item.ev;
+            const info = ev.dayInfo;
+            const offCls = info.officer.badgeClass === 'officer-great' ? 'great' : (info.officer.badgeClass === 'officer-danger' ? 'danger' : '');
+            const firstBadge = (ev.shortBadges && ev.shortBadges.length > 0) ? ev.shortBadges[0] : null;
+            const tagHtml = firstBadge
+              ? `<div class="eb-pcal-c-tag ${firstBadge.type}">${escapeHtml(firstBadge.text)}</div>`
+              : `<div class="eb-pcal-c-tag">${info.isClassicHuangDao ? 'หวงเต้า' : 'เฮยเต้า'} · ${ev.score}%</div>`;
+
+            cellsHtml += `
+              <div class="eb-pcal-cell tier-${ev.tier}">
+                <div class="eb-pcal-c-top">
+                  <span class="eb-pcal-c-num">${item.dayNum}</span>
+                  <span class="eb-pcal-c-gz">${info.dayGanZhi}</span>
+                </div>
+                <div class="eb-pcal-c-off ${offCls}">${info.officer.en} (${info.officer.zh})</div>
+                ${tagHtml}
+              </div>
+            `;
+          });
+
+          const trailing = (7 - ((cal.startingDayOfWeek + cal.totalDays) % 7)) % 7;
+          for (let i = 0; i < trailing; i++) {
+            cellsHtml += `<div class="eb-pcal-cell empty"></div>`;
+          }
+
+          return `
+            <div class="eb-pcal-month-block">
+              <div class="eb-pcal-month-head">
+                <span class="eb-pcal-month-name">${MONTHS_TH[month1 - 1]} พ.ศ. ${yrBe} (${cfg.targetYear})</span>
+                <div class="eb-pcal-month-picks">
+                  <span class="pick-good">★ วันดีเด่น: วันที่ ${topBest.join(', ') || '-'}</span>
+                  <span class="pick-bad">⚠ ชงเจ้าชะตา: วันที่ ${breakers.join(', ') || '-'}</span>
+                </div>
+              </div>
+              <div class="eb-pcal-grid">${cellsHtml}</div>
+            </div>
+          `;
+        };
+
+        const legendHtml = `
+          <div class="eb-pcal-legend-bar">
+            <div class="eb-pcal-leg-group">
+              <span class="eb-pcal-leg-dot"><span class="eb-pcal-swatch best"></span> ดีมาก (มงคลสูงสุด)</span>
+              <span class="eb-pcal-leg-dot"><span class="eb-pcal-swatch good"></span> ดี (ใช้งานได้)</span>
+              <span class="eb-pcal-leg-dot"><span class="eb-pcal-swatch neutral"></span> ปานกลาง</span>
+              <span class="eb-pcal-leg-dot"><span class="eb-pcal-swatch avoid"></span> ควรเลี่ยง / ชงเจ้าชะตา</span>
+            </div>
+            <div>อุปถัมภ์: <strong>${nobleTxt}</strong> · ลกซิ้ง: <strong>${prosTxt}</strong> · ชงดวง: <strong style="color:#dc2626;">${breakerTxt}</strong></div>
+          </div>
+        `;
+
+        // 6 A4 pages: [1,2], [3,4], [5,6], [7,8], [9,10], [11,12]
+        for (let mStart = 1; mStart <= 11; mStart += 2) {
+          const mEnd = mStart + 1;
+          const pairIdx = Math.ceil(mStart / 2);
+          pages.push({
+            id: `ebChPCal${pairIdx}`,
+            body: `
+              <div class="eb-ch-header" style="margin-bottom:10px;padding-bottom:7px;">
+                <div>
+                  <span class="eb-ch-kicker">CHAPTER ${String(chMap.pcal).padStart(2, '0')} · PERSONAL TONG SHU &amp; DATE SELECTION CALENDAR (${pairIdx}/6)</span>
+                  <h2 class="eb-ch-title">ปฏิทินฤกษ์ยามมงคลประจำตัว — ${MONTHS_TH[mStart - 1]} &amp; ${MONTHS_TH[mEnd - 1]} ${yrBe}</h2>
+                </div>
+                <span class="eb-ch-zh">个人通书</span>
+              </div>
+              ${mStart === 1 ? legendHtml : ''}
+              <div class="eb-pcal-pair">
+                ${renderOneMonthCal(mStart)}
+                ${renderOneMonthCal(mEnd)}
+              </div>
+            `
+          });
+        }
       }
 
       // Render all A4 Pages

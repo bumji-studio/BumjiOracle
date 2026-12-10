@@ -1363,6 +1363,178 @@ body.reader-mode .eb-reader-toc-sidebar {
 }
 
 /* ==========================================================================
+   CHAPTER 7: PERSONAL TONG SHU & DATE SELECTION 12-MONTH CALENDAR (2 MO/PAGE)
+   ========================================================================== */
+.eb-pcal-legend-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px 10px;
+  background: #fafafa;
+  border: 1px solid var(--eb-border);
+  margin-bottom: 10px;
+  font-size: 10px;
+  color: var(--eb-ink-soft);
+}
+
+.eb-pcal-leg-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.eb-pcal-leg-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.eb-pcal-swatch {
+  width: 9px;
+  height: 9px;
+  display: inline-block;
+  border: 1px solid rgba(15, 23, 42, 0.15);
+}
+.eb-pcal-swatch.best { background: #dcfce7; border-color: #059669; }
+.eb-pcal-swatch.good { background: #dbeafe; border-color: #2563eb; }
+.eb-pcal-swatch.neutral { background: #ffffff; border-color: #cbd5e1; }
+.eb-pcal-swatch.avoid { background: #fee2e2; border-color: #dc2626; }
+
+.eb-pcal-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.eb-pcal-month-block {
+  border: 1px solid var(--eb-border-strong);
+  background: #ffffff;
+  break-inside: avoid;
+}
+
+.eb-pcal-month-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 10px;
+  background: #0b1026;
+  color: #ffffff;
+}
+
+.eb-pcal-month-name {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.eb-pcal-month-picks {
+  font-size: 9.8px;
+  color: #e2e8f0;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.eb-pcal-month-picks .pick-good { color: #86efac; }
+.eb-pcal-month-picks .pick-bad { color: #fca5a5; }
+
+.eb-pcal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.eb-pcal-wd {
+  padding: 4px 2px;
+  text-align: center;
+  font-size: 9.5px;
+  font-weight: 500;
+  background: #f8fafc;
+  color: var(--eb-ink-soft);
+  border-bottom: 1px solid var(--eb-border-strong);
+  border-right: 1px solid var(--eb-border);
+}
+.eb-pcal-wd:nth-child(7n) { border-right: none; }
+.eb-pcal-wd.sun { color: #dc2626; }
+.eb-pcal-wd.sat { color: #2563eb; }
+
+.eb-pcal-cell {
+  min-height: 45px;
+  padding: 3px 4px;
+  border-right: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1px;
+}
+.eb-pcal-cell:nth-child(7n) { border-right: none; }
+.eb-pcal-cell.empty { background: #fafafa; }
+.eb-pcal-cell.tier-best { background: #f0fdf4; border-top: 2px solid #059669; }
+.eb-pcal-cell.tier-good { background: #f8fbff; border-top: 2px solid #3b82f6; }
+.eb-pcal-cell.tier-avoid { background: #fef2f2; border-top: 2px solid #dc2626; }
+
+.eb-pcal-c-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px;
+}
+
+.eb-pcal-c-num {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--eb-ink);
+  line-height: 1;
+}
+.eb-pcal-cell.tier-best .eb-pcal-c-num { color: #065f46; }
+.eb-pcal-cell.tier-avoid .eb-pcal-c-num { color: #991b1b; }
+
+.eb-pcal-c-gz {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 9px;
+  color: #64748b;
+}
+
+.eb-pcal-c-off {
+  font-size: 8.5px;
+  font-weight: 500;
+  color: #334155;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.15;
+}
+.eb-pcal-c-off.danger { color: #dc2626; }
+.eb-pcal-c-off.great { color: #047857; }
+
+.eb-pcal-c-tag {
+  font-size: 7.8px;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #475569;
+}
+.eb-pcal-c-tag.gold { color: #b45309; font-weight: 500; }
+.eb-pcal-c-tag.good { color: #047857; font-weight: 500; }
+.eb-pcal-c-tag.bad { color: #dc2626; font-weight: 500; }
+
+@media (max-width: 768px) {
+  .eb-pcal-month-block {
+    overflow-x: auto;
+  }
+  .eb-pcal-grid {
+    min-width: 560px;
+  }
+}
+
+/* ==========================================================================
    RESPONSIVE (MOBILE / TABLET)
    ========================================================================== */
 @media (max-width: 1080px) {
