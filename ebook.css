@@ -1252,37 +1252,52 @@ body.reader-mode .eb-reader-toc-sidebar {
   color: #ffffff;
 }
 
-.eb-disc-box {
+.eb-top3-box {
   background: #ffffff;
   border: 1px solid var(--eb-border);
-  padding: 8px 10px;
+  padding: 9px 11px;
 }
 
-.eb-disc-title {
-  font-size: 10px;
+.eb-top3-title {
+  font-size: 9.8px;
   color: var(--eb-muted);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   margin-bottom: 6px;
 }
 
-.eb-disc-row {
-  display: grid;
-  grid-template-columns: 18px 1fr 28px;
-  gap: 6px;
-  align-items: center;
-  margin-bottom: 4px;
-  font-size: 10.5px;
+.eb-top3-row {
+  margin-bottom: 6px;
+}
+.eb-top3-row:last-child {
+  margin-bottom: 0;
 }
 
-.eb-disc-track {
-  height: 8px;
+.eb-top3-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 10.5px;
+  color: var(--eb-ink);
+  margin-bottom: 2px;
+}
+
+.eb-top3-head small {
+  color: var(--eb-muted);
+  font-size: 9.5px;
+}
+
+.eb-top3-track {
+  height: 7px;
   background: #f1f5f9;
 }
 
-.eb-disc-fill {
+.eb-top3-fill {
   height: 100%;
   background: var(--eb-ink);
+}
+.eb-top3-row:first-of-type .eb-top3-fill {
+  background: var(--eb-gold);
 }
 
 .eb-sp-grid {

@@ -767,11 +767,38 @@
 
       // ---- CHAPTER: ดวงชะตากำเนิด (4 เสา · 5 Structures & 10 Profiles · Personality · ภาพรวม 5 ด้าน) ----
       chapterRenderers.bazi = () => {
+        const EL_COLORS = {
+          wood:  'สีเขียว · เขียวมรกต',
+          fire:  'สีแดง · ชมพู · ส้ม · ม่วง',
+          earth: 'สีเหลือง · ครีม · น้ำตาล · เบจ',
+          metal: 'สีขาว · ทอง · เงิน · เทา',
+          water: 'สีน้ำเงิน · ฟ้า · กรมท่า · ดำ'
+        };
+        const EL_ORGANS = {
+          wood:  'ตับ ถุงน้ำดี เส้นเอ็น และสายตา',
+          fire:  'หัวใจ ระบบไหลเวียนโลหิต ความดัน และสายตา',
+          earth: 'กระเพาะอาหาร ม้าม ระบบย่อยอาหาร และกล้ามเนื้อ',
+          metal: 'ปอด ระบบทางเดินหายใจ ผิวหนัง และภูมิแพ้',
+          water: 'ไต กระเพาะปัสสาวะ ระบบฮอร์โมน และกระดูก/ข้อต่อ'
+        };
         const favNames = (chart.favorableElements || []).map(k => EL_TH[k] || k).join(' · ');
         const avoidNames = (chart.avoidElements || []).map(k => EL_TH[k] || k).join(' · ');
+        const favColorsText = (chart.favorableElements || []).map(k => EL_COLORS[k]).filter(Boolean).join(' / ') || 'โทนสีสมดุล';
         const dmProf = chart.dayMasterProfile || {};
-        const jiazi = (typeof window.getJiaZiProfile === 'function')
-          ? window.getJiaZiProfile(pDy.stem.zh, pDy.branch.zh)
+        const twelveStages = (window.BaziTwelveStagesDB && window.BaziTwelveStagesDB.analyzeChartStages)
+          ? window.BaziTwelveStagesDB.analyzeChartStages(chart)
+          : null;
+        const seatedStage = twelveStages ? twelveStages.seatedStage : null;
+        const sortedProfs = profData && Array.isArray(profData.profiles)
+          ? profData.profiles.slice().sort((a, b) => (b.natalPct || 0) - (a.natalPct || 0))
+          : [];
+        const top3Profs = sortedProfs.slice(0, 3);
+        const mainProf = profData ? profData.mainProfile : top3Profs[0];
+        const mainGodInfo = (mainProf && window.BaziTenGodsDB && window.BaziTenGodsDB.getGodInfo)
+          ? window.BaziTenGodsDB.getGodInfo(mainProf.godZh)
+          : null;
+        const secondGodInfo = (top3Profs[1] && window.BaziTenGodsDB && window.BaziTenGodsDB.getGodInfo)
+          ? window.BaziTenGodsDB.getGodInfo(top3Profs[1].godZh)
           : null;
 
         const renderPillarCard = (title, pObj, isDm, unknown) => {
@@ -862,60 +889,108 @@
           `
         });
 
-        // Page 1B: Personality (60 JiaZi / DISC / MBTI) & 5-Aspect Life Overview (ชีวิต · การงาน · การเงิน · ความรัก · สุขภาพ)
-        const disc = (jiazi && jiazi.disc) ? jiazi.disc : null;
-        const discHtml = disc ? `
-          <div class="eb-disc-box">
-            <div class="eb-disc-title">DISC Energy Profile (${escapeHtml(jiazi.discType || '')})</div>
-            ${['D', 'I', 'S', 'C'].map(k => `
-              <div class="eb-disc-row">
-                <strong>${k}</strong>
-                <div class="eb-disc-track"><div class="eb-disc-fill" style="width:${disc[k] || 0}%;"></div></div>
-                <span>${disc[k] || 0}%</span>
+        // Page 1B: 100% Authentic Classical BaZi Personality (Day Pillar + 12 Stages + 5 Structures & Top 3 Profiles — NO DISC / NO MBTI)
+        const top3Html = top3Profs.length > 0 ? `
+          <div class="eb-top3-box">
+            <div class="eb-top3-title">TOP 3 NATAL PROFILES (จุดเด่นจากผัง 4 เสา)</div>
+            ${top3Profs.map((pr, i) => `
+              <div class="eb-top3-row">
+                <div class="eb-top3-head">
+                  <span><strong>${i + 1}. ${escapeHtml(pr.enName)}</strong> <small>(${pr.godZh} · ${escapeHtml(pr.godTh || '')})</small></span>
+                  <strong>${pr.natalPct}%</strong>
+                </div>
+                <div class="eb-top3-track"><div class="eb-top3-fill" style="width:${Math.max(8, pr.natalPct || 0)}%;"></div></div>
               </div>
             `).join('')}
           </div>
         ` : '';
 
-        const top3ProfNames = profData ? profData.profiles.slice(0, 3).map(p => `${p.enName} (${p.natalPct}%)`).join(' · ') : '';
-        const lifeOverviewText = `เจ้าชะตาถือกำเนิดด้วยเสาวัน ${pDy.stem.zh}${pDy.branch.zh} (${jiazi ? jiazi.thaiName + ' · ' + jiazi.zodiacTitle : pDy.stem.th}) มีพลังดิถีอยู่ในเกณฑ์${chart.isStrong ? 'แข็งแรง (身强) มีความเชื่อมั่นและพลังขับเคลื่อนในตัวเองสูง เหมาะกับการลงมือสร้างผลงานและปล่อยพลังผ่านธาตุถ่ายเท/โชคลาภ' : 'อ่อนแอ (身弱) เด่นด้านความยืดหยุ่น ปรับตัวเก่ง และมีศักยภาพเติบโตก้าวกระโดดเมื่อมีทีมงาน ผู้ใหญ่อุปถัมภ์ และธาตุส่งเสริมคอยหนุนหลัง'} โครงสร้างหลักคือ ${profData ? profData.mainStructure.mainNameEn : ''} และมี 3 จุดแข็งเด่นคือ ${top3ProfNames || dmProf.title || ''}`;
+        const dayHiddenTxt = (pDy.hiddenStems || []).map(h => `${h.stem} (${h.tenGod ? h.tenGod.zh + ' ' + h.tenGod.th : ''})`).join(' · ');
+        const top3ProfNames = top3Profs.map(p => `${p.enName} (${p.godZh} ${p.natalPct}%)`).join(' · ');
+
+        const natalStrengths = [
+          mainProf && mainGodInfo ? `โครงสร้างหลัก ${mainProf.enName} (${mainProf.patternZh}): ${mainGodInfo.coreNature}` : (dmProf.traits || ''),
+          top3Profs[1] && secondGodInfo ? `พลังเสริมอันดับ 2 ${top3Profs[1].enName} (${top3Profs[1].godZh}): ${secondGodInfo.coreNature}` : null,
+          seatedStage ? `ฐานพลัง 12 เซี่ยงแซเสาวัน (${seatedStage.zh} ${seatedStage.th}): ${seatedStage.positive}` : null
+        ].filter(Boolean);
+
+        const elPcts = chart.elementPercentages || {};
+        const elEntries = Object.entries(elPcts).sort((a, b) => a[1] - b[1]);
+        const weakestEl = elEntries.length > 0 ? elEntries[0][0] : null;
+        const strongestEl = elEntries.length > 0 ? elEntries[elEntries.length - 1][0] : null;
+
+        const natalWatchouts = [
+          chart.isStrong
+            ? `ดิถีแข็งแรง (身强): มีความเป็นตัวของตัวเองสูง ควรระวังความดื้อรั้นหรือใจร้อน ให้ปล่อยพลังผ่านธาตุถ่ายเท/โชคลาภ (${favNames || 'ธาตุส่งเสริม'})`
+            : `ดิถีอ่อนแอ (身弱): มักแบกรับแรงกดดันภายในง่าย ควรสร้างทีมสนับสนุน เติมพลังธาตุส่งเสริม (${favNames || 'ธาตุส่งเสริม'}) และไม่ฝืนทำทุกอย่างคนเดียว`,
+          seatedStage && seatedStage.caution ? `ข้อควรระวังจากฐานเสาวัน (${seatedStage.zh}): ${seatedStage.caution}` : null,
+          avoidNames ? `ควบคุมอิทธิพลธาตุที่เกินสมดุล/ควรระวัง (忌神: ${avoidNames}) เพื่อลดแรงเสียดทานด้านการตัดสินใจและสุขภาพ` : null
+        ].filter(Boolean);
+
+        const lifeOverviewText = `เจ้าชะตาถือกำเนิดด้วยเสาวัน ${pDy.stem.zh}${pDy.branch.zh} (${pDy.stem.th} นั่งฐาน ${pDy.branch.th}${pDy.naYin ? ' · น่าอิน ' + pDy.naYin : ''}) มีพลังดิถีอยู่ในเกณฑ์ ${chart.strengthText || (chart.isStrong ? 'แข็งแรง (身强)' : 'อ่อนแอ (身弱)')} โครงสร้างหลักคือ ${profData ? profData.mainStructure.mainNameEn + ' (' + (profData.mainStructure.nameTh || '') + ')' : ''} โดยมี 3 โพรไฟล์เด่นประจำตัวคือ ${top3ProfNames || dmProf.title || ''}${seatedStage ? ` · ฐานเสาวันสถิตสภาวะ ${seatedStage.zh} (${seatedStage.th}): ${seatedStage.pillarMeanings.day}` : ''}`;
+
+        const careerText = [
+          dmProf.career ? `สายงานถูกโฉลกตามดิถี: ${dmProf.career}` : '',
+          mainGodInfo && mainGodInfo.suitableCareers ? `· สายงานเด่นตาม Main Profile (${mainProf.enName}): ${mainGodInfo.suitableCareers.slice(0, 4).join(', ')}` : '',
+          pMo && pMo.tenGod ? `· เสาเดือน (วังอาชีพ) ครองดาว ${pMo.tenGod.zh} (${pMo.tenGod.th})` : ''
+        ].filter(Boolean).join(' ');
+
+        const wealthStructPct = profData && profData.structures && profData.structures.wealth ? profData.structures.wealth.natalPct : null;
+        const wealthText = [
+          dmProf.wealth || '',
+          wealthStructPct !== null ? `· พลังโครงสร้างโชคลาภ (Wealth Structure) ในพื้นดวงอยู่ที่ ${wealthStructPct}% (${wealthStructPct >= 55 ? 'มีฐานทรัพย์และศักยภาพบริหารเงินเด่น' : 'ควรเน้นสร้างรายได้จากทักษะ/พันธมิตรและเก็บออมเป็นระบบ'})` : '',
+          favNames ? `· เสริมกระแสการเงินด้วยธาตุให้คุณ: ${favNames}` : ''
+        ].filter(Boolean).join(' ');
+
+        const dayMainHidden = (pDy.hiddenStems && pDy.hiddenStems[0]) ? pDy.hiddenStems[0] : null;
+        const spouseStarLabel = cfg.gender === 'male' ? 'ดาวทรัพย์ (正财/偏财)' : 'ดาวขุนนาง/อำนาจ (正官/七杀)';
+        const loveText = [
+          dmProf.love || '',
+          dayMainHidden && dayMainHidden.tenGod ? `· เรือนคู่ครอง (กิ่งดินเสาวัน ${pDy.branch.zh}) แฝงพลังหลักคือ ${dayMainHidden.tenGod.zh} (${dayMainHidden.tenGod.th}) และใช้ ${spouseStarLabel} เป็นดาวคู่ครองประจำชะตา` : '',
+          seatedStage && seatedStage.pillarMeanings && seatedStage.pillarMeanings.day ? `· ${seatedStage.pillarMeanings.day}` : ''
+        ].filter(Boolean).join(' ');
+
+        const healthText = [
+          dmProf.health || '',
+          weakestEl && EL_ORGANS[weakestEl] ? `· ธาตุที่มีสัดส่วนน้อยที่สุดในพื้นดวงคือ ${EL_TH[weakestEl]} (${elPcts[weakestEl] || 0}%) ควรดูแลเสริมด้าน ${EL_ORGANS[weakestEl]}` : '',
+          strongestEl && (elPcts[strongestEl] || 0) >= 35 && EL_ORGANS[strongestEl] ? `· ธาตุที่เด่นสูงคือ ${EL_TH[strongestEl]} (${elPcts[strongestEl]}%) ระวังภาวะธาตุล้นส่งผลต่อ ${EL_ORGANS[strongestEl]}` : ''
+        ].filter(Boolean).join(' ');
 
         pages.push({
           id: 'ebChBaziPers',
           body: `
             <div class="eb-ch-header">
               <div>
-                <span class="eb-ch-kicker">CHAPTER ${String(chMap.bazi).padStart(2, '0')}B · PERSONALITY &amp; 5-ASPECT OVERVIEW</span>
-                <h2 class="eb-ch-title">ข้อมูล Personality เชิงลึก &amp; ภาพรวมดวงชะตา 5 ด้าน</h2>
+                <span class="eb-ch-kicker">CHAPTER ${String(chMap.bazi).padStart(2, '0')}B · BAZI PERSONALITY &amp; 5-ASPECT OVERVIEW</span>
+                <h2 class="eb-ch-title">ข้อมูล Personality เชิงลึกตามหลักปาจื้อ &amp; ภาพรวมดวงชะตา 5 ด้าน</h2>
               </div>
-              <span class="eb-ch-zh">性格与总论</span>
+              <span class="eb-ch-zh">命格性格</span>
             </div>
 
             <div class="eb-pers-hero">
               <div>
-                <div class="eb-pers-arch">${escapeHtml(jiazi ? jiazi.archetype : (dmProf.title || ''))}</div>
-                <div class="eb-pers-tag">${escapeHtml(jiazi ? jiazi.tagline : (dmProf.traits || ''))}</div>
+                <div class="eb-pers-arch">${escapeHtml(mainProf ? `${mainProf.enName} (${mainProf.patternZh})` : (dmProf.title || ''))}</div>
+                <div class="eb-pers-tag">${escapeHtml(dmProf.title || '')}</div>
                 <div class="eb-pers-badges">
-                  <span class="eb-pers-pill dark">เสาวัน ${pDy.stem.zh}${pDy.branch.zh} (${escapeHtml(jiazi ? jiazi.zodiacTitle : pDy.branch.th)})</span>
-                  ${jiazi && jiazi.mbtiEquiv ? `<span class="eb-pers-pill">Eastern MBTI: ${escapeHtml(jiazi.mbtiEquiv)}</span>` : ''}
-                  ${jiazi && jiazi.powerColors ? `<span class="eb-pers-pill">สีเสริมพลัง: ${escapeHtml(jiazi.powerColors.join(' · '))}</span>` : ''}
+                  <span class="eb-pers-pill dark">เสาวัน ${pDy.stem.zh}${pDy.branch.zh} (${escapeHtml(pDy.stem.th)} · ${escapeHtml(pDy.branch.th)})</span>
+                  ${seatedStage ? `<span class="eb-pers-pill">12 เซี่ยงแซเสาวัน: ${seatedStage.zh} (${escapeHtml(seatedStage.th)})</span>` : ''}
+                  ${dayHiddenTxt ? `<span class="eb-pers-pill">ราศีแฝงเสาวัน: ${escapeHtml(dayHiddenTxt)}</span>` : ''}
+                  <span class="eb-pers-pill">สีเสริมดวง (喜用神): ${escapeHtml(favColorsText)}</span>
                 </div>
               </div>
-              ${discHtml}
+              ${top3Html}
             </div>
 
-            ${jiazi ? `
-              <div class="eb-sp-grid">
-                <div class="eb-sp-card good">
-                  <h5><i class="fa-solid fa-sparkles"></i> จุดแข็งประจำตัว (Superpowers)</h5>
-                  <ul>${(jiazi.superpowers || []).map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ul>
-                </div>
-                <div class="eb-sp-card warn">
-                  <h5><i class="fa-solid fa-shield-halved"></i> จุดบอดที่ควรระวัง (Blindspots)</h5>
-                  <ul>${(jiazi.blindspots || []).map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ul>
-                </div>
+            <div class="eb-sp-grid">
+              <div class="eb-sp-card good">
+                <h5><i class="fa-solid fa-sparkles"></i> จุดแข็งประจำตัวจากผัง 4 เสา (Natal Strengths)</h5>
+                <ul>${natalStrengths.map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ul>
               </div>
-            ` : ''}
+              <div class="eb-sp-card warn">
+                <h5><i class="fa-solid fa-shield-halved"></i> จุดปรับสมดุลที่ควรระวัง (Balance &amp; Watchouts)</h5>
+                <ul>${natalWatchouts.map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ul>
+              </div>
+            </div>
 
             <div class="eb-sec-title">ภาพรวมดวงชะตากำเนิด 5 ด้าน — ชีวิต · การงาน · การเงิน · ความรัก · สุขภาพ</div>
             <div class="eb-5life-overview">
@@ -926,19 +1001,19 @@
               <div class="eb-4life-grid" style="margin-top:0;">
                 <div class="eb-life-card">
                   <h4><i class="fa-solid fa-briefcase"></i> 2. การงาน &amp; อาชีพที่ถูกโฉลก (Career)</h4>
-                  <p>${escapeHtml(dmProf.career || '')}${jiazi && jiazi.career ? ` · สายงานเสริมตาม 60 เจี่ยจื่อ: ${escapeHtml(jiazi.career)}` : ''}</p>
+                  <p>${escapeHtml(careerText)}</p>
                 </div>
                 <div class="eb-life-card">
                   <h4><i class="fa-solid fa-coins"></i> 3. การเงิน &amp; วิธีสร้างความมั่งคั่ง (Wealth)</h4>
-                  <p>${escapeHtml(dmProf.wealth || '')}</p>
+                  <p>${escapeHtml(wealthText)}</p>
                 </div>
                 <div class="eb-life-card">
                   <h4><i class="fa-solid fa-heart"></i> 4. ความรัก &amp; คู่ครอง (Love &amp; Relationships)</h4>
-                  <p>${escapeHtml(dmProf.love || '')}${jiazi && jiazi.love ? ` · แนวโน้มคู่ครอง: ${escapeHtml(jiazi.love)}` : ''}</p>
+                  <p>${escapeHtml(loveText)}</p>
                 </div>
                 <div class="eb-life-card">
                   <h4><i class="fa-solid fa-heart-pulse"></i> 5. สุขภาพ &amp; จุดดูแลร่างกาย (Health)</h4>
-                  <p>${escapeHtml(dmProf.health || '')}</p>
+                  <p>${escapeHtml(healthText)}</p>
                 </div>
               </div>
             </div>

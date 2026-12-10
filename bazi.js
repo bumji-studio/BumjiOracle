@@ -822,110 +822,225 @@
         };
       }
       const tg = daYunPillar.tenGod;
+      const branchMainStem = daYunPillar.branch && daYunPillar.branch.hidden && daYunPillar.branch.hidden[0]
+        ? STEMS.find(s => s.zh === daYunPillar.branch.hidden[0].stem)
+        : null;
+      const branchGod = branchMainStem ? getTenGod(chart.dayMaster, branchMainStem) : tg;
       const sElem = daYunPillar.stem.element;
       const bElem = daYunPillar.branch.element;
-      const isFav = chart.favorableElements.includes(sElem) || chart.favorableElements.includes(bElem);
+      const favList = chart.favorableElements || [];
+      const avoidList = chart.avoidElements || [];
+      const isStemFav = favList.includes(sElem);
+      const isBranchFav = favList.includes(bElem);
+      const isStemAvoid = avoidList.includes(sElem);
+      const isBranchAvoid = avoidList.includes(bElem);
+      // Earthly branch carries ~65-70% of Da Yun weight in classical BaZi
+      const isFav = isBranchFav || (isStemFav && !isBranchAvoid);
+      const isMixed = (isStemFav && isBranchAvoid) || (isStemAvoid && isBranchFav);
 
-      // Check clashes with natal branches
+      // Check clashes & harmonies with natal branches (skip Hour pillar if birth time unknown)
+      const pillarKeys = chart.isUnknownTime ? ['year', 'month', 'day'] : ['year', 'month', 'day', 'hour'];
       const clashes = [];
-      ['year', 'month', 'day', 'hour'].forEach(k => {
+      const harmonies = [];
+      pillarKeys.forEach(k => {
         const p = chart.pillars[k];
+        if (!p || !p.branch) return;
         const clash = checkBranchClash(daYunPillar.branch.zh, p.branch.zh);
         if (clash) {
           clashes.push({ pillarKey: k, pillarLabel: p.label, desc: clash.th });
         }
+        const harmony = checkBranchHarmony(daYunPillar.branch.zh, p.branch.zh);
+        if (harmony) {
+          harmonies.push({ pillarKey: k, pillarLabel: p.label, name: harmony.name });
+        }
       });
 
-      // Ten God Specific Readings
+      // Ten God Specific Readings — split by Favorable (喜用神) vs Challenging (忌神)
       const godReadings = {
         '比肩': {
-          theme: 'ช่วงเวลาแห่งการสร้างมิตรภาพ พึ่งพาตนเอง และขยายเครือข่าย',
-          career: 'มีโอกาสร่วมทุนหรือทำงานเป็นทีม โดดเด่นด้านการขยายพันธมิตร ควรระวังความดื้อรั้นและฟังความเห็นผู้อื่นให้มากขึ้น',
-          wealth: 'การเงินหมุนเวียนจากความสามารถของตนเอง มีการแบ่งปันผลกำไรกับหุ้นส่วน ไม่ควรค้ำประกันให้ใคร',
-          love: 'ระวังทิฐิหรือการแข่งขันเอาชนะกันในชีวิตคู่ คนโสดมีโอกาสพบรักผ่านกลุ่มเพื่อนฝูง'
+          fav: {
+            theme: 'วัยจรธาตุส่งเสริมด้านพันธมิตรและการพึ่งพาตนเอง พลังตัวตนมั่นคง ขยายเครือข่ายได้ราบรื่น',
+            career: 'มีหุ้นส่วนหรือทีมงานเกื้อหนุน เหมาะขยายกิจการร่วมทุน สร้างแบรนด์ของตนเอง และลงมือทำตามแผนระยะยาว',
+            wealth: 'รายได้เติบโตจากความสามารถและฐานลูกค้าที่ขยายตัว แบ่งปันผลประโยชน์กับพันธมิตรได้อย่างลงตัว',
+            love: 'ความสัมพันธ์เท่าเทียมเป็นคู่คิดที่ดี คนโสดมีโอกาสพบรักผ่านสังคมเพื่อนฝูงหรืองานกลุ่ม'
+          },
+          chal: {
+            theme: 'วัยจรแห่งการแข่งขันและบททดสอบด้านหุ้นส่วน ต้องควบคุมทิฐิและวางระบบผลประโยชน์ให้รัดกุม',
+            career: 'คู่แข่งในสายงานเพิ่มขึ้นหรือมีความเห็นต่างกับเพื่อนร่วมงาน ควรแบ่งขอบเขตหน้าที่ให้ชัดเจนเป็นลายลักษณ์อักษร',
+            wealth: 'ระวังเงินรั่วไหลเพราะช่วยคนรอบข้างหรือหุ้นส่วน ไม่ควรค้ำประกันหรือให้ยืมเงินก้อนใหญ่',
+            love: 'ระวังการเอาชนะกันด้วยเหตุผลหรือความดื้อเงียบในชีวิตคู่ ควรรับฟังและลดอัตตาลง'
+          }
         },
         '劫財': {
-          theme: 'วัยแห่งการแข่งขัน ชิงไหวชิงพริบ และการใช้ความกล้าได้กล้าเสีย',
-          career: 'เผชิญการแข่งขันสูง แต่หากเปลี่ยนเป็นการแข่งขันเชิงรุกจะเติบโตแบบก้าวกระโดด โดดเด่นในสายธุรกิจและการตลาด',
-          wealth: 'มีรายจ่ายจรและการลงทุนก้อนใหญ่ ควรบริหารกระแสเงินสดอย่างรัดกุม การซื้ออสังหาริมทรัพย์ช่วยแก้เคล็ดเงินรั่วไหล',
-          love: 'ระวังมือที่สามหรือความขัดแย้งเรื่องเงินทองในครอบครัว ต้องให้ความซื่อสัตย์เป็นที่ตั้ง'
+          fav: {
+            theme: 'วัยจรแห่งความกล้าบุกเบิก เครือข่ายกว้างขวาง และพลังขับเคลื่อนเชิงรุกที่นำพาความสำเร็จ',
+            career: 'โดดเด่นด้านการตลาด การขาย การขยายสาขา หรือโครงการที่ต้องอาศัยความคล่องตัวและแรงหนุนจากมวลชน',
+            wealth: 'หมุนเงินคล่องและสร้างกระแสเงินสดได้ไวจากงานเชิงรุก เหมาะแปลงกำไรเป็นสินทรัพย์ระยะยาว',
+            love: 'มีเสน่ห์ทางสังคม พบปะผู้คนหลากหลาย คนมีคู่ควรวางแผนอนาคตและกิจกรรมร่วมกัน'
+          },
+          chal: {
+            theme: 'วัยจรแห่งการขับเคี่ยวและรายจ่ายจร ต้องรอบคอบเรื่องหุ้นส่วนและการบริหารสภาพคล่อง',
+            career: 'การแข่งขันสูงและมีโอกาสถูกแย่งผลงานหรือเปลี่ยนทีมบ่อย ควรยึดเอกสารและกลยุทธ์ที่รัดกุม',
+            wealth: 'มีรายจ่ายไม่คาดคิดและการหมุนเงินก้อนใหญ่ ห้ามเก็งกำไรเสี่ยงสูง การเก็บออมในสินทรัพย์ถาวรช่วยปิดรูรั่ว',
+            love: 'ระวังความขัดแย้งเรื่องเงินทองหรือบุคคลที่สามเข้ามาแทรกแซง ต้องสื่อสารอย่างตรงไปตรงมา'
+          }
         },
         '食神': {
-          theme: 'ยุคทองแห่งความคิดสร้างสรรค์ สุนทรียภาพ ความสุขุม และผลผลิตงอกเงย',
-          career: 'โปรเจกต์ใหม่และไอเดียได้รับการยอมรับ ผลงานเป็นที่ชื่นชอบ ค้าขายคล่องตัว งานด้านการบริการและอาหารเจริญรุ่งเรือง',
-          wealth: 'ลาภผลไหลเข้ามาสม่ำเสมอจากการลงมือทำสิ่งใหม่ มีโชคลาภจากการเจรจาและการสร้างสรรค์',
-          love: 'ความรักสดชื่น อบอุ่น มีความเข้าใจลึกซึ้ง คนโสดมีเสน่ห์ดึงดูดคนดีๆ เข้ามาในชีวิต'
+          fav: {
+            theme: 'ยุคทองแห่งความคิดสร้างสรรค์ สุนทรียภาพ ความสุขุม และผลผลิตที่งอกเงยต่อเนื่อง',
+            career: 'ผลงานและไอเดียได้รับการยอมรับ ค้าขายคล่องตัว เด่นในสายบริการ อาหาร ศิลปะ ความรู้ และงานสร้างสรรค์',
+            wealth: 'รายได้ไหลเข้าสม่ำเสมอจากฝีมือและความเชี่ยวชาญเฉพาะตัว มีความอุดมสมบูรณ์และอยู่เย็นเป็นสุข',
+            love: 'ความรักอบอุ่น ราบรื่น เข้าใจกันดี คนโสดมีเสน่ห์ละมุนดึงดูดคนจริงใจ'
+          },
+          chal: {
+            theme: 'วัยจรที่ต้องระวังการใช้พลังเกินตัวหรือติดสบายจนเสียจังหวะ ควรมีวินัยต่อเป้าหมาย',
+            career: 'มีไอเดียมากแต่เสี่ยงเหนื่อยล้าหรือกระจายพลังหลายด้านเกินไป โฟกัสงานหลักให้จบทีละเรื่องจะดีกว่า',
+            wealth: 'รายจ่ายเพื่อไลฟ์สไตล์และความสุขส่วนตัวสูงขึ้น ควรวางแผนออมก่อนใช้จ่าย',
+            love: 'ระวังความเฉยชาหรือคาดหวังให้คนรักตามใจมากเกินไป ควรหมั่นดูแลความรู้สึกซึ่งกันและกัน'
+          }
         },
         '傷官': {
-          theme: 'ทศวรรษแห่งการฉีกกรอบ นวัตกรรม ปฏิภาณไหวพริบ และชื่อเสียงกึกก้อง',
-          career: 'มีความสามารถโดดเด่น กล้าท้าทายสิ่งเก่าๆ ประสบความสำเร็จในงานศิลป์ สื่อสาร เทคโนโลยี แต่ต้องระวังวาจาขัดแย้งกับผู้ใหญ่',
-          wealth: 'หาเงินได้รวดเร็วจากไอเดียแปลกใหม่ ลาภลอยโดดเด่น การลงทุนที่มีชั้นเชิงให้ผลตอบแทนสูง',
-          love: 'อารมณ์ขึ้นลงง่าย คาดหวังในตัวคนรักสูง ควรลดความจู้จี้และให้อิสระแก่คู่ครอง'
+          fav: {
+            theme: 'ทศวรรษแห่งนวัตกรรม การฉีกกรอบ ปฏิภาณไหวพริบ และการสร้างชื่อเสียงเฉพาะตัว',
+            career: 'โดดเด่นในการคิดค้นสิ่งใหม่ งานสื่อสาร เทคโนโลยี ที่ปรึกษา หรือธุรกิจอิสระที่แสดงเอกลักษณ์ชัดเจน',
+            wealth: 'สร้างรายได้รวดเร็วจากไอเดียแตกต่างและช่องทางสมัยใหม่ ความสามารถเฉพาะตัวทำเงินได้สูง',
+            love: 'มีเสน่ห์เฉพาะตัวและชอบความสัมพันธ์ที่เปิดกว้าง ควรสื่อสารด้วยความอ่อนโยน'
+          },
+          chal: {
+            theme: 'วัยจรแห่งแรงเสียดทานกับกฎเกณฑ์เดิม ต้องคุมวาจา อารมณ์ และความสัมพันธ์กับผู้ใหญ่',
+            career: 'อาจอึดอัดกับระบบเดิมหรือขัดแย้งกับหัวหน้า/ผู้มีอำนาจ เหมาะปรับบทบาทเป็นงานผู้เชี่ยวชาญอิสระมากกว่าปะทะตรงๆ',
+            wealth: 'รายได้ขึ้นลงตามจังหวะงาน ไม่ควรลงทุนตามอารมณ์หรือรีบตัดสินใจโดยไม่ตรวจสัญญา',
+            love: 'อารมณ์อ่อนไหวง่ายและมาตรฐานสูง ควรลดคำพูดกระทบใจและให้พื้นที่อิสระต่อกัน'
+          }
         },
         '偏財': {
-          theme: 'ช่วงเวลาแห่งโชคลาภพิเศษ โอกาสทางธุรกิจ และความมั่งคั่งหมุนเวียน',
-          career: 'โอกาสธุรกิจใหม่ๆ วิ่งเข้าหา เหมาะกับการขยายการลงทุน การค้าขายระหว่างประเทศ และการบริหารเงินทุน',
-          wealth: 'การเงินพุ่งทะยาน มีลาภลอยและผลตอบแทนจากการเก็งกำไร ยิ่งเคลื่อนไหวทำธุรกิจยิ่งได้ผลตอบแทนคุ้มค่า',
-          love: 'คนโสดมีเสน่ห์แพรวพราว มีโอกาสพบรักจากการทำงานหรือการเข้าสังคม แต่ต้องระวังรักซ้อน'
+          fav: {
+            theme: 'วัยจรแห่งโอกาสธุรกิจ โชคลาภหมุนเวียน และความมั่งคั่งจากการขยับขยาย',
+            career: 'โอกาสธุรกิจและการค้าขายเปิดกว้าง เหมาะขยายตลาด การลงทุน การเจรจาข้ามสายงานหรือต่างประเทศ',
+            wealth: 'กระแสเงินสดพุ่งเด่น มีโอกาสรับรายได้เสริม ลาภลอย และผลตอบแทนจากการลงทุนอย่างคุ้มค่า',
+            love: 'เข้าสังคมเก่ง มีเสน่ห์ดึงดูด คนมีคู่ช่วยกันสร้างฐานะและขยายโอกาสได้ดี'
+          },
+          chal: {
+            theme: 'วัยจรภาระหมุนเงินและแรงกดดันด้านทรัพยากร (財多身弱) ต้องบริหารกระแสเงินสดอย่างมีวินัย',
+            career: 'เห็นโอกาสมากแต่กำลังรับมืออาจไม่ทั่วถึง ควรเลือกทำทีละโครงการและมีทีมช่วยสนับสนุน',
+            wealth: 'เงินเข้ามากแต่ภาระจ่ายก็มากตาม ห้ามลงทุนเกินกำลังหรือกู้ยืมเสี่ยงสูงเด็ดขาด',
+            love: 'ระวังเรื่องเวลาให้ครอบครัวไม่พอหรือความสัมพันธ์ซับซ้อนจากการเข้าสังคมมากเกินไป'
+          }
         },
         '正財': {
-          theme: 'ความมั่นคงในอาชีพการงาน รากฐานชีวิตที่แข็งแกร่ง และทรัพย์สินพอกพูน',
-          career: 'การงานก้าวหน้าอย่างมั่นคง ได้รับความไว้วางใจให้ดูแลงานสำคัญ การงานมีเสถียรภาพสูง',
-          wealth: 'เงินทองเข้ามาสม่ำเสมอ รายได้หลักมั่นคง วางแผนออมเงินและซื้อสินทรัพย์ถาวรได้สำเร็จงดงาม',
-          love: 'ความรักมั่นคง ได้คู่ครองที่เกื้อกูลส่งเสริม มีโอกาสสร้างครอบครัวและลงหลักปักฐาน'
+          fav: {
+            theme: 'วัยจรแห่งความมั่นคง การสร้างฐานะที่แข็งแกร่ง และการสะสมทรัพย์สินถาวร',
+            career: 'การงานมีเสถียรภาพสูง ได้รับความไว้วางใจดูแลงานสำคัญและเติบโตตามผลงานอย่างต่อเนื่อง',
+            wealth: 'รายได้หลักมั่นคง เก็บออมได้เป็นกอบเป็นกำ เหมาะวางแผนซื้อบ้าน ที่ดิน หรือการลงทุนระยะยาว',
+            love: 'ความรักมั่นคง จริงจัง เหมาะกับการสร้างครอบครัวและลงหลักปักฐานร่วมกัน'
+          },
+          chal: {
+            theme: 'วัยจรที่ต้องรับผิดชอบภาระการงานและการเงินหนักขึ้น ต้องเน้นความประหยัดและดูแลกำลังกาย',
+            career: 'งานประจำและภาระรับผิดชอบจุกจิกมากขึ้น อาจเหนื่อยล้าหากแบกทุกอย่างไว้คนเดียว',
+            wealth: 'สภาพคล่องตึงตัวง่ายหากมีภาระผ่อนระยะยาว ควรสำรองเงินฉุกเฉินและตัดรายจ่ายไม่จำเป็น',
+            love: 'ระวังความเครียดเรื่องงานและภาระบ้านส่งผลต่อบรรยากาศชีวิตคู่ ควรจัดเวลาพักผ่อนร่วมกัน'
+          }
         },
         '七殺': {
-          theme: 'วัยแห่งอำนาจบารมี ภาวะผู้นำ การก้าวกระโดดผ่านความท้าทายใหญ่',
-          career: 'ได้รับตำแหน่งที่มีอำนาจตัดสินใจสูง เผชิญแรงกดดันแต่สามารถเปลี่ยนเป็นบันไดสู่ความสำเร็จยิ่งใหญ่',
-          wealth: 'การเงินเติบโตรวดเร็วตามภาระหน้าที่ มีการลงทุนเชิงรุกที่ต้องใช้ความเด็ดขาด',
-          love: 'คนโสดอาจพบคนรักสายลุยหรือมีบุคลิกเข้มแข็ง คนมีคู่ควรช่วยกันประคับประคองและอย่าเอาเรื่องงานมาปนชีวิตคู่'
+          fav: {
+            theme: 'วัยจรแห่งอำนาจบารมี ภาวะผู้นำ และการก้าวกระโดดผ่านความท้าทายใหญ่',
+            career: 'ได้รับตำแหน่งที่มีอำนาจตัดสินใจสูง สามารถพลิกวิกฤตเป็นโอกาสและสร้างชื่อเสียงโดดเด่น',
+            wealth: 'รายได้เติบโตก้าวกระโดดตามบทบาทและภาระหน้าที่ เหมาะกับกลยุทธ์ที่เด็ดขาดและมีระบบ',
+            love: 'คนโสดมีเกณฑ์พบคนรักบุคลิกเข้มแข็งเป็นผู้นำ คนมีคู่ช่วยกันฝ่าฟันสร้างฐานะ'
+          },
+          chal: {
+            theme: 'วัยจรแห่งแรงกดดันสูงและบททดสอบความอดทน ต้องใช้ปัญญา (ธาตุอิ่ง/ถ่ายเท) สยบความตึงเครียด',
+            career: 'ภาระงานหนัก กดดันสูง หรือเจอผู้บังคับบัญชา/คู่แข่งเข้มงวด ห้ามใจร้อนแตกหัก ให้เน้นความรอบคอบและเอกสาร',
+            wealth: 'ระวังค่าใช้จ่ายกะทันหันหรือความเสียหายจากความเสี่ยงที่ไม่ประเมินล่วงหน้า',
+            love: 'ความเครียดจากงานอาจทำให้บรรยากาศชีวิตคู่ตึงเครียด ควรแยกเรื่องงานออกจากเรื่องส่วนตัวและดูแลสุขภาพ'
+          }
         },
         '正官': {
-          theme: 'เกียรติยศชื่อเสียง ตำแหน่งหน้าที่การงาน และคุณธรรมค้ำจุนชีวิต',
-          career: 'ได้รับการเลื่อนขั้นเลื่อนตำแหน่ง สอบแข่งขันราบรื่น สัญญาทางกฎหมายผ่านฉลุย มีชื่อเสียงในแวดวงสังคม',
-          wealth: 'การเงินมั่นคง ได้รับผลตอบแทนตามผลงานและตำแหน่งหน้าที่ มีโชคจากความซื่อสัตย์',
-          love: 'ความรักได้รับความเห็นชอบจากผู้ใหญ่ คนโสดพบรักกับคนมีเกียรติ มีศีลธรรม และฐานะมั่นคง'
+          fav: {
+            theme: 'วัยจรแห่งเกียรติยศ ชื่อเสียง การเลื่อนตำแหน่ง และความน่าเชื่อถือทางสังคม',
+            career: 'ก้าวหน้าในสายอาชีพ ได้รับการเลื่อนขั้น สอบแข่งขันหรือทำสัญญาผ่านฉลุย ผู้ใหญ่ให้การยอมรับ',
+            wealth: 'รายได้มั่นคงตามตำแหน่งหน้าที่และชื่อเสียง เติบโตอย่างมีเกียรติและยั่งยืน',
+            love: 'ความรักได้รับความเห็นชอบจากผู้ใหญ่ มีเกณฑ์พบคู่ครองที่มีวุฒิภาวะและฐานะมั่นคง'
+          },
+          chal: {
+            theme: 'วัยจรแห่งกรอบกฎเกณฑ์และความรับผิดชอบที่รัดตัว ต้องบริหารความเครียดให้สมดุล',
+            career: 'ถูกจับตามองหรือมีระเบียบข้อบังคับเข้มงวดกว่าปกติ ทำงานให้ตรงตามมาตรฐานและเลี่ยงการลัดขั้นตอน',
+            wealth: 'รายได้คงที่แต่มีภาระรับผิดชอบตามหน้าที่มากขึ้น ควรวางแผนภาษีและรายจ่ายประจำให้รอบคอบ',
+            love: 'อาจรู้สึกถูกคาดหวังหรือกดดันในความสัมพันธ์ ควรพูดคุยปรับความเข้าใจด้วยความสุภาพ'
+          }
         },
         '偏印': {
-          theme: 'ปัญญาญาณหยั่งรู้ การศึกษาศาสตร์ลึกซึ้ง และวิถีทางเฉพาะตัว',
-          career: 'โดดเด่นในสายงานวิจัย การค้นคว้า ปรัชญา โหราศาสตร์ และการคิดค้นสิ่งที่ไม่มีใครทำมาก่อน',
-          wealth: 'ร่ำรวยจากองค์ความรู้เฉพาะทางและงานเบื้องหลัง มีโชคลาภที่ไม่คาดคิดจากสัญชาตญาณ',
-          love: 'ต้องการพื้นที่ส่วนตัวสูง เข้าใจยากในบางมุม คนรักต้องเข้าใจในโลกส่วนตัวและจิตวิญญาณ'
+          fav: {
+            theme: 'วัยจรแห่งปัญญาญาณ การเรียนรู้ศาสตร์ลึกซึ้ง และความเชี่ยวชาญเฉพาะทางที่โดดเด่น',
+            career: 'รุ่งเรืองในงานวิจัย กลยุทธ์ เทคโนโลยี ที่ปรึกษา โหราศาสตร์ หรือทักษะเฉพาะที่คนอื่นเลียนแบบได้ยาก',
+            wealth: 'สร้างรายได้จากองค์ความรู้เฉพาะทางและงานเบื้องหลัง มีจังหวะดีจากการวางแผนระยะยาว',
+            love: 'ความสัมพันธ์ลึกซึ้งทางความคิด เหมาะกับคู่ครองที่เข้าใจและเคารพพื้นที่ส่วนตัว'
+          },
+          chal: {
+            theme: 'วัยจรที่ต้องระวังความวิตกกังวล การคิดวน และการเก็บตัวจนพลาดโอกาสลงมือทำ',
+            career: 'อาจลังเลหรือเปลี่ยนใจบ่อย ระวังความเข้าใจผิดในทีม ควรแปลงความคิดเป็นการลงมือทำที่เป็นรูปธรรม',
+            wealth: 'รายได้อาจชะลอหากมัวแต่คิดวิเคราะห์ไม่กล้าปิดการขาย และควรระวังเอกสารสัญญาซับซ้อน',
+            love: 'ต้องการพื้นที่ส่วนตัวสูงจนคนรักอาจรู้สึกห่างเหิน ควรสื่อสารความรู้สึกให้ชัดเจนขึ้น'
+          }
         },
         '正印': {
-          theme: 'ช่วงเวลาแห่งความสุขสงบ ผู้ใหญ่อุปถัมภ์ สติปัญญา และสุขภาพกายใจสมบูรณ์',
-          career: 'ผู้ใหญ่และผู้บังคับบัญชาเมตตาช่วยเหลือ ได้รับใบอนุญาต รางวัลเกียรติยศ หรือสำเร็จการศึกษาระดับสูง',
-          wealth: 'การเงินมีผู้อุปถัมภ์ มีโอกาสซื้อบ้าน ที่ดิน หรืออสังหาริมทรัพย์เป็นของตนเอง',
-          love: 'ความสัมพันธ์อบอุ่นเหมือนคนในครอบครัว มีคนคอยดูแลเอาใจใส่ คู่ครองมีวุฒิภาวะสูง'
+          fav: {
+            theme: 'วัยจรแห่งความร่มเย็น ผู้ใหญ่อุปถัมภ์ การเรียนรู้ต่อยอด และความมั่นคงทางจิตใจ',
+            career: 'ผู้ใหญ่และผู้บังคับบัญชาเมตตาช่วยเหลือ ได้รับใบรับรอง รางวัล ชื่อเสียง หรือสำเร็จการศึกษาขั้นสูง',
+            wealth: 'มีเกราะคุ้มกันทางการเงิน มีโอกาสได้ทรัพย์สินถาวร บ้าน ที่ดิน หรือแรงหนุนจากครอบครัว',
+            love: 'ความสัมพันธ์อบอุ่น มั่นคง มีผู้ใหญ่เอ็นดูและดูแลเอาใจใส่กันดี'
+          },
+          chal: {
+            theme: 'วัยจรที่ต้องระวังความเฉื่อยชา การพึ่งพิงผู้อื่นมากเกินไป หรือภาระดูแลครอบครัวหนักขึ้น',
+            career: 'งานอาจดำเนินช้าหรือติดขั้นตอนเอกสาร ควรกระตุ้นตัวเองให้ลงมือปฏิบัติและเปิดรับวิธีทำงานใหม่ๆ',
+            wealth: 'รายรับนิ่งแต่มีภาระดูแลบ้านและครอบครัว ควรควบคุมรายจ่ายและเพิ่มทักษะสร้างรายได้เสริม',
+            love: 'ระวังความเกรงใจผู้ใหญ่หรือภาระครอบครัวมากจนกระทบพื้นที่ส่วนตัวของชีวิตคู่'
+          }
         }
       };
 
-      const reading = godReadings[tg.zh] || godReadings['比肩'];
-      let warningText = 'รักษาสมดุลชีวิต พักผ่อนให้เพียงพอ และตรวจสุขภาพสม่ำเสมอ';
+      // Primary energy follows Earthly Branch Main Qi when branch & stem differ in favorability
+      const primaryGodZh = (branchGod && branchGod.zh && godReadings[branchGod.zh]) ? branchGod.zh : (tg ? tg.zh : '比肩');
+      const stemGodZh = (tg && godReadings[tg.zh]) ? tg.zh : primaryGodZh;
+      const toneKey = isFav ? 'fav' : 'chal';
+      const reading = (godReadings[primaryGodZh] || godReadings['比肩'])[toneKey];
+      const stemReading = (godReadings[stemGodZh] || godReadings['比肩'])[isStemFav ? 'fav' : 'chal'];
+
+      const branchNote = (branchGod && tg && branchGod.zh !== tg.zh)
+        ? ` (ก้านฟ้า ${tg.zh} ${tg.th} · กิ่งดินหลัก ${branchGod.zh} ${branchGod.th})`
+        : (tg ? ` (${tg.zh} ${tg.th})` : '');
+
+      let warningText = isFav
+        ? 'รักษาสมดุลการทำงานและการพักผ่อน ใช้จังหวะธาตุส่งเสริมให้เกิดผลลัพธ์ระยะยาว'
+        : 'เป็นช่วงที่ต้องเน้นความรอบคอบ ไม่ประมาทเรื่องสัญญา การเงิน และตรวจสุขภาพสม่ำเสมอ';
       if (clashes.length > 0) {
         warningText = `ระวังการปะทะ (ชง) กับ${clashes.map(c => c.pillarLabel).join(', ')}: ${clashes.map(c => c.desc).join(' | ')}`;
       }
 
-      // Contextual deep injection for cooling water effect when chart is hot
-      const elemPct = chart.elementPercentages || {};
-      let deepOverview = reading.theme;
-      let deepCareer = reading.career;
-      if (chart.dayMaster && chart.dayMaster.zh === '辛' && (elemPct.fire || 0) >= 35 && (daYunPillar.stem.zh === '壬' || daYunPillar.branch.zh === '子')) {
-        deepOverview = 'สำหรับดิถีทองซิงที่ผังเดิมไฟร้อนแรง วัยจรน้ำหยิมจื่อ (壬子) ถือเป็น "สายน้ำแห่งปัญญาและนวัตกรรม" ที่เข้ามาช่วยดับคลายความร้อนของไฟ ทำให้เกิดการตื่นรู้ ปลดปล่อยพลังความคิดสร้างสรรค์ นวัตกรรม ศาสตร์พยากรณ์ และความกล้าคิดกล้าทำเพื่อสร้างเส้นทางของตนเอง';
-        deepCareer = 'ช่วงเวลาแห่งการปลดแอกและฉีกกรอบเดิมๆ ปัญญาไหวพริบและประสบการณ์จะถูกนำมาสร้างผลงานที่โดดเด่น มีชื่อเสียงในแวดวงเฉพาะทาง เหมาะกับการเปิดตัวธุรกิจ นวัตกรรม หรือศาสตร์พยากรณ์';
-      }
+      const favorabilityText = (isStemFav && isBranchFav)
+        ? 'วัยจรธาตุให้คุณเต็มกำลัง (ช่วงเวลาทองคำ ทั้งก้านฟ้าและกิ่งดินเกื้อหนุน)'
+        : isMixed
+          ? (isBranchFav
+            ? 'วัยจรผสม — ครึ่งหลังเด่น (กิ่งดินเป็นธาตุให้คุณ ช่วงปลายวัยจรดีขึ้นชัดเจน)'
+            : 'วัยจรผสม — ต้นช่วงเปิดแต่ปลายช่วงท้าทาย (ก้านฟ้าช่วย แต่กิ่งดินต้องรอบคอบ)')
+          : isFav
+            ? 'วัยจรธาตุให้คุณ (ช่วงขาขึ้น เกื้อหนุนดวงชะตา)'
+            : 'วัยจรธาตุท้าทาย (เน้นตั้งรับ รอบคอบ และวางแผนสำรองอย่างมีสติ)';
 
       return {
         pillar: daYunPillar,
+        branchGod,
         isFavorable: isFav,
-        favorabilityText: isFav ? 'วัยจรธาตุให้คุณ (ช่วงเวลาทองคำ เกื้อหนุนดวงชะตา)' : 'วัยจรธาตุท้าทาย (ต้องใช้ความรอบคอบและตั้งรับอย่างมีสติ)',
-        theme: deepOverview,
-        overview: deepOverview,
-        career: deepCareer,
+        isMixed,
+        favorabilityText,
+        theme: `${reading.theme}${branchNote}`,
+        overview: `${reading.theme}${branchNote}`,
+        career: stemGodZh !== primaryGodZh && isMixed ? `${reading.career} · เสริมด้วยอิทธิพลก้านฟ้า: ${stemReading.career}` : reading.career,
         wealth: reading.wealth,
         love: reading.love,
         warning: warningText,
-        clashes
+        clashes,
+        harmonies
       };
     },
 
@@ -964,11 +1079,13 @@
         }
       }
 
-      // Check interactions with Natal Chart (พื้นดวง 4 เสา)
+      // Check interactions with Natal Chart (skip Hour pillar when birth time is unknown)
+      const pillarKeys = chart.isUnknownTime ? ['year', 'month', 'day'] : ['year', 'month', 'day', 'hour'];
       const clashes = [];
       const harmonies = [];
-      ['year', 'month', 'day', 'hour'].forEach(k => {
+      pillarKeys.forEach(k => {
         const p = chart.pillars[k];
+        if (!p || !p.branch) return;
         const clash = checkBranchClash(branch.zh, p.branch.zh);
         if (clash) {
           clashes.push({ pillarKey: k, label: p.label, desc: clash.th });
@@ -980,8 +1097,9 @@
       });
 
       // Check interactions between Annual Pillar (ปีจร) and Current Da Yun (วัยจร ณ ปีนั้น)
+      const hasActiveDaYun = !!(curDaYun && !curDaYun.isChildhood && !curDaYun.isBirthPillar && curDaYun.stem && curDaYun.branch);
       let daYunNote = '';
-      if (curDaYun && !curDaYun.isChildhood) {
+      if (hasActiveDaYun) {
         const dyClash = checkBranchClash(branch.zh, curDaYun.branch.zh);
         if (dyClash) {
           clashes.push({
@@ -1011,13 +1129,20 @@
       }
 
       // Element favorability (Integrating Liu Nian + Da Yun Macro Influence)
-      const isStemFav = chart.favorableElements.includes(stem.element);
-      const isBranchFav = chart.favorableElements.includes(branch.element);
-      const isDaYunFav = curDaYun ? (chart.favorableElements.includes(curDaYun.stem.element) || chart.favorableElements.includes(curDaYun.branch.element)) : false;
+      const favList = chart.favorableElements || [];
+      const avoidList = chart.avoidElements || [];
+      const isStemFav = favList.includes(stem.element);
+      const isBranchFav = favList.includes(branch.element);
+      const isStemAvoid = avoidList.includes(stem.element);
+      const isBranchAvoid = avoidList.includes(branch.element);
+      const isAnnualFav = isBranchFav || (isStemFav && !isBranchAvoid);
+      const isAnnualAvoid = isBranchAvoid || (isStemAvoid && !isBranchFav);
+      const isDaYunFav = hasActiveDaYun ? (favList.includes(curDaYun.branch.element) || (favList.includes(curDaYun.stem.element) && !avoidList.includes(curDaYun.branch.element))) : false;
 
       let scoreStars = 3;
       if (isStemFav && isBranchFav) scoreStars = 5;
-      else if (isStemFav || isBranchFav) scoreStars = 4;
+      else if (isAnnualFav) scoreStars = 4;
+      else if (isStemAvoid && isBranchAvoid) scoreStars = 2;
       if (isDaYunFav && scoreStars < 5) scoreStars += 1; // Macro climate boost from Da Yun
       if (clashes.length > 0) scoreStars = Math.max(2, scoreStars - 1);
 
@@ -1098,9 +1223,9 @@
 
       // Deep Metaphysical Detection: 岁运天克地冲 (Tian Ke Di Chong with active Da Yun)
       let isTianKeDiChong = false;
-      let isSanHuiFire = false;
+      let matchedSanHui = null;
 
-      if (curDaYun && !curDaYun.isChildhood && curDaYun.stem && curDaYun.branch) {
+      if (hasActiveDaYun) {
         const daYunStemZh = curDaYun.stem.zh;
         const daYunBranchZh = curDaYun.branch.zh;
 
@@ -1109,61 +1234,113 @@
           (stem.zh === '乙' && daYunStemZh === '辛') || (stem.zh === '辛' && daYunStemZh === '乙') ||
           (stem.zh === '丁' && daYunStemZh === '癸') || (stem.zh === '癸' && daYunStemZh === '丁');
 
-        const branchClash = (branch.zh === '午' && daYunBranchZh === '子') || (branch.zh === '子' && daYunBranchZh === '午') ||
-          (branch.zh === '未' && daYunBranchZh === '丑') || (branch.zh === '丑' && daYunBranchZh === '未') ||
-          (branch.zh === '申' && daYunBranchZh === '寅') || (branch.zh === '寅' && daYunBranchZh === '申') ||
-          (branch.zh === '酉' && daYunBranchZh === '卯') || (branch.zh === '卯' && daYunBranchZh === '酉') ||
-          (branch.zh === '戌' && daYunBranchZh === '辰') || (branch.zh === '辰' && daYunBranchZh === '戌') ||
-          (branch.zh === '亥' && daYunBranchZh === '巳') || (branch.zh === '巳' && daYunBranchZh === '亥');
+        const branchClash = !!checkBranchClash(branch.zh, daYunBranchZh);
 
         if (stemClash && branchClash) {
           isTianKeDiChong = true;
-          // Prepend high-priority clash tag
           clashes.unshift({
             pillarKey: 'tian_ke_di_chong',
             label: `วัยจร 10 ปี (岁运天克地冲: ฟ้าพิฆาต ดินปะทะ)`,
-            desc: `ปีจร ${stem.zh}${branch.zh} ปะทะกับวัยจร ${daYunStemZh}${daYunBranchZh} ทั้งฟ้าและดิน! มหาจุดเปลี่ยนผันและรื้อโครงสร้างชีวิตครั้งสำคัญในรอบ 10 ปี (Breakthrough Turning Point)`
+            desc: `ปีจร ${stem.zh}${branch.zh} ปะทะกับวัยจร ${daYunStemZh}${daYunBranchZh} ทั้งฟ้าและดิน! จุดเปลี่ยนผันและรื้อโครงสร้างชีวิตครั้งสำคัญในรอบ 10 ปี`
           });
         }
       }
 
-      // Deep Detection: 三会南方火局 (巳-午-未)
-      const natalBranches = ['year', 'month', 'day', 'hour'].map(k => chart.pillars[k] && chart.pillars[k].branch ? chart.pillars[k].branch.zh : '');
-      if (natalBranches.includes('巳') && natalBranches.includes('未') && branch.zh === '午') {
-        isSanHuiFire = true;
-        harmonies.unshift({
-          pillarKey: 'san_hui_fire',
-          label: 'ซาฮุ่ย 3 ประสานไฟใต้',
-          name: `巳-午-未 รวมพลังซาฮุ่ยไฟใต้ระดับมหาพลัง! แรงผลักดัน ภาระหน้าที่ และการขับเคลื่อนพุ่งสู่จุดสูงสุด`
-        });
-      }
+      // Deep Detection: All 4 San Hui (三会) directional combinations using only valid Natal pillars + Active Da Yun + Annual
+      const natalBranches = pillarKeys.map(k => chart.pillars[k] && chart.pillars[k].branch ? chart.pillars[k].branch.zh : '').filter(Boolean);
+      const allAnnualBranches = natalBranches.concat([branch.zh], hasActiveDaYun ? [curDaYun.branch.zh] : []);
+      const SAN_HUI_DEFS = [
+        { element: 'fire',  label: 'ซาฮุ่ย 3 ประสานไฟใต้ (巳-午-未)',  branches: ['巳', '午', '未'] },
+        { element: 'water', label: 'ซาฮุ่ย 3 ประสานน้ำเหนือ (亥-子-丑)', branches: ['亥', '子', '丑'] },
+        { element: 'wood',  label: 'ซาฮุ่ย 3 ประสานไม้บูรพา (寅-卯-辰)', branches: ['寅', '卯', '辰'] },
+        { element: 'metal', label: 'ซาฮุ่ย 3 ประสานทองประจิม (申-酉-戌)', branches: ['申', '酉', '戌'] }
+      ];
+      SAN_HUI_DEFS.forEach(sh => {
+        if (sh.branches.includes(branch.zh) && sh.branches.every(b => allAnnualBranches.includes(b)) && !sh.branches.every(b => natalBranches.includes(b))) {
+          matchedSanHui = sh;
+          const isShFav = favList.includes(sh.element);
+          harmonies.unshift({
+            pillarKey: `san_hui_${sh.element}`,
+            label: sh.label,
+            name: isShFav
+              ? `${sh.label} รวมพลังธาตุให้คุณระดับสูง ช่วยผลักดันโอกาสและความก้าวหน้าอย่างชัดเจน`
+              : `${sh.label} รวมพลังธาตุเข้มข้นสูง (ธาตุต้องควบคุม) ควรระวังความเร่งรีบ ภาระหนัก และความตึงเครียด`
+          });
+        }
+      });
 
       const reading = annualReadings[stemGod.zh] || annualReadings['比肩'];
+      const branchLabelNote = (branchGod && branchGod.zh !== stemGod.zh)
+        ? ` โดยกิ่งดินปีจรให้พลังดาว ${branchGod.zh} (${branchGod.th})`
+        : '';
 
-      // Contextual Override for deep accuracy
-      let finalOverview = daYunNote ? `${reading.overview} (${daYunNote})` : reading.overview;
+      // Contextual Favorable vs Challenging Synthesis (100% chart-specific, zero hardcoded single-person leaks)
+      const favStatusText = (isStemFav && isBranchFav)
+        ? 'เป็นปีธาตุส่งเสริมเต็มกำลัง (喜用神) พลังงานฟ้าและดินหนุนดวงอย่างลงตัว'
+        : isAnnualFav
+          ? 'เป็นปีที่มีธาตุให้คุณ (喜用神) เกื้อหนุน เหมาะต่อยอดและเปิดโอกาสใหม่'
+          : isAnnualAvoid
+            ? 'เป็นปีที่ธาตุปีจรอยู่ในกลุ่มควรควบคุม (忌神) ต้องเน้นตั้งรับ รอบคอบ และวางแผนสำรอง'
+            : 'เป็นปีที่พลังงานธาตุไหลเวียนปานกลาง ผลลัพธ์ขึ้นอยู่กับการวางแผนและการลงมือทำ';
+
+      let finalOverview = `${reading.overview}${branchLabelNote} — ${favStatusText}${daYunNote ? ` (${daYunNote})` : ''}`;
       let finalCareer = reading.career;
       let finalWealth = reading.wealth;
       let finalLove = reading.love;
       let finalHealth = reading.health;
 
-      // Deep Metaphysical Breakthrough Check:
-      // If Tian Ke Di Chong with Da Yun OR Zi-Wu Clash (Water vs Fire) between Annual and Da Yun
-      const isZiWuDaYunClash = curDaYun && !curDaYun.isChildhood && curDaYun.branch &&
-        ((branch.zh === '午' && curDaYun.branch.zh === '子') || (branch.zh === '子' && curDaYun.branch.zh === '午'));
+      // Adjust tone accurately when Annual Pillar is an Avoid Element (忌神)
+      if (isAnnualAvoid) {
+        finalCareer = `ปีนี้พลังปีจร (${stem.zh}${branch.zh}) เป็นธาตุที่ต้องควบคุม (忌神) งานจึงมีบททดสอบและแรงกดดันสูงกว่าปกติ — ${reading.career} แนะนำให้ยึดระบบเอกสาร ลดการปะทะ และไม่เร่งขยายตัวเกินกำลัง`;
+        finalWealth = `เนื่องจากปีจรเป็นธาตุที่ต้องควบคุม ควรระวังรายจ่ายจรและการหมุนเงินตึงตัว หลีกเลี่ยงการเก็งกำไรหรือค้ำประกัน เน้นสำรองสภาพคล่องและคุมต้นทุนเป็นหลัก`;
+      }
 
-      if (isTianKeDiChong || (isZiWuDaYunClash && (stem.zh === '丙' || (curDaYun.stem && curDaYun.stem.zh === '壬')))) {
-        finalOverview = `ปี ${y} (${stem.zh}${branch.zh}) ถือเป็น "มหาปีแห่งจุดเปลี่ยนผันและรื้อโครงสร้างชีวิตครั้งสำคัญในรอบ 10 ปี" (Major Breakthrough Turning Point)! เกิดปรากฏการณ์ "ปีจรปะทะวัยจรทั้งฟ้าและดิน" (岁运天克地冲 ระหว่างปีจร ${stem.zh}${branch.zh} กับวัยจร ${curDaYun.stem.zh}${curDaYun.branch.zh})${isSanHuiFire ? ' ควบคู่กับ "ซาฮุ่ยไฟใต้ระดับมหาพลัง" (巳-午-未 三会火局)' : ''} แรงผลักดันจากความตึงเครียดและภาระเดิมๆ จะบีบให้เจ้าชะตาต้องลุกขึ้นมาปฏิรูปเปลี่ยนแปลงวิถีชีวิต ปลดแอกสิ่งที่กดทับ และสร้างเส้นทางใหม่ที่เป็นของตนเอง`;
-        finalCareer = `ไม่ใช่ปีที่นั่งรอการเลื่อนตำแหน่งแบบชิลๆ แต่เป็นปีแห่งการ "ปฏิวัติระบบงานและธุรกิจ" ปัญญาและวิสัยทัศน์ที่สั่งสมมา (伤官 壬น้ำ) จะถูกงัดออกมาสยบแรงกดดันและกฎเกณฑ์เก่าๆ (官杀 丙ไฟ) เหมาะอย่างยิ่งกับการเปิดตัวนวัตกรรมใหม่ ศาสตร์พยากรณ์ เทคโนโลยี หรือโปรเจกต์อิสระที่ตนเองเป็นผู้นำ ไม่ยอมทนอยู่ใต้ข้อกำหนดที่ไม่เป็นธรรมอีกต่อไป`;
-        finalWealth = `เกิดกระแสเงินหมุนเวียนก้อนใหญ่ มีทั้งรายจ่ายจรในการลงทุนปรับเปลี่ยนธุรกิจ และรายได้ที่พร้อมเติบโตก้าวกระโดดจากไอเดียใหม่ กลยุทธ์สำคัญคือ "แปลงเงินสดเป็นสินทรัพย์ถาวร" (ที่ดิน, อสังหาฯ, ทองคำ) ทันทีที่ได้กำไร ห้ามให้ใครยืมเงินหรือค้ำประกันเด็ดขาด`;
-        finalLove = `ปีแห่งการชี้ขาดและจัดระเบียบความสัมพันธ์! การปะทะกันของน้ำกับไฟ (子午冲) จะไม่ยอมให้มีความคลุมเครือหรือความอึดอัดใจสะสมอีกต่อไป หากมีคู่ครองอยู่แล้ว แนะนำให้แก้เคล็ดด้วยการชวนกันเดินทางท่องเที่ยวไกลๆ ต่างจังหวัด/ต่างประเทศ หรือจัดห้องนอนใหม่เพื่อสลายพลังการปะทะ`;
-        finalHealth = `จุดที่ต้องระมัดระวังที่สุดในปีนี้! ผลจากการที่ "น้ำปะทะไฟ" (子午相冲) รุนแรงมาก ต้องดูแล: 1. ระบบหัวใจ หลอดเลือด และความดันโลหิต 2. สายตา อาการไมเกรน และการนอนหลับ 3. ระบบฮอร์โมนสตรีและทางเดินปัสสาวะ ควรตรวจสุขภาพประจำปีแต่เนิ่นๆ บริจาคเลือด และฝึกสมาธิคลายความร้อนในใจ`;
-      } else if (isZiWuDaYunClash) {
-        finalOverview = `ปี ${y} (${stem.zh}${branch.zh}) เป็นปีแห่งการปะทะปรับสมดุลครั้งใหญ่ (ปีจรชงวัยจร 子-午 冲: น้ำปะทะไฟ) มีความผันผวนและการเปลี่ยนแปลงในระบบงานและชีวิต เป็นจังหวะที่ต้องตั้งรับอย่างมีสติและปรับตัว`;
-        finalCareer = `งานมีความตึงเครียดและการปรับเปลี่ยนโครงสร้างหรือสถานที่ทำงาน ไม่ควรปะทะกับผู้ใหญ่หรือหุ้นส่วน ให้ใช้ความนิ่งและแผนสำรองเข้าสู้`;
-        finalWealth = `ระวังเงินรั่วไหลจากการหมุนเงินไม่ทันหรือรายจ่ายกะทันหัน ควรชะลอการลงทุนเก็งกำไรที่มีความเสี่ยงสูง`;
-        finalLove = `อารมณ์ขึ้นลงง่ายเนื่องจากการปะทะของธาตุน้ำ-ไฟ ควรให้พื้นที่ส่วนตัวแก่กันและหลีกเลี่ยงการใช้อารมณ์ตัดสินปัญหา`;
-        finalHealth = `ระวังสุขภาพระบบหัวใจ ความดัน สายตา และระบบน้ำในร่างกาย`;
+      // Specific Natal Pillar Clash Adjustments
+      const hasClashMonth = clashes.some(c => c.pillarKey === 'month');
+      const hasClashDay = clashes.some(c => c.pillarKey === 'day');
+      const hasClashYear = clashes.some(c => c.pillarKey === 'year');
+      const hasClashHour = clashes.some(c => c.pillarKey === 'hour');
+      const hasDayHarmony = harmonies.some(h => h.pillarKey === 'day');
+
+      if (hasClashMonth) {
+        finalCareer += ` (ปีจรชงเสาเดือน/วังการงานโดยตรง: มีเกณฑ์ปรับโครงสร้างงาน เปลี่ยนบทบาท โยกย้ายสถานที่ หรือปรับโมเดลธุรกิจ)`;
+      }
+      if (hasClashYear) {
+        finalOverview += ` · ปีจรชงเสาปี (วังสังคม/ถิ่นฐาน) มีเกณฑ์เดินทางไกล เปลี่ยนแวดล้อม หรือปรับเครือข่ายผู้คน`;
+      }
+      if (hasClashHour) {
+        finalWealth += ` · ปีจรชงเสายาม (บริวาร/การลงทุน) ควรตรวจสอบแผนการลงทุนและดูแลทีมงานอย่างใกล้ชิด`;
+      }
+      if (hasClashDay) {
+        finalLove = `ปีจรชงเสาวัน (วังคู่ครองและตัวตนโดยตรง): ความสัมพันธ์และการใช้ชีวิตส่วนตัวมีจุดเปลี่ยนหรือความเปราะบางง่าย ควรใจเย็น รับฟังกันให้มาก หลีกเลี่ยงการตัดสินใจด้วยอารมณ์ และแก้เคล็ดด้วยการเปลี่ยนบรรยากาศเดินทางหรือจัดบ้านใหม่`;
+      } else if (hasDayHarmony) {
+        finalLove += ` · กิ่งดินปีจรฮะสมพงศ์กับเสาวัน (วังคู่ครอง) ช่วยเสริมความเข้าใจ ความอบอุ่น และโอกาสสมหวังด้านความสัมพันธ์`;
+      }
+
+      // Dynamic Tian Ke Di Chong (岁运天克地冲) or Da Yun Clash — strictly tailored to THIS chart's actual pillars & gender
+      const hasDaYunBranchClash = hasActiveDaYun && !!checkBranchClash(branch.zh, curDaYun.branch.zh);
+      if (isTianKeDiChong) {
+        const dyPair = `${curDaYun.stem.zh}${curDaYun.branch.zh}`;
+        const clashPairText = `${branch.zh}-${curDaYun.branch.zh} 冲`;
+        finalOverview = `ปี ${y} (${stem.zh}${branch.zh}) เป็นปีจุดเปลี่ยนโครงสร้างครั้งสำคัญในรอบ 10 ปี (岁运天克地冲: ปีจร ${stem.zh}${branch.zh} ปะทะวัยจร ${dyPair} ทั้งฟ้าและดิน)${matchedSanHui ? ` ร่วมกับ ${matchedSanHui.label}` : ''} — ดาวปีจร ${stemGod.zh} (${stemGod.th})${branchLabelNote} กระตุ้นให้เกิดการปรับเปลี่ยนทิศทางชีวิต งาน หรือสภาพแวดล้อมอย่างชัดเจน ควรตั้งรับด้วยแผนสำรองและใช้สติเป็นหลัก`;
+        finalCareer = `เป็นปีแห่งการปรับเปลี่ยนระบบงาน โครงสร้างหน้าที่ หรือทิศทางธุรกิจ (ปีจร ${stem.zh}${branch.zh} ปะทะวัยจร ${dyPair}) ไม่เหมาะกับการดันทุรังในรูปแบบเดิมที่อึดอัด แต่เหมาะกับการวางแผนรื้อปรับอย่างมีขั้นตอนและตรวจสอบเอกสารสัญญาให้รอบคอบ`;
+        finalWealth = `กระแสเงินสดมีความผันผวนสูง มีทั้งรายจ่ายจรเพื่อการปรับเปลี่ยนและโอกาสใหม่ ควรกันเงินสำรองสภาพคล่อง ชะลอการเก็งกำไรเสี่ยงสูง และหลีกเลี่ยงการให้ยืมหรือค้ำประกัน`;
+        finalLove = `แรงปะทะระหว่างปีจรกับวัยจร (${clashPairText}) ทำให้บรรยากาศความสัมพันธ์และการสื่อสารเปราะบางกว่าปกติ ควรลดอารมณ์ร้อน เปิดใจคุยด้วยเหตุผล และหาเวลาเปลี่ยนบรรยากาศร่วมกัน`;
+        const isWF = (branch.element === 'fire' && curDaYun.branch.element === 'water') || (branch.element === 'water' && curDaYun.branch.element === 'fire');
+        const isMW = (branch.element === 'metal' && curDaYun.branch.element === 'wood') || (branch.element === 'wood' && curDaYun.branch.element === 'metal');
+        finalHealth = isWF
+          ? `ระวังผลจากการปะทะธาตุน้ำ-ไฟ (${clashPairText}): ดูแลระบบหัวใจ ความดันโลหิต สายตา การนอนหลับ และความเครียดสะสม ควรตรวจสุขภาพประจำปีและพักผ่อนให้เพียงพอ`
+          : isMW
+            ? `ระวังผลจากการปะทะธาตุทอง-ไม้ (${clashPairText}): ดูแลกระดูก ข้อต่อ เส้นเอ็น กล้ามเนื้อ ระบบทางเดินหายใจ และความระมัดระวังในการขับขี่ยานพาหนะ`
+            : `ระวังผลจากการปะทะคลังดิน (${clashPairText}): ดูแลระบบกระเพาะอาหาร ทางเดินอาหาร การย่อย และความเหนื่อยล้าสะสม ควรทานอาหารตรงเวลาและตรวจสุขภาพประจำปี`;
+      } else if (hasDaYunBranchClash) {
+        const clashPairText = `${branch.zh}-${curDaYun.branch.zh} 冲`;
+        finalOverview = `${finalOverview} · ปีจรชงกิ่งดินวัยจร (${clashPairText}) มีความเคลื่อนไหวและจุดเปลี่ยนด้านงานหรือสภาพแวดล้อม ต้องเตรียมแผนสำรองและยืดหยุ่นต่อการเปลี่ยนแปลง`;
+        const isWF = (branch.element === 'fire' && curDaYun.branch.element === 'water') || (branch.element === 'water' && curDaYun.branch.element === 'fire');
+        const isMW = (branch.element === 'metal' && curDaYun.branch.element === 'wood') || (branch.element === 'wood' && curDaYun.branch.element === 'metal');
+        if (isWF) finalHealth += ` · ปะทะธาตุน้ำ-ไฟ (${clashPairText}) ควรดูแลหัวใจ ความดัน สายตา และการพักผ่อนเป็นพิเศษ`;
+        else if (isMW) finalHealth += ` · ปะทะธาตุทอง-ไม้ (${clashPairText}) ควรระวังกระดูก ข้อต่อ เส้นเอ็น และการเดินทาง`;
+        else finalHealth += ` · ปะทะธาตุดิน (${clashPairText}) ควรดูแลระบบทางเดินอาหาร กระเพาะ และการพักผ่อนให้เพียงพอ`;
       }
 
       return {
@@ -1217,16 +1394,18 @@
           curDaYun = chart.daYunPillars[chart.daYunPillars.length - 1];
         }
       }
-      const daYunStem = curDaYun ? curDaYun.stem : null;
-      const daYunBranch = curDaYun ? curDaYun.branch : null;
+      const hasActiveMonthlyDaYun = !!(curDaYun && !curDaYun.isChildhood && !curDaYun.isBirthPillar && curDaYun.stem && curDaYun.branch);
+      const daYunStem = hasActiveMonthlyDaYun ? curDaYun.stem : null;
+      const daYunBranch = hasActiveMonthlyDaYun ? curDaYun.branch : null;
 
-      // 3. ข้อมูลพื้นดวง (Natal Chart)
+      // 3. ข้อมูลพื้นดวง (Natal Chart — skip Hour branch when birth time is unknown)
       const dm = chart.dayMaster;
       const dayBranch = chart.pillars.day.branch;
       const monthBranch = chart.pillars.month.branch;
       const yearBranch = chart.pillars.year.branch;
-      const hourBranch = chart.pillars.hour.branch;
+      const hourBranch = chart.isUnknownTime ? null : chart.pillars.hour.branch;
       const favElements = chart.favorableElements || [];
+      const avoidElements = chart.avoidElements || [];
       const tiaoHouElement = chart.tiaoHou ? chart.tiaoHou.element : null;
 
       // Interaction Maps & Metaphysical Formulas
@@ -1324,7 +1503,7 @@
         const clashDay = (sixClashes[mB] === dayBranch.zh);
         const clashMonth = (sixClashes[mB] === monthBranch.zh);
         const clashYear = (sixClashes[mB] === yearBranch.zh);
-        const clashHour = (sixClashes[mB] === hourBranch.zh);
+        const clashHour = hourBranch ? (sixClashes[mB] === hourBranch.zh) : false;
         const stemClashDM = (stemClashes[mS] === dm.zh);
         const tianDiHeDay = (stemCombos[mS] === dm.zh && sixCombos[mB] === dayBranch.zh);
         const wuHeDM = (stemCombos[mS] === dm.zh);
@@ -1339,13 +1518,13 @@
         // 4. วิเคราะห์ไตรภาคี (San He), 3 ประสานทิศ (San Hui) & ซาเฮ้ง (San Xing)
         // ========================================================
         const fullBranches = [
-          hourBranch.zh,
           dayBranch.zh,
           monthBranch.zh,
           yearBranch.zh,
           taiSuiBranch.zh,
           mB
         ];
+        if (hourBranch) fullBranches.push(hourBranch.zh);
         if (dyB) fullBranches.push(dyB);
 
         // ไตรภาคีสมบูรณ์ (Full San He)
@@ -1354,11 +1533,16 @@
         // 3 ประสานทิศสมบูรณ์ (Full San Hui)
         const fullSanHui = sanHuiGroups.find(g => g.branches.includes(mB) && g.branches.every(br => fullBranches.includes(br)));
 
-        // ซาเฮ้ง (San Xing Punishments)
-        const hasBullyingPunishment = ['寅', '巳', '申'].includes(mB) &&
-          fullBranches.filter(x => ['寅', '巳', '申'].includes(x)).length >= 2;
+        // ซาเฮ้ง (San Xing Punishments — strictly using distinct branches, never false-triggering on duplicates or pure Clash)
+        const distinctBullying = new Set(fullBranches.filter(x => ['寅', '巳', '申'].includes(x)));
+        const hasFullBullyingPunishment = ['寅', '巳', '申'].includes(mB) && distinctBullying.size === 3;
+        const hasHalfBullyingPunishment =
+          (mB === '寅' && distinctBullying.has('巳')) ||
+          (mB === '巳' && (distinctBullying.has('寅') || distinctBullying.has('申'))) ||
+          (mB === '申' && distinctBullying.has('巳'));
+        const hasBullyingPunishment = hasFullBullyingPunishment || hasHalfBullyingPunishment;
         const hasEarthsPunishment = ['丑', '未', '戌'].includes(mB) &&
-          Array.from(new Set(fullBranches.filter(x => ['丑', '未', '戌'].includes(x)))).length >= 3;
+          new Set(fullBranches.filter(x => ['丑', '未', '戌'].includes(x))).size >= 3;
         const hasUncivilPunishment = (mB === '子' && fullBranches.includes('卯')) || (mB === '卯' && fullBranches.includes('子'));
         const hasSelfPunishment = ['辰', '午', '酉', '亥'].includes(mB) && fullBranches.filter(x => x === mB).length >= 2;
 
@@ -1367,19 +1551,25 @@
         // ========================================================
         const isFavStem = favElements.includes(stem.element);
         const isFavBranch = favElements.includes(branch.element);
-        const isFavOverall = isFavStem || isFavBranch;
+        const isAvoidBranch = avoidElements.includes(branch.element);
+        const isAvoidStem = avoidElements.includes(stem.element);
+        const isFavOverall = isFavBranch || (isFavStem && !isAvoidBranch);
+        const isAvoidOverall = isAvoidBranch || (isAvoidStem && !isFavBranch);
         const isTiaoHou = (stem.element === tiaoHouElement || branch.element === tiaoHouElement);
 
-        // สงครามธาตุ (Elemental Conflicts)
-        const isWaterFireConflict = (['子'].includes(mB) && ['午'].includes(taiSuiBranch.zh)) ||
-          (['午'].includes(mB) && ['子'].includes(taiSuiBranch.zh)) ||
-          (['water'].includes(stem.element) && ['fire'].includes(taiSuiStem.element)) ||
-          (['fire'].includes(stem.element) && ['water'].includes(taiSuiStem.element));
+        // สงครามธาตุ (แยกชัดเจนระหว่าง ชงกิ่งดิน จื่อ-โง่ว กับ ก้านฟ้าน้ำ-ไฟพิฆาต)
+        const isZiWuClash = (mB === '子' && taiSuiBranch.zh === '午') || (mB === '午' && taiSuiBranch.zh === '子');
+        const isWaterFireStemClash = (stem.element === 'water' && taiSuiStem.element === 'fire') ||
+          (stem.element === 'fire' && taiSuiStem.element === 'water');
+        const isWaterFireConflict = isZiWuClash || isWaterFireStemClash;
 
         const isMetalWoodConflict = (['寅', '卯'].includes(mB) && ['申', '酉'].includes(taiSuiBranch.zh)) ||
           (['申', '酉'].includes(mB) && ['寅', '卯'].includes(taiSuiBranch.zh));
 
         const isHeavyEarth = ['辰', '戌', '丑', '未'].includes(mB) && ['辰', '戌', '丑', '未'].includes(taiSuiBranch.zh);
+        const combinedGroup = fullSanHe || fullSanHui;
+        const isCombinedGroupFav = combinedGroup ? favElements.includes(combinedGroup.element) : false;
+        const isCombinedGroupAvoid = combinedGroup ? avoidElements.includes(combinedGroup.element) : false;
 
         // ตรวจสอบการแปรธาตุจากการฮะ
         let transformedElementNote = '';
@@ -1419,16 +1609,19 @@
           ratingBadge = '⚡ บททดสอบซาเฮ้ง (ระวังเอกสาร/อารมณ์)';
           ratingBadgeShort = '⚡ ซาเฮ้ง';
           ratingType = 'volatile';
+        } else if (combinedGroup && isCombinedGroupAvoid) {
+          ratingBadge = `⚡ รวมพลัง${combinedGroup.th}ท้าทาย (ภาระ/แรงกดดันสูง)`;
+          ratingBadgeShort = '⚡ ธาตุท้าทาย';
+          ratingType = 'volatile';
         } else if (tianDiHeTaiSui || tianDiHeDaYun || tianDiHeDay) {
           ratingBadge = '⭐ มงคลยอดเยี่ยม (ฟ้าดินฮะส่งเสริม)';
           ratingBadgeShort = '⭐ มงคลฟ้าดิน';
           ratingType = 'auspicious';
-        } else if (fullSanHe || fullSanHui) {
-          const groupName = fullSanHe ? fullSanHe.th : fullSanHui.th;
-          ratingBadge = `⭐ รวมพลังมหา${groupName} (จังหวะพุ่งทะยาน)`;
+        } else if (combinedGroup && isCombinedGroupFav) {
+          ratingBadge = `⭐ รวมพลังมหา${combinedGroup.th}ให้คุณ (จังหวะพุ่งทะยาน)`;
           ratingBadgeShort = '⭐ รวมมหาธาตุ';
           ratingType = 'auspicious';
-        } else if (sixHeTaiSui || sixHeDaYun || sixHeDay) {
+        } else if ((sixHeTaiSui || sixHeDaYun || sixHeDay) && !isAvoidBranch) {
           ratingBadge = '⭐ ฮะสมพงศ์ส่งเสริม (พันธมิตรราบรื่น)';
           ratingBadgeShort = '⭐ ฮะสมพงศ์';
           ratingType = 'auspicious';
@@ -1436,8 +1629,8 @@
           ratingBadge = '⭐ ธาตุให้คุณเกื้อหนุน (โอกาสเติบโต)';
           ratingBadgeShort = '⭐ มงคลเกื้อหนุน';
           ratingType = 'auspicious';
-        } else if (isWaterFireConflict || isMetalWoodConflict || hasSelfPunishment || harmDay || harmTaiSui) {
-          ratingBadge = '⚡ ระวังความผันผวน (ธาตุปะทะ/บั่นทอน)';
+        } else if (isWaterFireConflict || isMetalWoodConflict || hasSelfPunishment || harmDay || harmTaiSui || isAvoidOverall) {
+          ratingBadge = '⚡ ระวังความผันผวน (ธาตุท้าทาย/บั่นทอน)';
           ratingBadgeShort = '⚡ ระวังผันผวน';
           ratingType = 'volatile';
         }
@@ -1532,16 +1725,20 @@
           love = `ความสัมพันธ์ราบรื่นสงบสุข ชวนกันไปทานอาหารอร่อยหรือเปลี่ยนบรรยากาศเพื่อเติมความสดชื่นให้ชีวิตคู่ คนโสดมีความสุขกับพื้นที่ส่วนตัว`;
         }
 
-        // 7.5 สุขภาพ & ข้อควรระวัง (Health)
+        // 7.5 สุขภาพ & ข้อควรระวัง (Health — strictly matching actual colliding branches/elements)
         let health = '';
-        if (isWaterFireConflict) {
+        if (isZiWuClash) {
           health = `สงครามธาตุน้ำ-ไฟปะทะกันรุนแรง (子-午 冲): ระวังสุขภาพระบบหัวใจ ความดันโลหิต สายตา อาการไมเกรน และการนอนหลับไม่สนิท ควรดื่มน้ำสะอาดให้เพียงพอและงดกิจกรรมหักโหม`;
+        } else if (isWaterFireStemClash) {
+          health = `ก้านฟ้าธาตุน้ำ-ไฟปะทะกัน (${mS} ปะทะ ${taiSuiStem.zh}): ระวังอาการอ่อนล้า ความร้อนในร่างกาย นอนหลับไม่สนิท และความเครียดจากการทำงาน ควรดื่มน้ำและพักสายตาให้เพียงพอ`;
         } else if (isMetalWoodConflict) {
-          health = `สงครามธาตุทอง-ไม้ปะทะ (寅-申 / 卯-酉): ระวังอาการปวดเมื่อยกระดูก ข้อต่อ เส้นเอ็น กล้ามเนื้อ และระมัดระวังเป็นพิเศษขณะขับขี่ยานพาหนะหรือเล่นกีฬา`;
-        } else if (hasEarthsPunishment || isHeavyEarth) {
-          health = `ธาตุดินหนาแน่น/ปะทะคลังดิน (丑-未-戌): ระวังระบบทางเดินอาหาร กระเพาะ ม้าม กรดไหลย้อน และอาการท้องอืด ควรรับประทานอาหารตรงเวลาและเคี้ยวให้ละเอียด`;
+          health = `พลังธาตุทอง-ไม้ปะทะกัน (${mB} ปะทะ ${taiSuiBranch.zh}): ระวังอาการปวดเมื่อยกระดูก ข้อต่อ เส้นเอ็น กล้ามเนื้อ และระมัดระวังเป็นพิเศษขณะขับขี่ยานพาหนะหรือเล่นกีฬา`;
+        } else if (hasEarthsPunishment) {
+          health = `อิทธิพลซาเฮ้งธาตุดินครบ 3 คลัง (丑-未-戌): ระวังระบบทางเดินอาหาร กระเพาะ ม้าม กรดไหลย้อน และอาการท้องอืด ควรรับประทานอาหารตรงเวลาและเคี้ยวให้ละเอียด`;
+        } else if (isHeavyEarth) {
+          health = `ธาตุดินหนาแน่น (${mB}-${taiSuiBranch.zh}): ระวังระบบย่อยอาหาร กรดไหลย้อน ความเหนื่อยล้า และอาการบวมน้ำ ควรเลี่ยงอาหารมันจัดและออกกำลังกายเบาๆ`;
         } else if (hasBullyingPunishment) {
-          health = `อิทธิพลซาเฮ้ง (寅-巳-申): ระวังความเครียดสะสม อาการอักเสบในร่างกาย และอุบัติเหตุจากการเดินทาง ควรบริจาคโลหิตหรือทำบุญเพื่อเสริมมงคล`;
+          health = `อิทธิพลซาเฮ้ง (${Array.from(distinctBullying).join('-')}): ระวังความเครียดสะสม อาการอักเสบในร่างกาย และอุบัติเหตุจากการเดินทาง ควรพักผ่อนและไม่เร่งรีบ`;
         } else if (clashDay || clashTaiSui) {
           health = `ระวังความเหนื่อยล้าสะสมจากการเดินทางและความเร่งรีบ จัดสรรเวลาพักผ่อนให้เพียงพอและหมั่นฝึกการหายใจลึกๆ`;
         } else {
