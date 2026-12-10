@@ -1208,6 +1208,46 @@
         }
       };
 
+      // Helper: 12-Month Color-Coded Overview Strip (ดี · กลาง · ระวัง · ไม่ดี)
+      const RATING_META = {
+        auspicious: { tier: 'good',    short: 'ดี',     label: 'ดี / มงคล' },
+        normal:     { tier: 'mid',     short: 'กลาง',   label: 'กลาง / ราบรื่น' },
+        volatile:   { tier: 'caution', short: 'ระวัง',  label: 'ผันผวน / ระวัง' },
+        clash:      { tier: 'bad',     short: 'ไม่ดี',  label: 'ไม่ดี / ชงปะทะ' }
+      };
+      const buildMonthsColorOverview = (highlightRange) => {
+        if (!months || months.length === 0) return '';
+        const counts = { good: 0, mid: 0, caution: 0, bad: 0 };
+        months.forEach(m => {
+          const rm = RATING_META[m.ratingType] || RATING_META.normal;
+          counts[rm.tier]++;
+        });
+        const cells = months.map((m, idx) => {
+          const rm = RATING_META[m.ratingType] || RATING_META.normal;
+          const mShort = (m.solarTh || m.labelDate || '').split(' ')[0];
+          const inRange = highlightRange && idx >= highlightRange[0] && idx < highlightRange[1];
+          return `
+            <div class="eb-m12-cell tier-${rm.tier} ${inRange ? 'is-cur' : ''}">
+              <span class="eb-m12-mo">${escapeHtml(mShort)}</span>
+              <span class="eb-m12-gz">${m.stem.zh}${m.branch.zh}</span>
+              <span class="eb-m12-st">${rm.short}</span>
+            </div>
+          `;
+        }).join('');
+        return `
+          <div class="eb-m12-overview-box">
+            <div class="eb-m12-legend">
+              <span class="eb-m12-leg-title">ภาพรวมเกณฑ์ดวง 12 เดือน (${cfg.targetYear}):</span>
+              <span class="eb-m12-pill tier-good"><i class="eb-m12-dot"></i> ดี (${counts.good})</span>
+              <span class="eb-m12-pill tier-mid"><i class="eb-m12-dot"></i> กลาง (${counts.mid})</span>
+              <span class="eb-m12-pill tier-caution"><i class="eb-m12-dot"></i> ระวัง (${counts.caution})</span>
+              <span class="eb-m12-pill tier-bad"><i class="eb-m12-dot"></i> ไม่ดี/ชง (${counts.bad})</span>
+            </div>
+            <div class="eb-m12-strip">${cells}</div>
+          </div>
+        `;
+      };
+
       // ---- CHAPTER: เจาะลึกดวงรายปี (5 หมวดชัดเจน: ภาพรวมชีวิต · การงาน · การเงิน · ความรัก · สุขภาพ) ----
       chapterRenderers.annual = () => {
         if (!annual) return;
@@ -1267,6 +1307,8 @@
                 </div>
               </div>
             </div>
+
+            ${buildMonthsColorOverview(null)}
           `
         });
       };
@@ -1274,14 +1316,16 @@
       // ---- CHAPTER: แผนที่ชีวิต 12 เดือน — ครบทั้ง 5 หมวดทุกเดือน (4 ไตรมาส / 4 หน้า A4) ----
       chapterRenderers.months = () => {
         if (months.length === 0) return;
-        const renderQuarterPage = (slice, qIdx, qTitle, pageId) => {
+        const renderQuarterPage = (slice, qIdx, qTitle, pageId, startIdx) => {
           const cardsHtml = slice.map(m => {
             const gregMonth = ((m.index + 1) % 12) + 1;
             const gregYear = m.index === 11 ? (cfg.targetYear + 1) : cfg.targetYear;
             const tsDates = this.computePersonalMonthDates(tsPerson, gregYear, gregMonth);
+            const rm = RATING_META[m.ratingType] || RATING_META.normal;
+            const cleanShort = String(m.ratingBadgeShort || m.ratingBadge || 'สมดุล').replace(/^[⭐⚠️🚨⚡]\s*/u, '');
 
             return `
-              <div class="eb-mfull-card ${m.ratingType || ''}">
+              <div class="eb-mfull-card tier-${rm.tier} ${m.ratingType || ''}">
                 <div class="eb-mfull-head">
                   <div class="eb-mfull-title-wrap">
                     <span class="eb-mfull-gz el-${m.stem.element}">${m.stem.zh}${m.branch.zh}</span>
@@ -1290,7 +1334,10 @@
                       <div class="eb-mfull-sub">ดาวประจำเดือน: ${m.stemGod ? m.stemGod.zh + ' (' + m.stemGod.th + ')' : ''} · ${m.stem.th} ${m.branch.th}</div>
                     </div>
                   </div>
-                  <span class="eb-m-badge">${escapeHtml(m.ratingBadgeShort || m.ratingBadge || 'สมดุล')}</span>
+                  <div class="eb-mfull-status-wrap">
+                    <span class="eb-mfull-tier-tag tier-${rm.tier}">${rm.short}</span>
+                    <span class="eb-mfull-detail-tag tier-${rm.tier}">${escapeHtml(cleanShort)}</span>
+                  </div>
                 </div>
 
                 <div class="eb-mfull-overview">
@@ -1327,22 +1374,23 @@
           pages.push({
             id: pageId,
             body: `
-              <div class="eb-ch-header" style="margin-bottom:10px;padding-bottom:7px;">
+              <div class="eb-ch-header" style="margin-bottom:7px;padding-bottom:6px;">
                 <div>
                   <span class="eb-ch-kicker">CHAPTER ${String(chMap.months).padStart(2, '0')} · 12-MONTH FORECAST — QUARTER ${qIdx}/4</span>
-                  <h2 class="eb-ch-title" style="font-size:18px;">เจาะลึกดวงรายเดือน 5 หมวดชีวิต — ${qTitle}</h2>
+                  <h2 class="eb-ch-title" style="font-size:17.5px;">เจาะลึกดวงรายเดือน 5 หมวดชีวิต — ${qTitle}</h2>
                 </div>
                 <span class="eb-ch-zh">流月详解</span>
               </div>
+              ${buildMonthsColorOverview([startIdx, startIdx + slice.length])}
               <div class="eb-mfull-stack">${cardsHtml}</div>
             `
           });
         };
 
-        renderQuarterPage(months.slice(0, 3), 1, `ไตรมาส 1 (เดือนสารท 1–3 · ปี ${cfg.targetYear})`, 'ebChMonths1');
-        renderQuarterPage(months.slice(3, 6), 2, `ไตรมาส 2 (เดือนสารท 4–6 · ปี ${cfg.targetYear})`, 'ebChMonths2');
-        renderQuarterPage(months.slice(6, 9), 3, `ไตรมาส 3 (เดือนสารท 7–9 · ปี ${cfg.targetYear})`, 'ebChMonths3');
-        renderQuarterPage(months.slice(9, 12), 4, `ไตรมาส 4 (เดือนสารท 10–12 · ปี ${cfg.targetYear})`, 'ebChMonths4');
+        renderQuarterPage(months.slice(0, 3), 1, `ไตรมาส 1 (เดือนสารท 1–3 · ปี ${cfg.targetYear})`, 'ebChMonths1', 0);
+        renderQuarterPage(months.slice(3, 6), 2, `ไตรมาส 2 (เดือนสารท 4–6 · ปี ${cfg.targetYear})`, 'ebChMonths2', 3);
+        renderQuarterPage(months.slice(6, 9), 3, `ไตรมาส 3 (เดือนสารท 7–9 · ปี ${cfg.targetYear})`, 'ebChMonths3', 6);
+        renderQuarterPage(months.slice(9, 12), 4, `ไตรมาส 4 (เดือนสารท 10–12 · ปี ${cfg.targetYear})`, 'ebChMonths4', 9);
       };
 
       // ---- CHAPTER: QI MEN DUN JIA 3 VICTORIES & ANNUAL FORMATIONS (ZHIRUN) ----

@@ -1883,33 +1883,164 @@ body.reader-mode .eb-reader-toc-sidebar {
 }
 
 /* ==========================================================================
+   CHAPTER 3 & 4: 12-MONTH COLOR OVERVIEW STRIP (ดี · กลาง · ระวัง · ไม่ดี)
+   ========================================================================== */
+.eb-m12-overview-box {
+  margin: 8px 0 9px;
+  padding: 6px 8px;
+  border: 1px solid var(--eb-border-strong);
+  background: #ffffff;
+  break-inside: avoid;
+}
+
+.eb-m12-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 5px;
+  font-size: 9.8px;
+  color: var(--eb-ink);
+}
+
+.eb-m12-leg-title {
+  font-weight: 500;
+  color: var(--eb-ink);
+  margin-right: 2px;
+}
+
+.eb-m12-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  font-size: 9.5px;
+  font-weight: 500;
+  border: 1px solid transparent;
+}
+.eb-m12-dot {
+  width: 7px;
+  height: 7px;
+  display: inline-block;
+}
+.eb-m12-pill.tier-good    { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+.eb-m12-pill.tier-good .eb-m12-dot    { background: #059669; }
+.eb-m12-pill.tier-mid     { background: #f1f5f9; border-color: #cbd5e1; color: #334155; }
+.eb-m12-pill.tier-mid .eb-m12-dot     { background: #64748b; }
+.eb-m12-pill.tier-caution { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.eb-m12-pill.tier-caution .eb-m12-dot { background: #d97706; }
+.eb-m12-pill.tier-bad     { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+.eb-m12-pill.tier-bad .eb-m12-dot     { background: #dc2626; }
+
+.eb-m12-strip {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 3px;
+}
+
+.eb-m12-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 2px;
+  border: 1px solid var(--eb-border);
+  border-top: 2.5px solid #94a3b8;
+  text-align: center;
+  line-height: 1.15;
+}
+.eb-m12-cell.tier-good    { background: #ecfdf5; border-color: #a7f3d0; border-top-color: #059669; color: #065f46; }
+.eb-m12-cell.tier-mid     { background: #f8fafc; border-color: #cbd5e1; border-top-color: #64748b; color: #334155; }
+.eb-m12-cell.tier-caution { background: #fffbeb; border-color: #fde68a; border-top-color: #d97706; color: #92400e; }
+.eb-m12-cell.tier-bad     { background: #fef2f2; border-color: #fecaca; border-top-color: #dc2626; color: #991b1b; }
+.eb-m12-cell.is-cur {
+  outline: 1.5px solid var(--eb-ink);
+  outline-offset: -1px;
+}
+
+.eb-m12-mo {
+  font-size: 8.5px;
+  font-weight: 500;
+}
+.eb-m12-gz {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 11px;
+  font-weight: 600;
+  margin: 1px 0;
+}
+.eb-m12-st {
+  font-size: 8px;
+  font-weight: 500;
+}
+
+/* ==========================================================================
    CHAPTER 4: 12-MONTH 5-CATEGORY DETAILED CARDS (3 MONTHS PER A4 PAGE)
    ========================================================================== */
 .eb-mfull-stack {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .eb-mfull-card {
   border: 1px solid var(--eb-border-strong);
-  border-left: 3.5px solid #94a3b8;
+  border-left: 4px solid #64748b;
   background: #ffffff;
-  padding: 9px 11px;
+  padding: 0 0 8px 0;
   break-inside: avoid;
 }
-.eb-mfull-card.auspicious { border-left-color: var(--eb-good); background: #fcfffe; }
-.eb-mfull-card.clash { border-left-color: var(--eb-bad); background: #fffcfc; }
+.eb-mfull-card.tier-good    { border-color: #a7f3d0; border-left-color: #059669; }
+.eb-mfull-card.tier-mid     { border-color: #cbd5e1; border-left-color: #64748b; }
+.eb-mfull-card.tier-caution { border-color: #fde68a; border-left-color: #d97706; }
+.eb-mfull-card.tier-bad     { border-color: #fecaca; border-left-color: #dc2626; }
 
 .eb-mfull-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid #f1f5f9;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--eb-border);
   margin-bottom: 6px;
+  background: #f8fafc;
 }
+.eb-mfull-card.tier-good .eb-mfull-head    { background: #ecfdf5; border-bottom-color: #a7f3d0; }
+.eb-mfull-card.tier-mid .eb-mfull-head     { background: #f1f5f9; border-bottom-color: #cbd5e1; }
+.eb-mfull-card.tier-caution .eb-mfull-head { background: #fffbeb; border-bottom-color: #fde68a; }
+.eb-mfull-card.tier-bad .eb-mfull-head     { background: #fef2f2; border-bottom-color: #fecaca; }
+
+.eb-mfull-status-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  flex-shrink: 0;
+}
+
+.eb-mfull-tier-tag {
+  padding: 2px 7px;
+  font-size: 10px;
+  font-weight: 500;
+  color: #ffffff;
+  background: #475569;
+}
+.eb-mfull-tier-tag.tier-good    { background: #059669; }
+.eb-mfull-tier-tag.tier-mid     { background: #475569; }
+.eb-mfull-tier-tag.tier-caution { background: #d97706; }
+.eb-mfull-tier-tag.tier-bad     { background: #dc2626; }
+
+.eb-mfull-detail-tag {
+  padding: 2px 7px;
+  font-size: 9.8px;
+  font-weight: 500;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-left: none;
+  color: #334155;
+}
+.eb-mfull-detail-tag.tier-good    { border-color: #a7f3d0; color: #065f46; }
+.eb-mfull-detail-tag.tier-mid     { border-color: #cbd5e1; color: #334155; }
+.eb-mfull-detail-tag.tier-caution { border-color: #fde68a; color: #92400e; }
+.eb-mfull-detail-tag.tier-bad     { border-color: #fecaca; color: #991b1b; }
 
 .eb-mfull-title-wrap {
   display: flex;
@@ -1919,51 +2050,54 @@ body.reader-mode .eb-reader-toc-sidebar {
 
 .eb-mfull-gz {
   font-family: 'Noto Serif SC', serif;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 600;
-  padding: 2px 7px;
-  background: #fafafa;
+  padding: 2px 6px;
+  background: #ffffff;
   border: 1px solid var(--eb-border-strong);
   line-height: 1.15;
 }
 
 .eb-mfull-title {
-  font-size: 12px;
+  font-size: 11.8px;
   font-weight: 600;
   color: var(--eb-ink);
 }
 .eb-mfull-title small {
   font-weight: 400;
   color: var(--eb-muted);
-  font-size: 10px;
+  font-size: 9.8px;
 }
 
 .eb-mfull-sub {
-  font-size: 10px;
+  font-size: 9.8px;
   color: var(--eb-muted);
 }
 
 .eb-mfull-overview {
-  font-size: 10.5px;
+  font-size: 10.2px;
   color: var(--eb-ink);
   background: #fafafa;
   border: 1px solid var(--eb-border);
-  padding: 5px 8px;
-  margin-bottom: 6px;
-  line-height: 1.45;
+  padding: 4px 8px;
+  margin: 0 10px 6px;
+  line-height: 1.42;
 }
+.eb-mfull-card.tier-good .eb-mfull-overview    { background: #f6fef9; border-color: #d1fae5; }
+.eb-mfull-card.tier-caution .eb-mfull-overview { background: #fffdf5; border-color: #fef3c7; }
+.eb-mfull-card.tier-bad .eb-mfull-overview     { background: #fffafa; border-color: #fee2e2; }
 
 .eb-mfull-4grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px 10px;
-  margin-bottom: 6px;
+  gap: 5px 10px;
+  margin: 0 10px 5px;
 }
 
 .eb-mfull-cat {
-  font-size: 10.2px;
+  font-size: 10px;
   color: var(--eb-ink-soft);
-  line-height: 1.42;
+  line-height: 1.4;
 }
 
 .eb-mfull-cat-lbl {
@@ -1972,7 +2106,7 @@ body.reader-mode .eb-reader-toc-sidebar {
   gap: 4px;
   font-weight: 500;
   color: var(--eb-ink);
-  font-size: 10.3px;
+  font-size: 10.1px;
   margin-bottom: 1px;
 }
 
@@ -1981,13 +2115,13 @@ body.reader-mode .eb-reader-toc-sidebar {
 }
 
 .eb-mfull-dates {
-  padding-top: 5px;
+  padding: 5px 10px 0;
   border-top: 1px dashed var(--eb-border);
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 4px 12px;
-  font-size: 9.8px;
+  font-size: 9.6px;
 }
 .eb-mfull-dates .good-line { color: #065f46; }
 .eb-mfull-dates .bad-line { color: #991b1b; }
