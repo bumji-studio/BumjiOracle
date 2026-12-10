@@ -357,11 +357,15 @@
         year: buildPillar(yearStem, yearBranch, yrStemIdx, yrBranchIdx, 'เสาปี (Year)', 'บรรพบุรุษ สังคมภายนอก วัยเด็ก (0-16 ปี) ภาพลักษณ์แรกพบ')
       };
 
-      // 5. Five Elements Calculation — สูตรชั่งน้ำหนักดวงแบบละเอียด (สำนักลิ้มแชเล้ง · การชั่งน้ำหนักดวง.pdf)
-      // กฎสำนักลิ้มแชเล้ง:
-      // 1) ใช้ราศีบนทุกตัว (1.0/ตัว) + ราศีแฝงในราศีล่าง (ตามน้ำหนัก h.weight รวม 1.0/เสา) — ตัดเสายามทิ้งเมื่อไม่ทราบเวลาเกิด!
-      // 2) ตัวคูณฤดูกาล (月令): ธาตุเดียวกับฐานเดือน × 2.0 | ธาตุที่ฐานเดือนให้กำเนิด × 1.5 | ธาตุที่ดิถีถ่ายเท (Output) × 0.5 | อื่นๆ × 1.0
+      // 5. Five Elements Calculation — สูตรชั่งน้ำหนักดวงแบบละเอียด (สำนักลิ้มแชเล้ง · การชั่งน้ำหนักดวง.pdf + ทฤษฎีที่ 01/04)
+      // กฎสำนักลิ้มแชเล้งที่ถูกต้อง:
+      // 1) ชั่งพลัง "7 ตัวรอบดิถี" (ราศีบน 3 ตัวที่ไม่ใช่ดิถี + ราศีแฝงในราศีล่าง 4 เสา — ตัดเสายามทิ้งเมื่อไม่ทราบเวลาเกิด)
+      //    ไม่เอาตัวดิถี (Day Master) มารับโบนัสคูณฤดูกาล และห้ามนำการภาคี (ฮะ) มานับเป็นคะแนนกำลังดวง (ทฤษฎีที่ 01 & 04)
+      // 2) ตัวคูณฤดูกาล (月令):
+      //    - ธาตุเดียวกับฐานเดือน × 2.0 | ธาตุที่ฐานเดือนให้กำเนิด × 1.5 | ธาตุที่ดิถีถ่ายเท (Output) × 0.5 | อื่นๆ × 1.0
+      //    - ข้อยกเว้นธรรมชาติ 燥土不生金: เดือน 未 (ก.ค. ปลายฤดูร้อน ดินแห้งร้อน) ไฟฤดูร้อนยังคงพลัง × 1.5 และดินแห้งไม่ให้กำเนิดทอง × 1.5 (ทอง = × 1.0)
       const activeStems = isUnknownTime ? [dayStem, monthStem, yearStem] : [hourStem, dayStem, monthStem, yearStem];
+      const surroundingStems = isUnknownTime ? [monthStem, yearStem] : [hourStem, monthStem, yearStem];
       const activeBranches = isUnknownTime ? [dayBranch, monthBranch, yearBranch] : [hourBranch, dayBranch, monthBranch, yearBranch];
 
       const dmElement = dayStem.element;
@@ -375,9 +379,17 @@
 
       const elementMultipliers = { wood: 1.0, fire: 1.0, earth: 1.0, metal: 1.0, water: 1.0 };
       elementMultipliers[outputElement] = 0.5;
-      elementMultipliers[seasonGenElement] = 1.5;
-      elementMultipliers[seasonElement] = 2.0; // ฐานเดือน (月令) มีอำนาจสูงสุดเสมอ
+      if (monthBranch.zh === '未') {
+        // 未 = ปลายฤดูร้อน (燥土 ดินแห้งร้อน): ดิน ×2.0, ไฟฤดูร้อน ×1.5, ทองไม่ได้โบนัส 1.5 (燥土不生金)
+        elementMultipliers.fire = 1.5;
+        elementMultipliers.earth = 2.0;
+      } else {
+        elementMultipliers[seasonGenElement] = 1.5;
+        elementMultipliers[seasonElement] = 2.0; // ฐานเดือน (月令) มีอำนาจสูงสุดเสมอ
+      }
 
+      // 5.0A คะแนนชั่งน้ำหนักกำลังดวงบริสุทธิ์ (7 ตัวรอบดิถี — ไม่นับตัวดิถีเอง และไม่เอาการภาคีมาปนตามทฤษฎีที่ 01 & 04)
+      const strengthRawCounts = { wood: 0, fire: 0, earth: 0, metal: 0, water: 0 };
       const rawElementCounts = { wood: 0, fire: 0, earth: 0, metal: 0, water: 0 };
       const rawStemYangYin = {
         wood: { yang: 0, yin: 0 },
@@ -393,21 +405,31 @@
           if (rawStemYangYin[s.element]) rawStemYangYin[s.element][s.polarity] += 1.0;
         }
       });
+      surroundingStems.forEach(s => {
+        if (s && s.element) {
+          strengthRawCounts[s.element] += 1.0;
+        }
+      });
       activeBranches.forEach(b => {
         if (b && b.hidden) {
           b.hidden.forEach(h => {
             const sObj = STEMS.find(s => s.zh === h.stem);
             if (sObj && rawElementCounts[sObj.element] !== undefined) {
               rawElementCounts[sObj.element] += h.weight;
+              strengthRawCounts[sObj.element] += h.weight;
               if (rawStemYangYin[sObj.element]) rawStemYangYin[sObj.element][sObj.polarity] += h.weight;
             }
           });
         }
       });
 
+      const strengthWeightedScores = { wood: 0, fire: 0, earth: 0, metal: 0, water: 0 };
       const elementScores = { wood: 0, fire: 0, earth: 0, metal: 0, water: 0 };
       for (const el in rawElementCounts) {
-        elementScores[el] = +(rawElementCounts[el] * elementMultipliers[el]).toFixed(3);
+        strengthWeightedScores[el] = +(strengthRawCounts[el] * elementMultipliers[el]).toFixed(3);
+        // Display elementScores includes DM at 1.0 base + weighted surrounding elements
+        const dmBase = (el === dmElement) ? 1.0 : 0;
+        elementScores[el] = +(dmBase + strengthWeightedScores[el]).toFixed(3);
       }
 
       // 5.1 Branch Combinations & Transformations (การภาคีแปรธาตุ: 六合 / 半三合 / 三合 / 三會 化神 — ตามทฤษฎีที่ 39 & 46)
@@ -523,10 +545,12 @@
         elementPercentages[el] = Math.round((elementScores[el] / totalScore) * 100);
       }
 
-      // 6. Day Master Strength (身強 vs 身弱) + Special Patterns (从格 / 专旺格 — สำนักลิ้มแชเล้ง & ทฤษฎีที่ 18)
-      const supportingScore = +((elementScores[dmElement] || 0) + (elementScores[resourceElement] || 0)).toFixed(2);
-      const drainingScore = +((elementScores[powerElement] || 0) + (elementScores[outputElement] || 0) + (elementScores[wealthElement] || 0)).toFixed(2);
-      const supportPercentage = Math.round((supportingScore / totalScore) * 100);
+      // 6. Day Master Strength (身強 vs 身弱) + Special Patterns (从格 / 专旺格 — สำนักลิ้มแชเล้ง & ทฤษฎีที่ 01/04/18)
+      // ใช้ strengthWeightedScores บริสุทธิ์จาก 7 ตัวรอบดิถี (ไม่รวมตัวดิถีเอง และไม่นำการภาคีมาบิดเบือนกำลังดวงตามทฤษฎีที่ 01 & 04)
+      const strengthTotal = Object.values(strengthWeightedScores).reduce((a, b) => a + b, 0) || 1;
+      const supportingScore = +((strengthWeightedScores[dmElement] || 0) + (strengthWeightedScores[resourceElement] || 0)).toFixed(2);
+      const drainingScore = +((strengthWeightedScores[powerElement] || 0) + (strengthWeightedScores[outputElement] || 0) + (strengthWeightedScores[wealthElement] || 0)).toFixed(2);
+      const supportPercentage = Math.round((supportingScore / strengthTotal) * 100);
 
       // Detect Cong Ge (ดวงสละดิถี 从格): zero other Companion/Resource stems and zero Companion/Resource Main/Secondary branch qi
       const otherStems = isUnknownTime ? [monthStem, yearStem] : [hourStem, monthStem, yearStem];
