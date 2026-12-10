@@ -1463,15 +1463,15 @@ body.reader-mode .eb-reader-toc-sidebar {
 .eb-pcal-wd.sat { color: #2563eb; }
 
 .eb-pcal-cell {
-  min-height: 45px;
-  padding: 3px 4px;
+  min-height: 52px;
+  padding: 2.5px 3.5px;
   border-right: 1px solid #e2e8f0;
   border-bottom: 1px solid #e2e8f0;
   background: #ffffff;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 1px;
+  gap: 1.5px;
 }
 .eb-pcal-cell:nth-child(7n) { border-right: none; }
 .eb-pcal-cell.empty { background: #fafafa; }
@@ -1487,7 +1487,7 @@ body.reader-mode .eb-reader-toc-sidebar {
 }
 
 .eb-pcal-c-num {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
   color: var(--eb-ink);
   line-height: 1;
@@ -1497,25 +1497,33 @@ body.reader-mode .eb-reader-toc-sidebar {
 
 .eb-pcal-c-gz {
   font-family: 'Noto Serif SC', serif;
-  font-size: 9px;
+  font-size: 8.5px;
   color: #64748b;
 }
 
+.eb-pcal-c-mid,
+.eb-pcal-c-off-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  line-height: 1.1;
+}
+
 .eb-pcal-c-off {
-  font-size: 8.5px;
+  font-size: 8px;
   font-weight: 500;
   color: #334155;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  line-height: 1.15;
 }
 .eb-pcal-c-off.danger { color: #dc2626; }
 .eb-pcal-c-off.great { color: #047857; }
 
 .eb-pcal-c-tag {
-  font-size: 7.8px;
-  line-height: 1.15;
+  font-size: 7.2px;
+  line-height: 1.1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1525,12 +1533,137 @@ body.reader-mode .eb-reader-toc-sidebar {
 .eb-pcal-c-tag.good { color: #047857; font-weight: 500; }
 .eb-pcal-c-tag.bad { color: #dc2626; font-weight: 500; }
 
+/* Icon Index Page + Compact Activity Icons inside E-Book 12-Month Calendar */
+.eb-idx-sign {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  font-size: 10px;
+  font-weight: 500;
+}
+.eb-idx-sign.good { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+.eb-idx-sign.bad { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+
+.eb-icon-index-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+  margin-bottom: 14px;
+}
+
+.eb-icon-idx-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 9px;
+  border: 1px solid var(--eb-border);
+  background: #ffffff;
+  font-size: 11px;
+  color: var(--eb-ink);
+}
+
+.eb-icon-idx-glyph {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.eb-icon-idx-glyph.good { background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; }
+.eb-icon-idx-glyph.bad { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+
+.eb-icon-idx-lbl {
+  font-size: 11px;
+  color: var(--eb-ink-soft);
+}
+
+.eb-off-index-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.eb-off-idx-item {
+  padding: 6px 8px;
+  border: 1px solid var(--eb-border);
+  border-top: 2px solid #94a3b8;
+  background: #fafafa;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.eb-off-idx-item.officer-great { border-top-color: #059669; background: #fcfffe; }
+.eb-off-idx-item.officer-auspicious { border-top-color: #4f46e5; }
+.eb-off-idx-item.officer-caution { border-top-color: #d97706; }
+.eb-off-idx-item.officer-danger { border-top-color: #dc2626; background: #fffcfc; }
+
+.eb-off-idx-head { font-size: 10.5px; color: var(--eb-ink); }
+.eb-off-idx-desc { font-size: 9.5px; color: var(--eb-muted); line-height: 1.35; }
+
+/* Activity Icon Rows inside each Day Cell of Chapter 7 */
+.eb-pcal-cell {
+  min-height: 54px;
+}
+
+.eb-pcal-c-off-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+}
+
+.eb-pcal-acts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 2px;
+}
+
+.eb-pcal-act-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  line-height: 1;
+}
+
+.eb-pcal-sign {
+  width: 10px;
+  height: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 6.5px;
+  flex-shrink: 0;
+}
+.eb-pcal-sign.good { background: #059669; color: #ffffff; }
+.eb-pcal-sign.bad { background: #dc2626; color: #ffffff; }
+
+.eb-pcal-ic-list {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px;
+  font-size: 8.5px;
+}
+.eb-pcal-act-row.good .eb-pcal-ic-list { color: #047857; }
+.eb-pcal-act-row.bad .eb-pcal-ic-list { color: #e11d48; }
+
+.eb-pcal-no-imp {
+  font-size: 7.5px;
+  color: #dc2626;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 @media (max-width: 768px) {
-  .eb-pcal-month-block {
-    overflow-x: auto;
-  }
-  .eb-pcal-grid {
-    min-width: 560px;
+  .eb-icon-index-grid,
+  .eb-off-index-grid {
+    grid-template-columns: 1fr;
   }
 }
 

@@ -1880,6 +1880,35 @@
       const personalHours = (dayInfo.hours || []).map(h => TongShuEngine.evaluatePersonalHour(h, person));
       const bestHoursCount = personalHours.filter(h => h.tier === 'best' || h.tier === 'good').length;
 
+      // Personalize Good / Bad Activity Icons (real TongShu icons adjusted for Personal Breaker / Day Clash / Nobleman / Prosperity)
+      const pGoodSet = new Set((dayInfo.dayGoodIcons || []).map(ic => ic.key));
+      const pBadSet = new Set((dayInfo.dayBadIcons || []).map(ic => ic.key));
+      const notSuitablePersonal = !!(isPersonalBreaker || dayInfo.notSuitableImportant);
+
+      if (isPersonalBreaker) {
+        pGoodSet.clear();
+        pGoodSet.add('rest');
+        pGoodSet.add('prayer');
+        ['business', 'contract', 'wedding', 'finance', 'property', 'travel'].forEach(k => pBadSet.add(k));
+      } else {
+        if (isDayPillarClash) {
+          ['wedding', 'love', 'contract'].forEach(k => { pGoodSet.delete(k); pBadSet.add(k); });
+        }
+        if (isNobleDM && !dayInfo.notSuitableImportant) {
+          pGoodSet.add('meeting');
+          pBadSet.delete('meeting');
+        }
+        if (dbIdx === person.prosperityBranch && !dayInfo.notSuitableImportant) {
+          pGoodSet.add('finance');
+          pBadSet.delete('finance');
+        }
+      }
+      pBadSet.forEach(k => pGoodSet.delete(k));
+      if (pGoodSet.size === 0) pGoodSet.add('rest');
+
+      const personalGoodIcons = Array.from(pGoodSet).map(k => ({ key: k, ...CAL_ACTIVITY_ICONS[k] }));
+      const personalBadIcons = Array.from(pBadSet).map(k => ({ key: k, ...CAL_ACTIVITY_ICONS[k] }));
+
       return {
         dayInfo,
         score,
@@ -1888,9 +1917,12 @@
         verdictDesc,
         isPersonalBreaker,
         isDayPillarClash,
+        notSuitablePersonal,
         positives,
         cautions,
         shortBadges: shortBadges.slice(0, 3),
+        personalGoodIcons,
+        personalBadIcons,
         personalHours,
         bestHoursCount
       };
@@ -1899,6 +1931,7 @@
 
   // Expose engine to window
   TongShuEngine.DAY_OFFICERS = DAY_OFFICERS;
+  TongShuEngine.CAL_ACTIVITY_ICONS = CAL_ACTIVITY_ICONS;
   window.TongShuEngine = TongShuEngine;
 
   // ==========================================================================
@@ -3434,6 +3467,31 @@
         });
       }
 
+      // Render Activity Icons Legend (Icon Index) above Personal Calendar Grid
+      let pLegendStrip = document.getElementById('tsPersonalCalIconLegend');
+      if (!pLegendStrip && this.el.personalCalGrid.parentElement) {
+        pLegendStrip = document.createElement('div');
+        pLegendStrip.id = 'tsPersonalCalIconLegend';
+        pLegendStrip.className = 'ts-cal-icon-legend';
+        this.el.personalCalGrid.parentElement.insertBefore(pLegendStrip, this.el.personalCalGrid);
+      }
+      if (pLegendStrip) {
+        const legendKeys = ['contract', 'business', 'finance', 'meeting', 'love', 'wedding', 'travel', 'property', 'renovation', 'demolish', 'medical', 'study', 'prayer', 'lawsuit', 'funeral', 'rest'];
+        pLegendStrip.innerHTML = `
+          <div class="ts-cal-legend-title">
+            <span class="ts-cal-leg-badge good"><i class="fa-solid fa-plus"></i> เหมาะทำ (宜)</span>
+            <span class="ts-cal-leg-badge bad"><i class="fa-solid fa-minus"></i> ไม่เหมาะทำ / ควรเลี่ยง (忌)</span>
+            <span class="ts-cal-leg-hint">Icon Index (16 กิจกรรม) · ชี้เมาส์ที่ไอคอนเพื่อดูชื่อกิจกรรม · คลิกวันที่เพื่อดูฤกษ์ 12 ชั่วยามเฉพาะดวง</span>
+          </div>
+          <div class="ts-cal-legend-icons">
+            ${legendKeys.map(k => {
+              const item = CAL_ACTIVITY_ICONS[k];
+              return `<span class="ts-cal-legend-item" title="${item.label}"><i class="fa-solid ${item.icon}"></i> ${item.label.split(' / ')[0]}</span>`;
+            }).join('')}
+          </div>
+        `;
+      }
+
       // Render 7-Column Personal Monthly Calendar Grid
       const weekdaysHeader = `
         <div class="ts-cal-cell-header sunday">อาทิตย์</div>
@@ -3479,6 +3537,29 @@
         ].filter(Boolean).join(' ');
 
         const badgesHtml = ev.shortBadges.map(b => `<span class="ts-pcal-tag ${b.type}">${b.text}</span>`).join('');
+        const pGoodIconsHtml = (ev.personalGoodIcons && ev.personalGoodIcons.length > 0)
+          ? `
+            <div class="ts-cal-act-row good">
+              <span class="ts-cal-act-sign good" title="เหมาะทำ"><i class="fa-solid fa-plus"></i></span>
+              <div class="ts-cal-icons-wrap">
+                ${ev.personalGoodIcons.map(ic => `<span class="ts-cal-icon good" title="เหมาะทำ: ${ic.label}"><i class="fa-solid ${ic.icon}"></i></span>`).join('')}
+              </div>
+            </div>
+          ` : '';
+        const pBadContentHtml = ev.notSuitablePersonal
+          ? `<span class="ts-cal-not-suitable-txt">${ev.isPersonalBreaker ? 'ชงดวง · เลี่ยงงานใหญ่' : 'ไม่เหมาะงานสำคัญ'}</span>`
+          : `
+            <div class="ts-cal-icons-wrap">
+              ${(ev.personalBadIcons || []).map(ic => `<span class="ts-cal-icon bad" title="ไม่เหมาะทำ: ${ic.label}"><i class="fa-solid ${ic.icon}"></i></span>`).join('')}
+            </div>
+          `;
+        const pBadIconsHtml = (ev.notSuitablePersonal || (ev.personalBadIcons && ev.personalBadIcons.length > 0))
+          ? `
+            <div class="ts-cal-act-row bad">
+              <span class="ts-cal-act-sign bad" title="ไม่เหมาะทำ"><i class="fa-solid fa-minus"></i></span>
+              ${pBadContentHtml}
+            </div>
+          ` : '';
 
         cellsHtml += `
           <div class="${cls}" data-iso="${iso}">
@@ -3499,6 +3580,11 @@
 
             <div class="ts-pcal-tags-wrap">
               ${badgesHtml || `<span class="ts-pcal-tag muted">${info.isClassicHuangDao ? 'หวงเต้า' : 'เฮยเต้า'}</span>`}
+            </div>
+
+            <div class="ts-cal-ml-acts">
+              ${pGoodIconsHtml}
+              ${pBadIconsHtml}
             </div>
 
             <div class="ts-cal-ml-footer">

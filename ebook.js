@@ -526,7 +526,7 @@
       }
       if (cfg.sections.pcal) {
         chMap.pcal = chNum++;
-        tocEntries.push({ id: 'ebChPCal1', num: String(chMap.pcal).padStart(2, '0'), label: `ฤกษ์ยามมงคลประจำตัว · ปฏิทิน 12 เดือน ปี ${yrBe} (TongShu)` });
+        tocEntries.push({ id: 'ebChPCalIndex', num: String(chMap.pcal).padStart(2, '0'), label: `ฤกษ์ยามมงคลประจำตัว · Icon Index & ปฏิทิน 12 เดือน (${yrBe})` });
       }
 
       // ---- PAGE 1: COVER PAGE ----
@@ -1172,12 +1172,76 @@
         });
       }
 
-      // ---- CHAPTER 7 (6 A4 PAGES — 2 MONTHS/PAGE): ปฏิทินฤกษ์ยามมงคลประจำตัว 12 เดือน (Tong Shu & Date Selection ล้วน) ----
+      // ---- CHAPTER 7 (ICON INDEX PAGE + 6 A4 CALENDAR PAGES): ปฏิทินฤกษ์ยามมงคลประจำตัว 12 เดือน (Tong Shu & Date Selection ล้วน) ----
       if (cfg.sections.pcal && tsPerson && window.TongShuEngine) {
         const zodiacNames = ['ชวด', 'ฉลู', 'ขาล', 'เถาะ', 'มะโรง', 'มะเส็ง', 'มะเมีย', 'มะแม', 'วอก', 'ระกา', 'จอ', 'กุน'];
         const nobleTxt = tsPerson.noblemanBranchesDM.map(i => zodiacNames[i]).join(', ');
         const prosTxt = zodiacNames[tsPerson.prosperityBranch] || '-';
+        const acadTxt = zodiacNames[tsPerson.academicBranch] || '-';
         const breakerTxt = zodiacNames[tsPerson.personalBreakerBranch] || '-';
+
+        const ACT_ICONS = window.TongShuEngine.CAL_ACTIVITY_ICONS || {};
+        const iconOrder = ['contract', 'business', 'finance', 'meeting', 'love', 'wedding', 'travel', 'property', 'renovation', 'demolish', 'medical', 'study', 'prayer', 'lawsuit', 'funeral', 'rest'];
+        const OFFICERS_LIST = window.TongShuEngine.DAY_OFFICERS || [];
+
+        // Page 7-0: Icon Index & Personal Date Selection Guide
+        pages.push({
+          id: 'ebChPCalIndex',
+          body: `
+            <div class="eb-ch-header">
+              <div>
+                <span class="eb-ch-kicker">CHAPTER ${String(chMap.pcal).padStart(2, '0')} · ICON INDEX &amp; PERSONAL TONG SHU GUIDE</span>
+                <h2 class="eb-ch-title">คู่มืออ่านปฏิทินฤกษ์ยามประจำตัว &amp; สารบัญสัญลักษณ์ (Icon Index)</h2>
+              </div>
+              <span class="eb-ch-zh">择日图标</span>
+            </div>
+
+            <div class="eb-pcal-legend-bar" style="margin-bottom:12px;">
+              <div class="eb-pcal-leg-group">
+                <span class="eb-pcal-leg-dot"><span class="eb-pcal-swatch best"></span> <strong>ดีมาก</strong> (มงคลสูงสุด)</span>
+                <span class="eb-pcal-leg-dot"><span class="eb-pcal-swatch good"></span> <strong>ดี</strong> (ใช้งานได้)</span>
+                <span class="eb-pcal-leg-dot"><span class="eb-pcal-swatch neutral"></span> <strong>ปานกลาง</strong></span>
+                <span class="eb-pcal-leg-dot"><span class="eb-pcal-swatch avoid"></span> <strong>ควรเลี่ยง / ชงเจ้าชะตา</strong></span>
+              </div>
+              <div class="eb-pcal-leg-group">
+                <span class="eb-idx-sign good"><i class="fa-solid fa-plus"></i> สีเขียว = เหมาะทำ (宜)</span>
+                <span class="eb-idx-sign bad"><i class="fa-solid fa-minus"></i> สีแดง = ไม่เหมาะทำ / ควรเลี่ยง (忌)</span>
+              </div>
+            </div>
+
+            <div class="eb-summary-strip" style="grid-template-columns:repeat(4,1fr);margin-bottom:12px;">
+              <div class="eb-stat-box" style="background:#fffbeb;border-color:#fde68a;"><span>วันเทพอุปถัมภ์ (天乙贵人)</span><strong style="color:#92400e;">นักษัตร ${nobleTxt}</strong></div>
+              <div class="eb-stat-box" style="background:#ecfdf5;border-color:#a7f3d0;"><span>วันลกซิ้ง/เปิดทรัพย์ (禄神)</span><strong style="color:#065f46;">นักษัตร ${prosTxt}</strong></div>
+              <div class="eb-stat-box" style="background:#eef2ff;border-color:#c7d2fe;"><span>วันบุ้นเชียง/เอกสาร (文昌)</span><strong style="color:#3730a3;">นักษัตร ${acadTxt}</strong></div>
+              <div class="eb-stat-box" style="background:#fef2f2;border-color:#fecaca;"><span>วันชงเจ้าชะตา (Breaker)</span><strong style="color:#991b1b;">นักษัตร ${breakerTxt}</strong></div>
+            </div>
+
+            <div class="eb-sec-title">Icon Index — สารบัญสัญลักษณ์กิจกรรมทั้ง 16 หมวดในปฏิทิน</div>
+            <div class="eb-icon-index-grid">
+              ${iconOrder.map(k => {
+                const ic = ACT_ICONS[k];
+                if (!ic) return '';
+                return `
+                  <div class="eb-icon-idx-item">
+                    <span class="eb-icon-idx-glyph good"><i class="fa-solid ${ic.icon}"></i></span>
+                    <span class="eb-icon-idx-glyph bad"><i class="fa-solid ${ic.icon}"></i></span>
+                    <span class="eb-icon-idx-lbl">${escapeHtml(ic.label)}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="eb-sec-title">คู่มือย่อ 12 เจ้า Date Selection (建除十二神) ที่ปรากฏในแต่ละวัน</div>
+            <div class="eb-off-index-grid">
+              ${OFFICERS_LIST.map((o, i) => `
+                <div class="eb-off-idx-item ${o.badgeClass || ''}">
+                  <span class="eb-off-idx-head"><strong>${i + 1}. ${o.en} (${o.zh})</strong> · ${escapeHtml((o.th || '').split(' ')[0])}</span>
+                  <span class="eb-off-idx-desc">${escapeHtml((o.desc || '').slice(0, 62))}</span>
+                </div>
+              `).join('')}
+            </div>
+          `
+        });
 
         const renderOneMonthCal = (month1) => {
           const cal = window.TongShuEngine.getMonthDays(cfg.targetYear, month1);
@@ -1216,8 +1280,21 @@
             const offCls = info.officer.badgeClass === 'officer-great' ? 'great' : (info.officer.badgeClass === 'officer-danger' ? 'danger' : '');
             const firstBadge = (ev.shortBadges && ev.shortBadges.length > 0) ? ev.shortBadges[0] : null;
             const tagHtml = firstBadge
-              ? `<div class="eb-pcal-c-tag ${firstBadge.type}">${escapeHtml(firstBadge.text)}</div>`
-              : `<div class="eb-pcal-c-tag">${info.isClassicHuangDao ? 'หวงเต้า' : 'เฮยเต้า'} · ${ev.score}%</div>`;
+              ? `<span class="eb-pcal-c-tag ${firstBadge.type}">${escapeHtml(firstBadge.text)}</span>`
+              : '';
+
+            const gIcons = (ev.personalGoodIcons || []).slice(0, 6);
+            const bIcons = (ev.personalBadIcons || []).slice(0, 6);
+
+            const goodRow = gIcons.length > 0
+              ? `<div class="eb-pcal-act-row good"><span class="eb-pcal-sign good"><i class="fa-solid fa-plus"></i></span><span class="eb-pcal-ic-list">${gIcons.map(ic => `<i class="fa-solid ${ic.icon}" title="เหมาะทำ: ${escapeHtml(ic.label)}"></i>`).join('')}</span></div>`
+              : '';
+
+            const badRow = ev.notSuitablePersonal
+              ? `<div class="eb-pcal-act-row bad"><span class="eb-pcal-sign bad"><i class="fa-solid fa-minus"></i></span><span class="eb-pcal-no-imp">${ev.isPersonalBreaker ? 'ชงดวง/เลี่ยง' : 'เลี่ยงงานใหญ่'}</span></div>`
+              : (bIcons.length > 0
+                ? `<div class="eb-pcal-act-row bad"><span class="eb-pcal-sign bad"><i class="fa-solid fa-minus"></i></span><span class="eb-pcal-ic-list">${bIcons.map(ic => `<i class="fa-solid ${ic.icon}" title="ไม่เหมาะทำ: ${escapeHtml(ic.label)}"></i>`).join('')}</span></div>`
+                : '');
 
             cellsHtml += `
               <div class="eb-pcal-cell tier-${ev.tier}">
@@ -1225,8 +1302,14 @@
                   <span class="eb-pcal-c-num">${item.dayNum}</span>
                   <span class="eb-pcal-c-gz">${info.dayGanZhi}</span>
                 </div>
-                <div class="eb-pcal-c-off ${offCls}">${info.officer.en} (${info.officer.zh})</div>
-                ${tagHtml}
+                <div class="eb-pcal-c-off-row">
+                  <span class="eb-pcal-c-off ${offCls}">${info.officer.en}</span>
+                  ${tagHtml}
+                </div>
+                <div class="eb-pcal-acts">
+                  ${goodRow}
+                  ${badRow}
+                </div>
               </div>
             `;
           });
@@ -1250,18 +1333,6 @@
           `;
         };
 
-        const legendHtml = `
-          <div class="eb-pcal-legend-bar">
-            <div class="eb-pcal-leg-group">
-              <span class="eb-pcal-leg-dot"><span class="eb-pcal-swatch best"></span> ดีมาก (มงคลสูงสุด)</span>
-              <span class="eb-pcal-leg-dot"><span class="eb-pcal-swatch good"></span> ดี (ใช้งานได้)</span>
-              <span class="eb-pcal-leg-dot"><span class="eb-pcal-swatch neutral"></span> ปานกลาง</span>
-              <span class="eb-pcal-leg-dot"><span class="eb-pcal-swatch avoid"></span> ควรเลี่ยง / ชงเจ้าชะตา</span>
-            </div>
-            <div>อุปถัมภ์: <strong>${nobleTxt}</strong> · ลกซิ้ง: <strong>${prosTxt}</strong> · ชงดวง: <strong style="color:#dc2626;">${breakerTxt}</strong></div>
-          </div>
-        `;
-
         // 6 A4 pages: [1,2], [3,4], [5,6], [7,8], [9,10], [11,12]
         for (let mStart = 1; mStart <= 11; mStart += 2) {
           const mEnd = mStart + 1;
@@ -1269,14 +1340,13 @@
           pages.push({
             id: `ebChPCal${pairIdx}`,
             body: `
-              <div class="eb-ch-header" style="margin-bottom:10px;padding-bottom:7px;">
+              <div class="eb-ch-header" style="margin-bottom:8px;padding-bottom:6px;">
                 <div>
-                  <span class="eb-ch-kicker">CHAPTER ${String(chMap.pcal).padStart(2, '0')} · PERSONAL TONG SHU &amp; DATE SELECTION CALENDAR (${pairIdx}/6)</span>
-                  <h2 class="eb-ch-title">ปฏิทินฤกษ์ยามมงคลประจำตัว — ${MONTHS_TH[mStart - 1]} &amp; ${MONTHS_TH[mEnd - 1]} ${yrBe}</h2>
+                  <span class="eb-ch-kicker">CHAPTER ${String(chMap.pcal).padStart(2, '0')} · PERSONAL TONG SHU &amp; DATE SELECTION (${pairIdx}/6)</span>
+                  <h2 class="eb-ch-title" style="font-size:17px;">ปฏิทินฤกษ์ยามมงคลประจำตัว — ${MONTHS_TH[mStart - 1]} &amp; ${MONTHS_TH[mEnd - 1]} ${yrBe}</h2>
                 </div>
                 <span class="eb-ch-zh">个人通书</span>
               </div>
-              ${mStart === 1 ? legendHtml : ''}
               <div class="eb-pcal-pair">
                 ${renderOneMonthCal(mStart)}
                 ${renderOneMonthCal(mEnd)}
