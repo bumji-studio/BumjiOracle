@@ -193,21 +193,21 @@ var BaziProfilesDB = (function () {
     '丑': [{ stem: '己', weight: 0.60 }, { stem: '癸', weight: 0.30 }, { stem: '辛', weight: 0.16 }],
     '寅': [{ stem: '甲', weight: 0.60 }, { stem: '丙', weight: 0.30 }, { stem: '戊', weight: 0.16 }],
     '卯': [{ stem: '乙', weight: 1.00 }],
-    '辰': [{ stem: '戊', weight: 0.60 }, { stem: '乙', weight: 0.30 }, { stem: '癸', weight: 0.16 }],
+    '辰': [{ stem: '戊', weight: 0.60 }, { stem: '乙', weight: 0.32 }, { stem: '癸', weight: 0.20 }],
     '巳': [{ stem: '丙', weight: 0.60 }, { stem: '庚', weight: 0.30 }, { stem: '戊', weight: 0.16 }],
-    '午': [{ stem: '丁', weight: 0.70 }, { stem: '己', weight: 0.35 }],
-    '未': [{ stem: '己', weight: 0.60 }, { stem: '丁', weight: 0.30 }, { stem: '乙', weight: 0.16 }],
+    '午': [{ stem: '丁', weight: 0.70 }, { stem: '己', weight: 0.32 }],
+    '未': [{ stem: '己', weight: 0.58 }, { stem: '丁', weight: 0.32 }, { stem: '乙', weight: 0.18 }],
     '申': [{ stem: '庚', weight: 0.60 }, { stem: '壬', weight: 0.30 }, { stem: '戊', weight: 0.16 }],
     '酉': [{ stem: '辛', weight: 1.00 }],
-    '戌': [{ stem: '戊', weight: 0.60 }, { stem: '辛', weight: 0.30 }, { stem: '丁', weight: 0.16 }],
+    '戌': [{ stem: '戊', weight: 0.60 }, { stem: '辛', weight: 0.30 }, { stem: '丁', weight: 0.18 }],
     '亥': [{ stem: '壬', weight: 0.70 }, { stem: '甲', weight: 0.35 }]
   };
 
   // Month Branch (月令) commands all of its hidden stems strongly (Main, Secondary, Residual/Treasury)
   const MONTH_HIDDEN_WEIGHTS = {
     1: [1.00],
-    2: [0.72, 0.48],
-    3: [0.64, 0.44, 0.40]
+    2: [0.74, 0.48],
+    3: [0.64, 0.54, 0.42]
   };
 
   const ELEMENT_RELATIONS = {
@@ -273,16 +273,16 @@ var BaziProfilesDB = (function () {
   const MONTH_SEASON_MULT = {
     '寅': { wood: 1.38, fire: 1.18, water: 1.08, earth: 0.84, metal: 0.70 },
     '卯': { wood: 1.40, fire: 1.16, water: 1.08, earth: 0.84, metal: 0.68 },
-    '辰': { earth: 1.26, wood: 1.14, water: 1.08, metal: 1.10, fire: 0.90 },
+    '辰': { earth: 1.20, wood: 1.24, water: 1.14, metal: 0.98, fire: 1.08 },
     '巳': { fire: 1.38, earth: 1.18, wood: 1.06, metal: 0.78, water: 0.66 },
     '午': { fire: 1.40, earth: 1.16, wood: 1.06, metal: 0.76, water: 0.64 },
     '未': { fire: 1.28, earth: 1.16, wood: 1.16, metal: 0.86, water: 0.62 },
     '申': { metal: 1.38, water: 1.18, earth: 1.06, wood: 0.80, fire: 0.70 },
     '酉': { metal: 1.40, water: 1.16, earth: 1.06, wood: 0.78, fire: 0.68 },
-    '戌': { earth: 1.26, metal: 1.18, fire: 1.14, water: 0.74, wood: 0.78 },
+    '戌': { earth: 1.24, metal: 1.18, fire: 1.14, water: 0.74, wood: 0.78 },
     '亥': { water: 1.38, wood: 1.22, metal: 1.06, earth: 0.82, fire: 0.64 },
     '子': { water: 1.42, wood: 1.22, metal: 1.06, earth: 0.84, fire: 0.62 },
-    '丑': { earth: 1.26, water: 1.18, metal: 1.18, wood: 0.84, fire: 0.70 }
+    '丑': { earth: 1.24, water: 1.18, metal: 1.18, wood: 0.84, fire: 0.70 }
   };
 
   // Heavenly Stem Combinations (天干五合) & Heavenly Stem Clashes (天干相冲)
@@ -357,6 +357,7 @@ var BaziProfilesDB = (function () {
     const stemAnnualRoot = {};
     const stemMonthPresence = {};
     const elemRaw = {};
+    let dmStemZh = null;
 
     STEM_LIST.forEach(s => {
       stemRaw[s] = 0;
@@ -379,8 +380,9 @@ var BaziProfilesDB = (function () {
       const isMonth = p.role === 'month';
       const isExt = p.role === 'luck' || p.role === 'annual';
       const isAnnual = p.role === 'annual';
-      // Day Master stem itself is the observer/reference (smaller standalone mass if unrooted)
-      const sW = isDay ? ((p.stemWeight || 12) * 0.45) : (p.stemWeight || 12);
+      if (isDay && sChar) dmStemZh = sChar;
+
+      const sW = p.stemWeight || 12;
       const bW = p.branchWeight || 14;
 
       if (sChar && STEM_META[sChar]) {
@@ -388,7 +390,6 @@ var BaziProfilesDB = (function () {
         stemRaw[sChar] += sW;
         stemRevealed[sChar] += sW;
         if (isExt) stemExtRevealed[sChar] += sW;
-        if (isMonth) stemMonthPresence[sChar] += sW;
         elemRaw[STEM_META[sChar].element] += sW;
       }
       if (bChar && BRANCH_HIDDEN_STEMS[bChar]) {
@@ -407,6 +408,17 @@ var BaziProfilesDB = (function () {
         });
       }
     });
+
+    // Unrooted Day Master has reduced standalone observer mass (rooted DM keeps full strength!)
+    if (dmStemZh && stemRootScore[dmStemZh] < 3) {
+      const dmDayEntry = stemsPresent.find(x => x.role === 'day');
+      if (dmDayEntry) {
+        const cut = dmDayEntry.weight * 0.55;
+        stemRaw[dmStemZh] -= cut;
+        stemRevealed[dmStemZh] -= cut;
+        elemRaw[STEM_META[dmStemZh].element] -= cut;
+      }
+    }
 
     const branchSet = new Set(branches.map(b => b.branch));
     const branchCount = {};
@@ -434,14 +446,13 @@ var BaziProfilesDB = (function () {
     if (branchSet.has('辰') && branchSet.has('戌')) {
       clashedTreasuries.add('辰');
       clashedTreasuries.add('戌');
-      elemComboBonus['earth'] += isAnnualMode ? 24 : 18;
-      stemComboBonus['戊'] += isAnnualMode ? 14 : 9;
-      if (isAnnualMode) {
-        const chenIsExtOnly = branches.some(b => (b.role === 'luck' || b.role === 'annual') && b.branch === '辰') &&
-          !branches.some(b => b.role !== 'luck' && b.role !== 'annual' && b.branch === '辰');
-        if (chenIsExtOnly) {
-          stemPenalty['乙'] *= 0.0; // Destroyed in 辰戌冲 (乙辛冲)
-        }
+      const chenIsExtOnly = isAnnualMode &&
+        branches.some(b => (b.role === 'luck' || b.role === 'annual') && b.branch === '辰') &&
+        !branches.some(b => b.role !== 'luck' && b.role !== 'annual' && b.branch === '辰');
+      elemComboBonus['earth'] += chenIsExtOnly ? 24 : (isAnnualMode ? 12 : 8);
+      stemComboBonus['戊'] += chenIsExtOnly ? 14 : (isAnnualMode ? 7 : 4);
+      if (chenIsExtOnly) {
+        stemPenalty['乙'] *= 0.0; // Destroyed in external 辰戌冲 (乙辛冲)
         elemComboDrain['wood'] *= 0.48;
         elemComboDrain['metal'] *= 0.72;
       }
@@ -449,8 +460,8 @@ var BaziProfilesDB = (function () {
     if (branchSet.has('丑') && branchSet.has('未')) {
       clashedTreasuries.add('丑');
       clashedTreasuries.add('未');
-      elemComboBonus['earth'] += isAnnualMode ? 24 : 18;
-      stemComboBonus['己'] += isAnnualMode ? 14 : 9;
+      elemComboBonus['earth'] += isAnnualMode ? 16 : 10;
+      stemComboBonus['己'] += isAnnualMode ? 10 : 6;
     }
 
     // 1. Heavenly Stem Combinations (天干五合)
@@ -463,22 +474,30 @@ var BaziProfilesDB = (function () {
         const boost = (isExtCombo ? (targetSupported ? 24 : 10) : (targetSupported ? 8 : 3)) * pairs;
         elemComboBonus[sc.element] += boost;
         sc.stems.forEach((st, idx) => {
-          if (stemRaw[st] > 0 || (isAnnualMode && targetSupported && elemRaw[sc.element] >= 25)) {
+          if (stemRaw[st] > 0 || (isAnnualMode && targetSupported && elemRaw[sc.element] >= 20)) {
             stemComboBonus[st] += boost * (idx === 0 ? 0.45 : 0.55);
           }
         });
 
-        // Bind a partner stem only if it is truly unrooted or out-of-season without exact root
+        // Bind a partner stem only if it lacks root support or is actively controlled by a dominant partner (never bind Annual self-rooted stem like 丙午!)
         [a, b].forEach(st => {
           const stEl = STEM_META[st].element;
           if (stEl === sc.element) return;
           const noElemRoot = elemRootScore[stEl] === 0;
-          const noExactRootOutOfSeason = stemRootScore[st] === 0 && (seasonMult[stEl] < 0.95);
-          if (noElemRoot || noExactRootOutOfSeason) {
-            stemPenalty[st] *= isExtCombo ? 0.24 : 0.62;
-          } else if (stemRootScore[st] === 0) {
-            // Supported by same-element opposite-polarity root & in-season (e.g. 丙 on 午 in Spring): gentle pull only
-            stemPenalty[st] *= isExtCombo ? 0.90 : 0.82;
+          const weakElemRoot = elemRootScore[stEl] < 10;
+          const isAnnualStem = isAnnualMode && stemsPresent.some(x => x.role === 'annual' && x.stem === st);
+          const annBranchMatchesEl = isAnnualMode && branches.some(x => x.role === 'annual' && BRANCH_ELEMENT[x.branch] === stEl);
+          if (isAnnualStem && annBranchMatchesEl) return;
+
+          const other = st === a ? b : a;
+          const otherEl = STEM_META[other].element;
+          const controlledByPartner = ELEMENT_CTRL[otherEl] === stEl && elemRaw[otherEl] > elemRaw[stEl] * 1.6;
+          if (noElemRoot || (isExtCombo && controlledByPartner && weakElemRoot)) {
+            stemPenalty[st] *= isExtCombo ? 0.22 : 0.62;
+          } else if (stemRootScore[st] === 0 && weakElemRoot && seasonMult[stEl] < 0.95) {
+            stemPenalty[st] *= isExtCombo ? 0.28 : 0.65;
+          } else if (stemRootScore[st] === 0 && weakElemRoot) {
+            stemPenalty[st] *= 0.82;
           }
         });
       }
@@ -532,15 +551,15 @@ var BaziProfilesDB = (function () {
             // 午未合: Fire vs Earth dominance follows revealed stems & active Fire frame
             const fireRevealed = (stemRevealed['丙'] || 0) + (stemRevealed['丁'] || 0);
             const earthRevealed = (stemRevealed['戊'] || 0) + (stemRevealed['己'] || 0);
-            const earthLead = earthRevealed > fireRevealed * 0.85;
-            const fireScale = activeThreeMeetings.has('fire') ? 1.25 : (earthLead ? 0.72 : 1.35);
-            const earthScale = activeThreeMeetings.has('fire') ? 0.35 : (earthLead ? 1.85 : 0.72);
-            elemComboBonus['fire'] += 18 * mult * fireScale;
-            elemComboBonus['earth'] += 18 * mult * earthScale;
-            stemComboBonus['丁'] += 6 * mult * fireScale;
-            stemComboBonus['丙'] += 4.5 * mult * fireScale;
-            stemComboBonus['己'] += 6 * mult * earthScale;
-            stemComboBonus['戊'] += 5.5 * mult * Math.max(0.90, earthScale);
+            const earthLead = earthRevealed > fireRevealed * 0.90;
+            const fireScale = activeThreeMeetings.has('fire') ? 1.25 : (earthLead ? 0.82 : 1.45);
+            const earthScale = activeThreeMeetings.has('fire') ? 0.35 : (earthLead ? 1.60 : 0.60);
+            elemComboBonus['fire'] += 20 * mult * fireScale;
+            elemComboBonus['earth'] += 14 * mult * earthScale;
+            stemComboBonus['丁'] += 8 * mult * fireScale;
+            stemComboBonus['丙'] += 5 * mult * fireScale;
+            stemComboBonus['己'] += 4.5 * mult * earthScale;
+            stemComboBonus['戊'] += 5.5 * mult * Math.max(0.85, earthScale);
             stemExtComboBoost['戊'] += 1;
           } else {
             h.elements.forEach((el, idx) => {
@@ -594,19 +613,32 @@ var BaziProfilesDB = (function () {
       }
     });
 
-    // 5. Internal Six Harmony (六合)
+    // 5. Internal Six Harmony (六合 — including 午未合火 drawing unrevealed 己 toward 丁 when Fire is revealed)
     SIX_HARMONY.forEach(h => {
       const [a, b] = h.pair;
       if (branchSet.has(a) && branchSet.has(b)) {
         const pairs = Math.min(branchCount[a] || 0, branchCount[b] || 0);
-        h.elements.forEach((el, idx) => {
-          elemComboBonus[el] += (idx === 0 ? 8 : 5) * pairs;
-        });
-        h.stems.forEach((st, idx) => {
-          if (stemRaw[st] > 0) {
-            stemComboBonus[st] += (idx < 2 ? 3.5 : 2.5) * pairs;
+        if (h.pair.includes('午') && h.pair.includes('未')) {
+          const fireRev = (stemRevealed['丙'] || 0) + (stemRevealed['丁'] || 0);
+          const jiRev = (stemRevealed['己'] || 0);
+          const fireTransform = fireRev > jiRev;
+          elemComboBonus['fire'] += (fireTransform ? 14 : 6) * pairs;
+          elemComboBonus['earth'] += (fireTransform ? 2 : 8) * pairs;
+          if (stemRaw['丁'] > 0) stemComboBonus['丁'] += (fireTransform ? 10 : 3) * pairs;
+          if (stemRaw['丙'] > 0) stemComboBonus['丙'] += (fireTransform ? 3.5 : 1.5) * pairs;
+          if (fireTransform && jiRev === 0 && (branchCount['未'] || 0) <= pairs) {
+            stemPenalty['己'] *= 0.72;
           }
-        });
+        } else {
+          h.elements.forEach((el, idx) => {
+            elemComboBonus[el] += (idx === 0 ? 8 : 4) * pairs;
+          });
+          h.stems.forEach((st, idx) => {
+            if (stemRaw[st] > 0) {
+              stemComboBonus[st] += (idx < 2 ? 3.5 : 2.0) * pairs;
+            }
+          });
+        }
       }
     });
 
@@ -642,23 +674,29 @@ var BaziProfilesDB = (function () {
 
     // 7. Seasonal Strength (旺相休囚死)
     const elemAfterSeason = {};
+    const elemEnvMult = {};
     ELEMENTS.forEach(el => {
       const base = elemRaw[el] + elemComboBonus[el];
       if (base <= 0) {
         elemAfterSeason[el] = 0;
+        elemEnvMult[el] = 1;
       } else {
         const mult = isAnnualMode ? (1 + (seasonMult[el] - 1) * 0.45) : seasonMult[el];
         elemAfterSeason[el] = base * mult * elemClashFactor[el] * elemComboDrain[el];
+        elemEnvMult[el] = mult * elemClashFactor[el] * elemComboDrain[el];
       }
     });
 
     // 8. Multiplicative Five-Element Flow, Mediation (通关) & Continuous Flow (顺生)
     const totalQi = ELEMENTS.reduce((acc, el) => acc + elemAfterSeason[el], 0) || 1;
+    const fireShareTotal = (elemAfterSeason['fire'] || 0) / totalQi;
     const elemFinal = {};
+    const elemFlowFactor = {};
     ELEMENTS.forEach(el => {
       const self = elemAfterSeason[el];
       if (self <= 0) {
         elemFinal[el] = 0;
+        elemFlowFactor[el] = 0;
         return;
       }
       const motherShare = (elemAfterSeason[ELEMENT_MOTHER[el]] || 0) / totalQi;
@@ -666,21 +704,25 @@ var BaziProfilesDB = (function () {
       const ctrlShare = (elemAfterSeason[ELEMENT_CTRL_BY[el]] || 0) / totalQi;
       const targetShare = (elemAfterSeason[ELEMENT_CTRL[el]] || 0) / totalQi;
 
-      const mediationRatio = Math.min(0.74, motherShare * 2.1);
+      // Dry hot Earth under blazing Fire (火炎土燥) cannot mediate Fire's melting of Metal
+      const isBlazingDryMetal = (el === 'metal' && isAnnualMode && fireShareTotal > 0.30 && (branchCount['午'] || 0) >= 2);
+      const mediationCap = isBlazingDryMetal ? 0.18 : 0.74;
+      const mediationRatio = Math.min(mediationCap, motherShare * 2.1);
       const effectiveCtrlShare = ctrlShare * (1 - mediationRatio);
 
       const flowBuffer = Math.min(0.65, motherShare * 2.4);
       const effectiveChildShare = childShare * (1 - flowBuffer);
 
-      const genBoost = 1 + motherShare * (isAnnualMode ? 1.25 : 0.35);
-      const drainFactor = Math.max(0.58, 1 - effectiveChildShare * (isAnnualMode ? 0.56 : 0.14));
-      const ctrlFactor = Math.max(0.15, 1 - effectiveCtrlShare * (isAnnualMode ? 2.15 : 0.32));
-      const exhaustFactor = Math.max(0.74, 1 - targetShare * (isAnnualMode ? 0.34 : 0.08));
+      const genBoost = 1 + motherShare * (isAnnualMode ? (isBlazingDryMetal ? 0.25 : 1.05) : 0.32);
+      const drainFactor = Math.max(0.64, 1 - effectiveChildShare * (isAnnualMode ? 0.38 : 0.12));
+      const ctrlFactor = Math.max(0.10, 1 - effectiveCtrlShare * (isAnnualMode ? 2.25 : 0.28));
+      const exhaustFactor = Math.max(0.76, 1 - targetShare * (isAnnualMode ? 0.30 : 0.08));
 
-      elemFinal[el] = self * genBoost * drainFactor * ctrlFactor * exhaustFactor;
+      elemFlowFactor[el] = genBoost * drainFactor * ctrlFactor * exhaustFactor;
+      elemFinal[el] = self * elemFlowFactor[el];
     });
 
-    // 9. Stem Final Scores — Continuous Root/Reveal Resonance (通根 / 透干)
+    // 9. Stem Final Scores — Individual Stem Qi × Root-Gated Sibling Resonance (prevents weak sibling inflation!)
     const stemFinal = {};
     STEM_LIST.forEach(s => {
       const el = STEM_META[s].element;
@@ -691,20 +733,20 @@ var BaziProfilesDB = (function () {
       }
       const siblingStem = STEM_LIST.find(x => x !== s && STEM_META[x].element === el);
       const rawSib = (stemRaw[siblingStem] || 0) + (stemComboBonus[siblingStem] || 0);
-      const pairTotal = Math.max(rawS + rawSib, 1);
-      const shareOfPair = rawS / pairTotal;
-
       const exactRoot = stemRootScore[s];
-      const sibRoot = stemRootScore[siblingStem] || 0;
-      const effectiveRoot = exactRoot + sibRoot * 0.12;
       const revStr = stemRevealed[s];
-      const inMonth = stemMonthPresence[s] > 0;
-      const revealedAndRooted = (exactRoot >= 4 && revStr > 0) ? 0.08 : 0;
+      const inMonthBranch = stemMonthPresence[s] > 0;
+      const isRevealed = revStr > 0;
 
-      const rootFactor = Math.min(1.0, effectiveRoot / 7.5);
-      const revFactor = Math.min(1.0, revStr / 22.0);
-      const baseResonance = 0.14 + rootFactor * 0.60 + revFactor * 0.26 + shareOfPair * 0.22 + (inMonth ? 0.14 : 0) + revealedAndRooted;
-      const extRevealBoost = (isAnnualMode && stemExtRevealed[s] > 0) ? 0.08 : 0;
+      const effectiveExactRoot = exactRoot * (stemPenalty[s] < 0.85 ? 0.40 : 1.0);
+      const sibShareWeight = effectiveExactRoot >= 12 ? 0.58
+        : (effectiveExactRoot >= 6 ? 0.26 : (isRevealed ? 0.12 : 0.04));
+      const ownPlusRes = rawS + (rawSib * sibShareWeight);
+
+      const monthBoost = inMonthBranch ? (isAnnualMode ? 1.34 : 1.48) : 1.0;
+      const dmRootBoost = (s === dmStemZh && exactRoot >= 15) ? 1.28 : 1.0;
+      const revealBoost = (isRevealed && exactRoot >= 4) ? 1.18 : (isRevealed ? 1.00 : (inMonthBranch ? 1.12 : 0.90));
+      const extBoost = (isAnnualMode && stemExtRevealed[s] > 0) ? 1.12 : 1.0;
 
       // Heavy control suppression on truly unrooted stems under dominant attacking element
       let unrootedAttackPenalty = 1.0;
@@ -715,10 +757,18 @@ var BaziProfilesDB = (function () {
         }
       }
 
-      stemFinal[s] = elemFinal[el] * (baseResonance + extRevealBoost) * stemPenalty[s] * unrootedAttackPenalty;
+      stemFinal[s] = ownPlusRes * elemEnvMult[el] * elemFlowFactor[el] * monthBoost * dmRootBoost * revealBoost * extBoost * stemPenalty[s] * unrootedAttackPenalty;
     });
 
-    return { stemRaw, stemRootScore, elemRootScore, stemAnnualRoot, stemExtComboBoost, stemFinal, elemRaw, elemFinal };
+    // 10. Blend Element Final with Stem-Level Month Command Qi so 5 Structures Radar aligns with 10 Profiles
+    const elemRadarScore = {};
+    ELEMENTS.forEach(el => {
+      const pairStems = STEM_LIST.filter(s => STEM_META[s].element === el);
+      const pairSum = pairStems.reduce((acc, s) => acc + (stemFinal[s] || 0), 0);
+      elemRadarScore[el] = (elemFinal[el] * 0.55) + (pairSum * 0.45);
+    });
+
+    return { stemRaw, stemRootScore, elemRootScore, stemAnnualRoot, stemExtComboBoost, stemFinal, elemRaw, elemFinal, elemRadarScore };
   }
 
   /**
@@ -797,7 +847,7 @@ var BaziProfilesDB = (function () {
     // 1. Evaluate Natal 4 Pillars Qi Environment
     const natalList = [
       extractPillar('year', chart.pillars.year, 12, 16),
-      extractPillar('month', chart.pillars.month, 16, 30),
+      extractPillar('month', chart.pillars.month, 16, 32),
       extractPillar('day', chart.pillars.day, 12, 20),
       extractPillar('hour', chart.pillars.hour, 12, 16)
     ].filter(Boolean);
@@ -807,24 +857,22 @@ var BaziProfilesDB = (function () {
     // 2. Evaluate Annual Qi Environment = Natal + Current 10-Year Luck Pillar (大运) + Annual Pillar (流年)
     const annualList = [
       extractPillar('year', chart.pillars.year, 10, 14),
-      extractPillar('month', chart.pillars.month, 14, 26),
+      extractPillar('month', chart.pillars.month, 14, 28),
       extractPillar('day', chart.pillars.day, 10, 17),
       extractPillar('hour', chart.pillars.hour, 10, 14),
-      activeLuck ? { role: 'luck', stem: activeLuck.stemZh, branch: activeLuck.branchZh, stemWeight: 18, branchWeight: 22 } : null,
+      activeLuck ? { role: 'luck', stem: activeLuck.stemZh, branch: activeLuck.branchZh, stemWeight: 16, branchWeight: 20 } : null,
       annualPillar ? { role: 'annual', stem: annualPillar.stemZh, branch: annualPillar.branchZh, stemWeight: 24, branchWeight: 30 } : null
     ].filter(Boolean);
 
     const annEval = evaluateQiEnvironment(annualList, monthBranchZh, true);
 
     // 3. Normalize 10 Profiles
-    // - Concentration-aware top cap (balanced charts naturally peak ~92-95%, concentrated charts hit 100%)
-    // - External-only stems rooted in Annual branch or external harmony activate up to ~30%; suppressed stems = 0%
     const totNatEl = ELEMENTS.reduce((acc, e) => acc + natEval.elemFinal[e], 0) || 1;
     const totAnnEl = ELEMENTS.reduce((acc, e) => acc + annEval.elemFinal[e], 0) || 1;
     const maxNatElShare = Math.max(...ELEMENTS.map(e => natEval.elemFinal[e] / totNatEl));
     const maxAnnElShare = Math.max(...ELEMENTS.map(e => annEval.elemFinal[e] / totAnnEl));
-    const natTopCap = Math.min(100, Math.round(74 + Math.min(1, maxNatElShare / 0.45) * 26));
-    const annTopCap = Math.min(100, Math.round(76 + Math.min(1, maxAnnElShare / 0.50) * 24));
+    const natTopCap = Math.min(100, Math.round(76 + Math.min(1, maxNatElShare / 0.44) * 24));
+    const annTopCap = Math.min(100, Math.round(78 + Math.min(1, maxAnnElShare / 0.48) * 22));
 
     const presentStems = STEM_LIST.filter(s => natEval.stemRaw[s] > 0);
     const maxNatStem = Math.max(...presentStems.map(s => natEval.stemFinal[s]), 1);
@@ -834,14 +882,14 @@ var BaziProfilesDB = (function () {
       if (val <= 0) return 0;
       const r = Math.min(1, val / maxVal);
       if (!existsInNatal) {
-        if (r < 0.04) return 0;
+        if (r < 0.05) return 0;
         const inAnnualOrCombo = annEval.stemAnnualRoot[s] > 0 || (annEval.stemExtComboBoost && annEval.stemExtComboBoost[s] > 0);
-        const cap = inAnnualOrCombo ? 30 : 14;
-        const scale = inAnnualOrCombo ? 40 : 20;
-        return Math.max(0, Math.min(cap, Math.round(Math.pow(r, 0.68) * scale)));
+        const cap = inAnnualOrCombo ? 28 : 10;
+        const scale = inAnnualOrCombo ? 38 : 14;
+        return Math.max(0, Math.min(cap, Math.round(Math.pow(r, 0.72) * scale)));
       }
       const topCap = isAnnual ? annTopCap : natTopCap;
-      const pct = Math.round(Math.pow(r, isAnnual ? 0.48 : 0.44) * topCap);
+      const pct = Math.round(Math.pow(r, isAnnual ? 0.42 : 0.37) * topCap);
       return Math.max(0, Math.min(100, pct));
     };
 
@@ -882,23 +930,24 @@ var BaziProfilesDB = (function () {
       return b.annualPct - a.annualPct;
     });
 
-    // 5. Calculate 5 Structures Radar Scores using Share-of-Total-Qi saturation ceiling
-    // Balanced charts naturally peak ~60-71%; dominant/concentrated charts reach 100%
+    // 5. Calculate 5 Structures Radar Scores using Blended Element + Month-Command Qi
     const structures = {};
     const rel = ELEMENT_RELATIONS[dmMeta.element];
+    const totNatRad = ELEMENTS.reduce((acc, e) => acc + natEval.elemRadarScore[e], 0) || 1;
+    const totAnnRad = ELEMENTS.reduce((acc, e) => acc + annEval.elemRadarScore[e], 0) || 1;
 
     Object.keys(FIVE_STRUCTURES).forEach(key => {
       const struct = FIVE_STRUCTURES[key];
       const elemKey = rel[key] || 'earth';
       const elemLabel = ELEMENT_LABELS[elemKey] || { zh: '土', en: 'EARTH' };
-      const shN = natEval.elemRaw[elemKey] > 0 ? (natEval.elemFinal[elemKey] / totNatEl) : 0;
-      const shA = annEval.elemFinal[elemKey] > 0 ? (annEval.elemFinal[elemKey] / totAnnEl) : 0;
+      const shN = natEval.elemRaw[elemKey] > 0 ? (natEval.elemRadarScore[elemKey] / totNatRad) : 0;
+      const shA = annEval.elemRadarScore[elemKey] > 0 ? (annEval.elemRadarScore[elemKey] / totAnnRad) : 0;
 
       const natalScore = shN > 0
-        ? Math.max(0, Math.min(100, Math.round(Math.pow(Math.min(1, shN / 0.54), 0.84) * 100)))
+        ? Math.max(0, Math.min(100, Math.round(Math.pow(Math.min(1, shN / 0.44), 0.72) * 100)))
         : 0;
       const annualScore = shA > 0
-        ? Math.max(0, Math.min(100, Math.round(Math.pow(Math.min(1, shA / 0.44), 0.94) * 100)))
+        ? Math.max(0, Math.min(100, Math.round(Math.pow(Math.min(1, shA / 0.40), 0.84) * 100)))
         : 0;
 
       structures[key] = {
@@ -912,7 +961,7 @@ var BaziProfilesDB = (function () {
       };
     });
 
-    // Determine Main Structure & Main Profile
+    // Determine Main Structure & Main Profile (Joey Yap rule: Main Profile follows top non-DM profile unless Month Main Qi is DM)
     let mainStructureKey = 'wealth';
     let maxStructNatal = -1;
     Object.keys(structures).forEach(k => {
@@ -923,7 +972,13 @@ var BaziProfilesDB = (function () {
     });
 
     const mainStructure = structures[mainStructureKey];
-    const mainProfile = profileResults[0] || TEN_PROFILES[0];
+    const monthMainStem = (BRANCH_HIDDEN_STEMS[monthBranchZh] && BRANCH_HIDDEN_STEMS[monthBranchZh][0])
+      ? BRANCH_HIDDEN_STEMS[monthBranchZh][0].stem
+      : null;
+    const topProf = profileResults[0] || TEN_PROFILES[0];
+    const mainProfile = (topProf && topProf.isDM && monthMainStem !== dmStem && profileResults[1])
+      ? profileResults[1]
+      : topProf;
 
     return {
       dayMasterStem: dmStem,
