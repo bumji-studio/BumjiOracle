@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;600;700&family=Outfit:wght@400;500;600&family=Prompt:wght@300;400;500;600&family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="bumji-pro-theme.css?v=20261209_v13">
-  <link rel="stylesheet" href="ebook.css?v=20261210_v9">
+  <link rel="stylesheet" href="ebook.css?v=20261210_v10">
 </head>
 <body>
   <!-- Top Bar -->
@@ -90,9 +90,79 @@
         </label>
       </div>
 
-      <!-- 2. Target Year & Edition -->
+      <!-- 2. Personal Life Context (Hybrid: 5 Structured Choices + Free-Text Detail) -->
       <div class="eb-panel-section">
-        <div class="eb-panel-title"><i class="fa-solid fa-calendar-star"></i> 2. ปีที่พยากรณ์ &amp; รูปแบบเล่ม</div>
+        <div class="eb-panel-title"><i class="fa-solid fa-sliders"></i> 2. บริบทชีวิตปัจจุบัน <span class="eb-opt-tag">ช่วยพยากรณ์แม่นขึ้น</span></div>
+
+        <div class="eb-row-2">
+          <div class="eb-field">
+            <label for="ebCtxJobRole">รูปแบบการทำงาน</label>
+            <select id="ebCtxJobRole" class="eb-select">
+              <option value="">-- ไม่ระบุ --</option>
+              <option value="employee">พนักงานประจำ / ออฟฟิศ</option>
+              <option value="executive">ผู้บริหาร / หัวหน้าทีม</option>
+              <option value="business">เจ้าของธุรกิจ / ค้าขาย</option>
+              <option value="freelance">ฟรีแลนซ์ / อาชีพอิสระ</option>
+              <option value="investor">นักลงทุน / เทรดเดอร์</option>
+              <option value="student">นักเรียน / นักศึกษา</option>
+            </select>
+          </div>
+          <div class="eb-field">
+            <label for="ebCtxIndustry">สายงานหลัก (5 ธาตุ)</label>
+            <select id="ebCtxIndustry" class="eb-select">
+              <option value="">-- ไม่ระบุ --</option>
+              <option value="wood">ธาตุไม้ (ศึกษา·แพทย์·ออกแบบ·สื่อ)</option>
+              <option value="fire">ธาตุไฟ (การตลาด·ไอที·อาหาร·บันเทิง)</option>
+              <option value="earth">ธาตุดิน (อสังหาฯ·ก่อสร้าง·บริหาร·HR)</option>
+              <option value="metal">ธาตุทอง (การเงิน·กฎหมาย·วิศวะ·ความงาม)</option>
+              <option value="water">ธาตุน้ำ (ออนไลน์·ขนส่ง·ท่องเที่ยว·ที่ปรึกษา)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="eb-row-2">
+          <div class="eb-field">
+            <label for="ebCtxRelation">สถานะความสัมพันธ์</label>
+            <select id="ebCtxRelation" class="eb-select">
+              <option value="">-- ไม่ระบุ --</option>
+              <option value="single">โสด (เปิดรับความรัก)</option>
+              <option value="dating">มีแฟน / คบหาดูใจ</option>
+              <option value="married">แต่งงานแล้ว / มีคู่ชีวิต</option>
+              <option value="solo">อยู่คนเดียว (ไม่โฟกัสความรัก)</option>
+            </select>
+          </div>
+          <div class="eb-field">
+            <label for="ebCtxChildren">สถานะบุตร</label>
+            <select id="ebCtxChildren" class="eb-select">
+              <option value="">-- ไม่ระบุ --</option>
+              <option value="no_kids">ไม่มีลูก</option>
+              <option value="planning">กำลังวางแผนมีลูก</option>
+              <option value="has_kids">มีลูกแล้ว</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="eb-field">
+          <label for="ebCtxFocus">โฟกัสหลักในปีนี้ (เรื่องที่อยากเน้นเป็นพิเศษ)</label>
+          <select id="ebCtxFocus" class="eb-select">
+            <option value="">ภาพรวมทุกด้านสมดุล</option>
+            <option value="career">การงาน · เลื่อนตำแหน่ง · ย้ายงาน</option>
+            <option value="business">ขยายธุรกิจ · เพิ่มยอดขาย · เปิดโปรเจกต์ใหม่</option>
+            <option value="wealth">การเงิน · ปลดหนี้ · ลงทุน · ซื้อบ้าน/ทรัพย์สิน</option>
+            <option value="love">ความรัก · ชีวิตคู่ · สร้างครอบครัว</option>
+            <option value="health">สุขภาพ · ฟื้นฟูร่างกาย · สมดุลใจ</option>
+          </select>
+        </div>
+
+        <div class="eb-field">
+          <label for="ebCtxDetail">รายละเอียดเพิ่มเติม (เขียนอิสระ — ไม่บังคับ)</label>
+          <input type="text" id="ebCtxDetail" class="eb-input" placeholder="เช่น เปิดร้านกาแฟ, อยากย้ายงานกลางปี, วางแผนซื้อบ้าน">
+        </div>
+      </div>
+
+      <!-- 3. Target Year & Edition -->
+      <div class="eb-panel-section">
+        <div class="eb-panel-title"><i class="fa-solid fa-calendar-star"></i> 3. ปีที่พยากรณ์ &amp; รูปแบบเล่ม</div>
         <div class="eb-row-2">
           <div class="eb-field">
             <label for="ebTargetYearSelect">ปีที่จัดทำคู่มือ</label>
@@ -117,18 +187,18 @@
         <div class="eb-sec-order-list" id="ebSectionOrderList"></div>
       </div>
 
-      <!-- 3. Personal Note from Advisor -->
+      <!-- 4. Personal Note from Advisor -->
       <div class="eb-panel-section">
-        <div class="eb-panel-title"><i class="fa-solid fa-pen-nib"></i> 3. คำแนะนำพิเศษจาก BUMJI (พิมพ์เพิ่มให้ลูกค้า)</div>
+        <div class="eb-panel-title"><i class="fa-solid fa-pen-nib"></i> 4. คำแนะนำพิเศษจาก BUMJI (พิมพ์เพิ่มให้ลูกค้า)</div>
         <textarea id="ebPersonalNoteInput" class="eb-textarea" placeholder="พิมพ์ข้อความอวยพร หรือคำแนะนำเฉพาะบุคคลที่จะไปปรากฏในบทสุดท้ายของหนังสือ..."></textarea>
         <button type="button" class="eb-btn primary" id="ebGenerateBtn" style="width: 100%; justify-content: center;">
           <i class="fa-solid fa-wand-magic-sparkles"></i> สร้าง / อัปเดตเนื้อหา E-Book
         </button>
       </div>
 
-      <!-- 4. Mode B Shareable Online Link -->
+      <!-- 5. Mode B Shareable Online Link -->
       <div class="eb-panel-section">
-        <div class="eb-panel-title"><i class="fa-solid fa-share-nodes"></i> 4. ลิงก์ E-Book ออนไลน์ (แบบ B)</div>
+        <div class="eb-panel-title"><i class="fa-solid fa-share-nodes"></i> 5. ลิงก์ E-Book ออนไลน์ (แบบ B)</div>
         <div class="eb-share-box">
           <input type="text" id="ebShareUrlOutput" class="eb-share-url" readonly placeholder="กดสร้างลิงก์เพื่อส่งให้ลูกค้าเปิดอ่านออนไลน์">
           <div class="eb-row-2">
@@ -176,9 +246,9 @@
   <script src="data/bazi-knowledge/bazi-chart-patterns-db.js?v=20261115_v5_0618"></script>
   <script src="data/bazi-knowledge/bazi-annual-db.js?v=20261115_v5_0618"></script>
   <script src="data/bazi-knowledge/index.js?v=20261115_v5_0618"></script>
-  <script src="bazi.js?v=20261210_v14"></script>
+  <script src="bazi.js?v=20261210_v15"></script>
 
   <!-- E-Book Studio & Reader Controller -->
-  <script src="ebook.js?v=20261210_v9"></script>
+  <script src="ebook.js?v=20261210_v10"></script>
 </body>
 </html>

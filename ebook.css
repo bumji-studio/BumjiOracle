@@ -273,6 +273,43 @@ body.reader-mode .eb-reader-toc-sidebar {
   letter-spacing: 0.02em;
 }
 
+.eb-opt-tag {
+  margin-left: auto;
+  padding: 1px 6px;
+  font-size: 9.5px;
+  font-weight: 500;
+  background: #f1f5f9;
+  border: 1px solid var(--eb-border);
+  color: var(--eb-ink-soft);
+}
+
+.eb-ctx-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+  padding: 6px 10px;
+  margin-bottom: 10px;
+  background: #f8fafc;
+  border: 1px solid var(--eb-border-strong);
+  border-left: 3px solid var(--eb-ink);
+  font-size: 10.2px;
+  color: var(--eb-ink-soft);
+}
+
+.eb-ctx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  background: #ffffff;
+  border: 1px solid var(--eb-border);
+  color: var(--eb-ink);
+  font-weight: 500;
+}
+.eb-ctx-chip.good { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+.eb-ctx-chip.warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+
 .eb-field {
   display: flex;
   flex-direction: column;

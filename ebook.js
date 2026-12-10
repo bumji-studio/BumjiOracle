@@ -15,6 +15,42 @@
   const MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
   const DEFAULT_SECTION_ORDER = ['bazi', 'dayun', 'annual', 'months', 'qimen', 'note', 'pcal'];
   const ORDER_STORAGE_KEY = 'bumji_ebook_section_order_v1';
+  const CTX_STORAGE_KEY = 'bumji_ebook_client_ctx_v1';
+  const CTX_LABELS = {
+    jobRole: {
+      employee:  'พนักงานประจำ',
+      executive: 'ผู้บริหาร / หัวหน้าทีม',
+      business:  'เจ้าของธุรกิจ / ค้าขาย',
+      freelance: 'ฟรีแลนซ์ / อาชีพอิสระ',
+      investor:  'นักลงทุน / เทรดเดอร์',
+      student:   'นักเรียน / นักศึกษา'
+    },
+    industry: {
+      wood:  'สายงานธาตุไม้',
+      fire:  'สายงานธาตุไฟ',
+      earth: 'สายงานธาตุดิน',
+      metal: 'สายงานธาตุทอง',
+      water: 'สายงานธาตุน้ำ'
+    },
+    relation: {
+      single:  'โสด (เปิดรับความรัก)',
+      dating:  'มีแฟน / คบหาดูใจ',
+      married: 'แต่งงานแล้ว / มีคู่ชีวิต',
+      solo:    'อยู่คนเดียว (ไม่โฟกัสความรัก)'
+    },
+    children: {
+      no_kids:  'ไม่มีลูก',
+      planning: 'กำลังวางแผนมีลูก',
+      has_kids: 'มีลูกแล้ว'
+    },
+    focus: {
+      career:   'โฟกัสการงาน/เลื่อนตำแหน่ง',
+      business: 'โฟกัสขยายธุรกิจ/ยอดขาย',
+      wealth:   'โฟกัสการเงิน/ลงทุน/ทรัพย์สิน',
+      love:     'โฟกัสความรัก/ครอบครัว',
+      health:   'โฟกัสสุขภาพ/ปรับสมดุลชีวิต'
+    }
+  };
   const SECTION_META = {
     bazi:   { title: 'ดวงชะตากำเนิด (4 เสา · 5 Structures & 10 Profiles · Personality · ภาพรวม 5 ด้าน)' },
     dayun:  { title: 'เจาะลึกวัยจรตลอดชีวิต (ผังวัยจรทุกช่วง · ช่วงอายุเปลี่ยน · จุดเปลี่ยนเด่น)' },
@@ -341,6 +377,12 @@
         birthMinute: document.getElementById('ebBirthMinute'),
         genderSelect: document.getElementById('ebGenderSelect'),
         unknownTimeChk: document.getElementById('ebUnknownTimeChk'),
+        ctxJobRole: document.getElementById('ebCtxJobRole'),
+        ctxIndustry: document.getElementById('ebCtxIndustry'),
+        ctxRelation: document.getElementById('ebCtxRelation'),
+        ctxChildren: document.getElementById('ebCtxChildren'),
+        ctxFocus: document.getElementById('ebCtxFocus'),
+        ctxDetail: document.getElementById('ebCtxDetail'),
         targetYearSelect: document.getElementById('ebTargetYearSelect'),
         editionSelect: document.getElementById('ebEditionSelect'),
         sectionOrderList: document.getElementById('ebSectionOrderList'),
@@ -419,6 +461,38 @@
         if (this.el.birthHour) this.el.birthHour.value = String(parseInt(hh, 10) || 0);
         if (this.el.birthMinute) this.el.birthMinute.value = String(parseInt(mm, 10) || 0);
       }
+      this.loadClientContextToForm(p.name || 'เจ้าชะตา', p.birthDate || '');
+    },
+
+    getClientContextKey: function (name, birthDate) {
+      return `${String(name || '').trim()}|${String(birthDate || '').trim()}`;
+    },
+
+    saveClientContext: function (cfg) {
+      if (this.isLockedReader || !cfg || !cfg.lifeContext) return;
+      try {
+        const raw = localStorage.getItem(CTX_STORAGE_KEY);
+        const map = raw ? JSON.parse(raw) : {};
+        const key = this.getClientContextKey(cfg.name, cfg.birthDate);
+        map[key] = cfg.lifeContext;
+        localStorage.setItem(CTX_STORAGE_KEY, JSON.stringify(map));
+      } catch (e) { /* ignore storage errors */ }
+    },
+
+    loadClientContextToForm: function (name, birthDate) {
+      let ctx = { jobRole: '', industry: '', relation: '', children: '', focus: '', detail: '' };
+      try {
+        const raw = localStorage.getItem(CTX_STORAGE_KEY);
+        const map = raw ? JSON.parse(raw) : {};
+        const saved = map[this.getClientContextKey(name, birthDate)];
+        if (saved && typeof saved === 'object') ctx = Object.assign(ctx, saved);
+      } catch (e) { /* ignore */ }
+      if (this.el.ctxJobRole) this.el.ctxJobRole.value = ctx.jobRole || '';
+      if (this.el.ctxIndustry) this.el.ctxIndustry.value = ctx.industry || '';
+      if (this.el.ctxRelation) this.el.ctxRelation.value = ctx.relation || '';
+      if (this.el.ctxChildren) this.el.ctxChildren.value = ctx.children || '';
+      if (this.el.ctxFocus) this.el.ctxFocus.value = ctx.focus || '';
+      if (this.el.ctxDetail) this.el.ctxDetail.value = ctx.detail || '';
     },
 
     bindEvents: function () {
@@ -449,9 +523,21 @@
         });
       }
 
-      // Live re-render on year / edition change & reset order button
-      [this.el.targetYearSelect, this.el.editionSelect].forEach(ctrl => {
-        if (ctrl) ctrl.addEventListener('change', () => self.renderBook());
+      // Live re-render on year / edition / life context change & reset order button
+      [
+        this.el.targetYearSelect,
+        this.el.editionSelect,
+        this.el.ctxJobRole,
+        this.el.ctxIndustry,
+        this.el.ctxRelation,
+        this.el.ctxChildren,
+        this.el.ctxFocus,
+        this.el.ctxDetail
+      ].forEach(ctrl => {
+        if (ctrl) ctrl.addEventListener('change', () => {
+          self.saveClientContext(self.readConfigFromForm());
+          self.renderBook();
+        });
       });
       if (this.el.resetOrderBtn) {
         this.el.resetOrderBtn.addEventListener('click', () => self.resetSectionOrder());
@@ -522,6 +608,14 @@
         targetYear: parseInt(this.el.targetYearSelect ? this.el.targetYearSelect.value : '2026', 10) || 2026,
         edition: this.el.editionSelect ? this.el.editionSelect.value : 'SIGNATURE EDITION',
         note: this.el.noteInput ? this.el.noteInput.value.trim() : '',
+        lifeContext: {
+          jobRole:  this.el.ctxJobRole ? this.el.ctxJobRole.value : '',
+          industry: this.el.ctxIndustry ? this.el.ctxIndustry.value : '',
+          relation: this.el.ctxRelation ? this.el.ctxRelation.value : '',
+          children: this.el.ctxChildren ? this.el.ctxChildren.value : '',
+          focus:    this.el.ctxFocus ? this.el.ctxFocus.value : '',
+          detail:   this.el.ctxDetail ? this.el.ctxDetail.value.trim() : ''
+        },
         sectionOrder: this.sectionOrder.slice(),
         sections: Object.assign({}, this.sectionEnabled)
       };
@@ -530,6 +624,7 @@
     expandCompactPayload: function (p) {
       const secArr = Array.isArray(p.s) ? p.s : DEFAULT_SECTION_ORDER.slice();
       const sectionOrder = this.normalizeSectionOrder(secArr);
+      const c = (p.c && typeof p.c === 'object') ? p.c : {};
       return {
         name: p.n || 'เจ้าชะตา',
         birthDate: p.d || '1988-08-08',
@@ -540,6 +635,14 @@
         targetYear: parseInt(p.y, 10) || 2026,
         edition: p.e || 'SIGNATURE EDITION',
         note: p.t || '',
+        lifeContext: {
+          jobRole:  c.r || '',
+          industry: c.i || '',
+          relation: c.l || '',
+          children: c.k || '',
+          focus:    c.f || '',
+          detail:   c.d || ''
+        },
         sectionOrder,
         sections: {
           bazi: secArr.includes('bazi'),
@@ -563,6 +666,13 @@
       if (this.el.targetYearSelect) this.el.targetYearSelect.value = String(cfg.targetYear);
       if (this.el.editionSelect) this.el.editionSelect.value = cfg.edition;
       if (this.el.noteInput) this.el.noteInput.value = cfg.note || '';
+      const lc = cfg.lifeContext || {};
+      if (this.el.ctxJobRole) this.el.ctxJobRole.value = lc.jobRole || '';
+      if (this.el.ctxIndustry) this.el.ctxIndustry.value = lc.industry || '';
+      if (this.el.ctxRelation) this.el.ctxRelation.value = lc.relation || '';
+      if (this.el.ctxChildren) this.el.ctxChildren.value = lc.children || '';
+      if (this.el.ctxFocus) this.el.ctxFocus.value = lc.focus || '';
+      if (this.el.ctxDetail) this.el.ctxDetail.value = lc.detail || '';
       if (Array.isArray(cfg.sectionOrder)) {
         this.sectionOrder = this.normalizeSectionOrder(cfg.sectionOrder);
       }
@@ -577,6 +687,14 @@
     buildShareableUrl: function () {
       const cfg = this.readConfigFromForm();
       const s = cfg.sectionOrder.filter(k => cfg.sections[k]);
+      const lc = cfg.lifeContext || {};
+      const c = {};
+      if (lc.jobRole) c.r = lc.jobRole;
+      if (lc.industry) c.i = lc.industry;
+      if (lc.relation) c.l = lc.relation;
+      if (lc.children) c.k = lc.children;
+      if (lc.focus) c.f = lc.focus;
+      if (lc.detail) c.d = lc.detail;
       const compact = {
         n: cfg.name,
         d: cfg.birthDate,
@@ -589,6 +707,7 @@
         t: cfg.note,
         s
       };
+      if (Object.keys(c).length > 0) compact.c = c;
       const base = window.location.href.split('#')[0];
       return `${base}#book=${encodePayload(compact)}`;
     },
@@ -638,8 +757,9 @@
         gender: cfg.gender,
         isUnknownTime: cfg.isUnknownTime
       });
-      const annual = window.BaziEngine.calculateAnnualFortune(chart, cfg.targetYear);
-      const months = window.BaziEngine.calculateMonthlyFortune(chart, cfg.targetYear) || [];
+      const lc = cfg.lifeContext || {};
+      const annual = window.BaziEngine.calculateAnnualFortune(chart, cfg.targetYear, lc);
+      const months = window.BaziEngine.calculateMonthlyFortune(chart, cfg.targetYear, lc) || [];
       const profData = (window.BaziProfilesDB && window.BaziProfilesDB.calculateProfilesStrength)
         ? window.BaziProfilesDB.calculateProfilesStrength(chart, cfg.targetYear)
         : null;
@@ -1248,6 +1368,35 @@
         `;
       };
 
+      const buildLifeContextBanner = () => {
+        const chips = [];
+        if (lc.jobRole && CTX_LABELS.jobRole[lc.jobRole]) {
+          chips.push(`<span class="eb-ctx-chip"><i class="fa-solid fa-briefcase"></i> ${escapeHtml(CTX_LABELS.jobRole[lc.jobRole])}</span>`);
+        }
+        if (lc.industry && CTX_LABELS.industry[lc.industry]) {
+          const isIndFav = (chart.favorableElements || []).includes(lc.industry);
+          const isIndAvoid = (chart.avoidElements || []).includes(lc.industry);
+          const cls = isIndFav ? 'good' : (isIndAvoid ? 'warn' : '');
+          const matchTxt = isIndFav ? ' · ✓ ตรงธาตุให้คุณ' : (isIndAvoid ? ' · ⚠ ธาตุควรควบคุม' : ' · สมดุล');
+          chips.push(`<span class="eb-ctx-chip ${cls}"><i class="fa-solid fa-layer-group"></i> ${escapeHtml(CTX_LABELS.industry[lc.industry])}${matchTxt}</span>`);
+        }
+        if (lc.relation && CTX_LABELS.relation[lc.relation]) {
+          chips.push(`<span class="eb-ctx-chip"><i class="fa-solid fa-heart"></i> ${escapeHtml(CTX_LABELS.relation[lc.relation])}</span>`);
+        }
+        if (lc.children && CTX_LABELS.children[lc.children]) {
+          chips.push(`<span class="eb-ctx-chip"><i class="fa-solid fa-children"></i> ${escapeHtml(CTX_LABELS.children[lc.children])}</span>`);
+        }
+        if (lc.focus && CTX_LABELS.focus[lc.focus]) {
+          chips.push(`<span class="eb-ctx-chip good"><i class="fa-solid fa-bullseye"></i> ${escapeHtml(CTX_LABELS.focus[lc.focus])}</span>`);
+        }
+        if (lc.detail) {
+          chips.push(`<span class="eb-ctx-chip"><i class="fa-solid fa-note-sticky"></i> ${escapeHtml(lc.detail)}</span>`);
+        }
+        if (chips.length === 0) return '';
+        return `<div class="eb-ctx-banner"><strong>บริบทชีวิตที่ใช้วิเคราะห์:</strong> ${chips.join('')}</div>`;
+      };
+      const lifeCtxBannerHtml = buildLifeContextBanner();
+
       // ---- CHAPTER: เจาะลึกดวงรายปี (5 หมวดชัดเจน: ภาพรวมชีวิต · การงาน · การเงิน · ความรัก · สุขภาพ) ----
       chapterRenderers.annual = () => {
         if (!annual) return;
@@ -1282,6 +1431,7 @@
               </div>
             </div>
 
+            ${lifeCtxBannerHtml}
             <div class="eb-sec-title">คำพยากรณ์ประจำปี พ.ศ. ${yrBe} (${cfg.targetYear}) แยกตามหมวดหมู่</div>
             <div class="eb-5life-overview">
               <div class="eb-life-main-card">
@@ -1469,21 +1619,36 @@
       // ---- CHAPTER: PERSONAL NOTE FROM BUMJI & ANNUAL ACTION CHECKLIST ----
       chapterRenderers.note = () => {
         const favText = (chart.favorableElements || []).map(k => EL_TH[k] || k).join(' และ ');
-        const defaultNote = `สวัสดีค่ะคุณ${cfg.name}\n\nปี พ.ศ. ${yrBe} (${cfg.targetYear}) นี้เป็นปีสำคัญในการจัดวางจังหวะชีวิตให้สอดคล้องกับพลังงานดิถี ${chart.dayMaster.zh} (${chart.dayMaster.th}) ของคุณ โดยใช้พลังธาตุส่งเสริม (${favText || 'ธาตุสมดุล'}) เป็นตัวนำทาง\n\nขอให้ใช้คู่มือเล่มนี้วางแผนล่วงหน้า เลือกลงมือทำเรื่องสำคัญในเดือนและวันมงคลเฉพาะดวง หลีกเลี่ยงวันชงเจ้าชะตา และใช้ทิศ 3 Victories ประจำตัวช่วยเสริมความมั่นใจในทุกการตัดสินใจนะคะ`;
+        const focusPrefix = lc.focus && CTX_LABELS.focus[lc.focus]
+          ? `สำหรับเป้าหมายหลักในปีนี้ (${CTX_LABELS.focus[lc.focus]}${lc.detail ? ' — ' + lc.detail : ''}) `
+          : (lc.detail ? `สำหรับประเด็นที่คุณตั้งเป้าไว้ (${lc.detail}) ` : '');
+        const defaultNote = `สวัสดีค่ะคุณ${cfg.name}\n\nปี พ.ศ. ${yrBe} (${cfg.targetYear}) นี้เป็นปีสำคัญในการจัดวางจังหวะชีวิตให้สอดคล้องกับพลังงานดิถี ${chart.dayMaster.zh} (${chart.dayMaster.th}) ของคุณ โดยใช้พลังธาตุส่งเสริม (${favText || 'ธาตุสมดุล'}) เป็นตัวนำทาง\n\n${focusPrefix}ขอให้ใช้คู่มือเล่มนี้วางแผนล่วงหน้า เลือกลงมือทำเรื่องสำคัญในเดือนสีเขียวและวันมงคลเฉพาะดวง หลีกเลี่ยงวันชงเจ้าชะตา และใช้ทิศ 3 Victories ประจำตัวช่วยเสริมความมั่นใจในทุกการตัดสินใจนะคะ`;
         const finalNote = cfg.note || defaultNote;
 
         const nobleNames = tsPerson ? tsPerson.noblemanBranchesDM.map(i => `${['ชวด','ฉลู','ขาล','เถาะ','มะโรง','มะเส็ง','มะเมีย','มะแม','วอก','ระกา','จอ','กุน'][i]}`).join(', ') : '-';
         const breakerName = tsPerson ? ['ชวด','ฉลู','ขาล','เถาะ','มะโรง','มะเส็ง','มะเมีย','มะแม','วอก','ระกา','จอ','กุน'][tsPerson.personalBreakerBranch] : '-';
         const v3 = qmScan && qmScan.destinyChart ? qmScan.destinyChart.victories : null;
 
+        const focusActionItem = lc.focus === 'business'
+          ? `วางแผนเปิดตัวสินค้า/แคมเปญขยายธุรกิจในช่วงเดือนสีเขียว (${topAuspiciousMonths.slice(0, 3).join(', ') || 'เดือนธาตุให้คุณ'}) และคุมต้นทุนในเดือนสีแดง`
+          : lc.focus === 'career'
+            ? `เตรียมผลงาน อัปสกิล และเจรจาเรื่องตำแหน่ง/ย้ายงานในช่วงเดือนสีเขียว (${topAuspiciousMonths.slice(0, 3).join(', ') || 'เดือนธาตุให้คุณ'})`
+            : lc.focus === 'wealth'
+              ? `เน้นสะสมสภาพคล่อง ปิดดีลหรือซื้อทรัพย์สินสำคัญในวันมงคลเฉพาะดวง และงดเก็งกำไรในเดือนสีแดง`
+              : lc.focus === 'love'
+                ? `ใช้จังหวะเดือนสีเขียวและวันมงคลจัดเวลาให้คนรัก/เปิดสังคมใหม่ และใจเย็นเป็นพิเศษในเดือนที่ปะทะเสาวัน`
+                : lc.focus === 'health'
+                  ? `วางตารางตรวจสุขภาพประจำปีและจัดวันพักผ่อนล่วงหน้าในเดือนสีเหลืองส้ม/สีแดงเพื่อลดความเครียดสะสม`
+                  : `โฟกัสเปิดโปรเจกต์/เจรจาใหญ่ในช่วงเดือนมงคล: ${topAuspiciousMonths.slice(0, 4).join(', ') || 'เดือนที่ธาตุส่งเสริมเด่น'}`;
+
         const checklist = [
           `เติมพลังธาตุส่งเสริม (${favText || '-'}) ผ่านสีเสื้อผ้า สภาพแวดล้อม และทีมงานที่เกื้อหนุน`,
-          `โฟกัสเปิดโปรเจกต์/เจรจาใหญ่ในช่วงเดือนมงคล: ${topAuspiciousMonths.slice(0, 4).join(', ') || 'เดือนที่ธาตุส่งเสริมเด่น'}`,
+          focusActionItem,
           `นัดหมายสำคัญใน "วันเทพอุปถัมภ์ประจำตัว" (วันนักษัตร${nobleNames}) เพื่อรับแรงหนุนจากผู้ใหญ่`,
           `หลีกเลี่ยงการเซ็นสัญญาหรือตัดสินใจใหญ่ใน "วันชงเจ้าชะตา" (วันนักษัตร${breakerName})`,
           v3 ? `นั่งทำงาน/เจรจาโดยหันหลังให้ทิศ ${v3.deity.pos} (Nine Heaven) เพื่อเสริมพลังบารมี` : `จัดโต๊ะทำงานในทิศสงบและสว่างเพื่อเสริมสมาธิ`,
           v3 ? `เปิดรับกระแสการเงินและโอกาสธุรกิจด้วยการหันหน้า/เดินทางสู่ทิศ ${v3.door.pos} (Life Door)` : `วางแผนออมเงินและกระจายความเสี่ยงก่อนลงทุน`,
-          `ตรวจเช็กสุขภาพและพักผ่อนให้เพียงพอในเดือนที่มีแรงปะทะ (ชง/เฮ้ง/ไห่)`,
+          lc.detail ? `ลงมือทำเป้าหมายเฉพาะตัว (${lc.detail}) ตามตารางฤกษ์มงคลในบทปฏิทิน 12 เดือน` : `ตรวจเช็กสุขภาพและพักผ่อนให้เพียงพอในเดือนที่มีแรงปะทะ (ชง/เฮ้ง/ไห่)`,
           `ทบทวนเป้าหมายทุกต้นเดือนสารทจีน (ประมาณวันที่ 4–8 ของทุกเดือน) เพื่อปรับกลยุทธ์ให้ทันจังหวะ`
         ];
 
