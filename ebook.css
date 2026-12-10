@@ -310,6 +310,161 @@ body.reader-mode .eb-reader-toc-sidebar {
 .eb-ctx-chip.good { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
 .eb-ctx-chip.warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
 
+/* Advisor Audit & Override Panel (Mode A Studio) */
+.eb-audit-box {
+  background: #f8fafc;
+  border: 1px solid var(--eb-border-strong);
+  border-left: 3px solid var(--eb-ink);
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--eb-ink-soft);
+}
+
+.eb-audit-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  line-height: 1.45;
+}
+
+.eb-audit-lbl {
+  color: var(--eb-muted);
+  white-space: nowrap;
+}
+
+.eb-audit-val {
+  color: var(--eb-ink);
+  font-weight: 500;
+  text-align: right;
+}
+
+.eb-audit-pillars {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--eb-ink);
+}
+
+.eb-audit-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.eb-audit-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 500;
+  border: 1px solid var(--eb-border-strong);
+  background: #ffffff;
+  color: var(--eb-ink);
+}
+
+.eb-audit-pill.special {
+  background: #eef2ff;
+  border-color: #818cf8;
+  color: #312e81;
+}
+
+.eb-audit-pill.override {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #92400e;
+}
+
+.eb-audit-pill.warn {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #991b1b;
+}
+
+.eb-ov-el-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+
+.eb-ov-el-chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  border: 1px solid var(--eb-border-strong);
+  background: #ffffff;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--eb-ink-soft);
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.14s ease;
+}
+
+.eb-ov-el-chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.eb-ov-el-chip:has(input:checked) {
+  background: var(--eb-ink);
+  border-color: var(--eb-ink);
+  color: #ffffff;
+}
+
+.eb-ov-el-chip.el-wood:has(input:checked) { background: #065f46; border-color: #065f46; }
+.eb-ov-el-chip.el-fire:has(input:checked) { background: #991b1b; border-color: #991b1b; }
+.eb-ov-el-chip.el-earth:has(input:checked) { background: #92400e; border-color: #92400e; }
+.eb-ov-el-chip.el-metal:has(input:checked) { background: #334155; border-color: #334155; }
+.eb-ov-el-chip.el-water:has(input:checked) { background: #1e3a8a; border-color: #1e3a8a; }
+
+/* Classical Shen Sha Strip in Chapter 1B */
+.eb-shensha-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 10px;
+  margin-bottom: 10px;
+  background: #f8fafc;
+  border: 1px solid var(--eb-border);
+  border-left: 3px solid var(--eb-ink);
+  font-size: 10.2px;
+  color: var(--eb-ink-soft);
+}
+
+.eb-shensha-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  background: #ffffff;
+  border: 1px solid var(--eb-border-strong);
+  color: var(--eb-ink);
+  font-size: 9.8px;
+}
+
+.eb-shensha-chip.auspicious {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #065f46;
+}
+
+.eb-shensha-chip.caution {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+
 .eb-field {
   display: flex;
   flex-direction: column;

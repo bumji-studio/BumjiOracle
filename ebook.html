@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;600;700&family=Outfit:wght@400;500;600&family=Prompt:wght@300;400;500;600&family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="bumji-pro-theme.css?v=20261209_v13">
-  <link rel="stylesheet" href="ebook.css?v=20261210_v10">
+  <link rel="stylesheet" href="ebook.css?v=20261210_v11">
 </head>
 <body>
   <!-- Top Bar -->
@@ -90,9 +90,45 @@
         </label>
       </div>
 
-      <!-- 2. Personal Life Context (Hybrid: 5 Structured Choices + Free-Text Detail) -->
+      <!-- 2. Advisor Audit & Manual Override (Mode A Only) -->
       <div class="eb-panel-section">
-        <div class="eb-panel-title"><i class="fa-solid fa-sliders"></i> 2. บริบทชีวิตปัจจุบัน <span class="eb-opt-tag">ช่วยพยากรณ์แม่นขึ้น</span></div>
+        <div class="eb-panel-title">
+          <i class="fa-solid fa-scale-balanced"></i> 2. ตรวจผลคำนวณ &amp; ปรับมือ
+          <button type="button" class="eb-sec-reset-btn" id="ebOvResetBtn" style="margin-left:auto;" title="คืนค่าคำนวณอัตโนมัติ (สูตรลิ้มแชเล้ง)">
+            <i class="fa-solid fa-rotate-left"></i> อัตโนมัติ
+          </button>
+        </div>
+
+        <div class="eb-audit-box" id="ebAuditBox">
+          <div class="eb-audit-row"><span class="eb-audit-lbl">กำลังคำนวณผังดวง...</span></div>
+        </div>
+
+        <div class="eb-field">
+          <label for="ebOvStrengthMode">โครงสร้างดิถี (Override ได้หากวิเคราะห์เฉพาะกรณี)</label>
+          <select id="ebOvStrengthMode" class="eb-select">
+            <option value="auto">อัตโนมัติ — สูตรสำนักลิ้มแชเล้ง</option>
+            <option value="strong">ปรับมือ: ดิถีแข็งแรง (身強)</option>
+            <option value="weak">ปรับมือ: ดิถีอ่อนแอ (身弱)</option>
+            <option value="cong_ge">ปรับมือ: ดวงพิเศษ สละดิถี (从格)</option>
+            <option value="zhuan_wang">ปรับมือ: ดวงพิเศษ ตามกระแส (专旺格)</option>
+          </select>
+        </div>
+
+        <div class="eb-field">
+          <label>ธาตุส่งเสริมดวง (喜用神) — ติ๊กเพื่อกำหนดเอง (เว้นว่าง = อัตโนมัติ)</label>
+          <div class="eb-ov-el-grid" id="ebOvFavElems">
+            <label class="eb-ov-el-chip el-wood"><input type="checkbox" value="wood"><span>ไม้ 木</span></label>
+            <label class="eb-ov-el-chip el-fire"><input type="checkbox" value="fire"><span>ไฟ 火</span></label>
+            <label class="eb-ov-el-chip el-earth"><input type="checkbox" value="earth"><span>ดิน 土</span></label>
+            <label class="eb-ov-el-chip el-metal"><input type="checkbox" value="metal"><span>ทอง 金</span></label>
+            <label class="eb-ov-el-chip el-water"><input type="checkbox" value="water"><span>น้ำ 水</span></label>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Personal Life Context (Hybrid: 5 Structured Choices + Free-Text Detail) -->
+      <div class="eb-panel-section">
+        <div class="eb-panel-title"><i class="fa-solid fa-sliders"></i> 3. บริบทชีวิตปัจจุบัน <span class="eb-opt-tag">ช่วยพยากรณ์แม่นขึ้น</span></div>
 
         <div class="eb-row-2">
           <div class="eb-field">
@@ -160,9 +196,9 @@
         </div>
       </div>
 
-      <!-- 3. Target Year & Edition -->
+      <!-- 4. Target Year & Edition -->
       <div class="eb-panel-section">
-        <div class="eb-panel-title"><i class="fa-solid fa-calendar-star"></i> 3. ปีที่พยากรณ์ &amp; รูปแบบเล่ม</div>
+        <div class="eb-panel-title"><i class="fa-solid fa-calendar-star"></i> 4. ปีที่พยากรณ์ &amp; รูปแบบเล่ม</div>
         <div class="eb-row-2">
           <div class="eb-field">
             <label for="ebTargetYearSelect">ปีที่จัดทำคู่มือ</label>
@@ -187,18 +223,18 @@
         <div class="eb-sec-order-list" id="ebSectionOrderList"></div>
       </div>
 
-      <!-- 4. Personal Note from Advisor -->
+      <!-- 5. Personal Note from Advisor -->
       <div class="eb-panel-section">
-        <div class="eb-panel-title"><i class="fa-solid fa-pen-nib"></i> 4. คำแนะนำพิเศษจาก BUMJI (พิมพ์เพิ่มให้ลูกค้า)</div>
+        <div class="eb-panel-title"><i class="fa-solid fa-pen-nib"></i> 5. คำแนะนำพิเศษจาก BUMJI (พิมพ์เพิ่มให้ลูกค้า)</div>
         <textarea id="ebPersonalNoteInput" class="eb-textarea" placeholder="พิมพ์ข้อความอวยพร หรือคำแนะนำเฉพาะบุคคลที่จะไปปรากฏในบทสุดท้ายของหนังสือ..."></textarea>
         <button type="button" class="eb-btn primary" id="ebGenerateBtn" style="width: 100%; justify-content: center;">
           <i class="fa-solid fa-wand-magic-sparkles"></i> สร้าง / อัปเดตเนื้อหา E-Book
         </button>
       </div>
 
-      <!-- 5. Mode B Shareable Online Link -->
+      <!-- 6. Mode B Shareable Online Link -->
       <div class="eb-panel-section">
-        <div class="eb-panel-title"><i class="fa-solid fa-share-nodes"></i> 5. ลิงก์ E-Book ออนไลน์ (แบบ B)</div>
+        <div class="eb-panel-title"><i class="fa-solid fa-share-nodes"></i> 6. ลิงก์ E-Book ออนไลน์ (แบบ B)</div>
         <div class="eb-share-box">
           <input type="text" id="ebShareUrlOutput" class="eb-share-url" readonly placeholder="กดสร้างลิงก์เพื่อส่งให้ลูกค้าเปิดอ่านออนไลน์">
           <div class="eb-row-2">
@@ -246,9 +282,9 @@
   <script src="data/bazi-knowledge/bazi-chart-patterns-db.js?v=20261115_v5_0618"></script>
   <script src="data/bazi-knowledge/bazi-annual-db.js?v=20261115_v5_0618"></script>
   <script src="data/bazi-knowledge/index.js?v=20261115_v5_0618"></script>
-  <script src="bazi.js?v=20261210_v15"></script>
+  <script src="bazi.js?v=20261210_v16"></script>
 
   <!-- E-Book Studio & Reader Controller -->
-  <script src="ebook.js?v=20261210_v10"></script>
+  <script src="ebook.js?v=20261210_v11"></script>
 </body>
 </html>

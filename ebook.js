@@ -16,6 +16,7 @@
   const DEFAULT_SECTION_ORDER = ['bazi', 'dayun', 'annual', 'months', 'qimen', 'note', 'pcal'];
   const ORDER_STORAGE_KEY = 'bumji_ebook_section_order_v1';
   const CTX_STORAGE_KEY = 'bumji_ebook_client_ctx_v1';
+  const OV_STORAGE_KEY = 'bumji_ebook_client_ov_v1';
   const CTX_LABELS = {
     jobRole: {
       employee:  'พนักงานประจำ',
@@ -377,6 +378,10 @@
         birthMinute: document.getElementById('ebBirthMinute'),
         genderSelect: document.getElementById('ebGenderSelect'),
         unknownTimeChk: document.getElementById('ebUnknownTimeChk'),
+        auditBox: document.getElementById('ebAuditBox'),
+        ovStrengthMode: document.getElementById('ebOvStrengthMode'),
+        ovFavElems: document.getElementById('ebOvFavElems'),
+        ovResetBtn: document.getElementById('ebOvResetBtn'),
         ctxJobRole: document.getElementById('ebCtxJobRole'),
         ctxIndustry: document.getElementById('ebCtxIndustry'),
         ctxRelation: document.getElementById('ebCtxRelation'),
@@ -462,6 +467,7 @@
         if (this.el.birthMinute) this.el.birthMinute.value = String(parseInt(mm, 10) || 0);
       }
       this.loadClientContextToForm(p.name || 'เจ้าชะตา', p.birthDate || '');
+      this.loadClientOverrideToForm(p.name || 'เจ้าชะตา', p.birthDate || '');
     },
 
     getClientContextKey: function (name, birthDate) {
@@ -495,6 +501,114 @@
       if (this.el.ctxDetail) this.el.ctxDetail.value = ctx.detail || '';
     },
 
+    saveClientOverride: function (cfg) {
+      if (this.isLockedReader || !cfg) return;
+      try {
+        const raw = localStorage.getItem(OV_STORAGE_KEY);
+        const map = raw ? JSON.parse(raw) : {};
+        const key = this.getClientContextKey(cfg.name, cfg.birthDate);
+        const ov = cfg.advisorOverride || { strengthMode: 'auto', favorableElements: [] };
+        if (ov.strengthMode === 'auto' && (!ov.favorableElements || ov.favorableElements.length === 0)) {
+          delete map[key];
+        } else {
+          map[key] = ov;
+        }
+        localStorage.setItem(OV_STORAGE_KEY, JSON.stringify(map));
+      } catch (e) { /* ignore storage errors */ }
+    },
+
+    loadClientOverrideToForm: function (name, birthDate) {
+      let ov = { strengthMode: 'auto', favorableElements: [] };
+      try {
+        const raw = localStorage.getItem(OV_STORAGE_KEY);
+        const map = raw ? JSON.parse(raw) : {};
+        const saved = map[this.getClientContextKey(name, birthDate)];
+        if (saved && typeof saved === 'object') {
+          ov.strengthMode = saved.strengthMode || 'auto';
+          ov.favorableElements = Array.isArray(saved.favorableElements) ? saved.favorableElements : [];
+        }
+      } catch (e) { /* ignore */ }
+      this.applyOverrideToForm(ov);
+    },
+
+    applyOverrideToForm: function (ov) {
+      const mode = (ov && ov.strengthMode) ? ov.strengthMode : 'auto';
+      const favs = (ov && Array.isArray(ov.favorableElements)) ? ov.favorableElements : [];
+      if (this.el.ovStrengthMode) this.el.ovStrengthMode.value = mode;
+      if (this.el.ovFavElems) {
+        this.el.ovFavElems.querySelectorAll('input[type="checkbox"]').forEach(chk => {
+          chk.checked = favs.includes(chk.value);
+        });
+      }
+    },
+
+    readOverrideFromForm: function () {
+      const strengthMode = this.el.ovStrengthMode ? this.el.ovStrengthMode.value : 'auto';
+      const favorableElements = [];
+      if (this.el.ovFavElems) {
+        this.el.ovFavElems.querySelectorAll('input[type="checkbox"]:checked').forEach(chk => {
+          favorableElements.push(chk.value);
+        });
+      }
+      return { strengthMode, favorableElements };
+    },
+
+    renderAuditBox: function (chart) {
+      if (!this.el.auditBox || !chart) return;
+      const pYr = chart.pillars.year;
+      const pMo = chart.pillars.month;
+      const pDy = chart.pillars.day;
+      const pHr = chart.pillars.hour;
+      const hrStr = pHr && pHr.isUnknown ? '—' : `${pHr.stem.zh}${pHr.branch.zh}`;
+      const meta = chart.auditMeta || {};
+      const pat = chart.chartPattern || {};
+      const favNames = (chart.favorableElements || []).map(k => EL_TH[k] || k).join(', ') || '-';
+      const avoidNames = (chart.avoidElements || []).map(k => EL_TH[k] || k).join(', ') || '-';
+      const supScore = typeof meta.supportScore === 'number' ? meta.supportScore.toFixed(1) : '-';
+      const oppScore = typeof meta.opposeScore === 'number' ? meta.opposeScore.toFixed(1) : '-';
+      const supPct = typeof meta.supportRatioPct === 'number' ? `${meta.supportRatioPct}%` : '-';
+
+      const tags = [];
+      if (pat.isSpecial) {
+        tags.push(`<span class="eb-audit-pill special"><i class="fa-solid fa-star"></i> ${escapeHtml(pat.nameTh || pat.type)}</span>`);
+      } else {
+        tags.push(`<span class="eb-audit-pill">${escapeHtml(pat.nameTh || chart.strengthText || '')}</span>`);
+      }
+      if (meta.isOverridden) {
+        tags.push(`<span class="eb-audit-pill override"><i class="fa-solid fa-pen-to-square"></i> ปรับมือโดย BUMJI</span>`);
+      }
+      if (meta.isLateZi) {
+        tags.push(`<span class="eb-audit-pill warn"><i class="fa-solid fa-moon"></i> Late Zi 23:00+ (ขยับวันถัดไป)</span>`);
+      }
+      if (meta.isUnknownTime) {
+        tags.push(`<span class="eb-audit-pill warn"><i class="fa-solid fa-clock"></i> คำนวณ 3 เสา (ตัดเสายาม)</span>`);
+      }
+
+      this.el.auditBox.innerHTML = `
+        <div class="eb-audit-row">
+          <span class="eb-audit-lbl">ผัง 4 เสา (ยาม·วัน·เดือน·ปี)</span>
+          <span class="eb-audit-pillars">${hrStr} · ${pDy.stem.zh}${pDy.branch.zh} · ${pMo.stem.zh}${pMo.branch.zh} · ${pYr.stem.zh}${pYr.branch.zh}</span>
+        </div>
+        <div class="eb-audit-row">
+          <span class="eb-audit-lbl">สารทตัดเดือน (${escapeHtml(meta.monthJieName || '节气')})</span>
+          <span class="eb-audit-val">${escapeHtml(meta.monthJieThai || '-')}</span>
+        </div>
+        <div class="eb-audit-row">
+          <span class="eb-audit-lbl">ชั่งน้ำหนักลิ้มแชเล้ง</span>
+          <span class="eb-audit-val">ดิถี ${supScore} vs ตรงข้าม ${oppScore} (${supPct})</span>
+        </div>
+        <div class="eb-audit-row">
+          <span class="eb-audit-lbl">ธาตุให้คุณ (喜用神)</span>
+          <span class="eb-audit-val" style="color:#065f46;">${escapeHtml(favNames)}</span>
+        </div>
+        <div class="eb-audit-row">
+          <span class="eb-audit-lbl">ธาตุควรคุม (忌神)</span>
+          <span class="eb-audit-val" style="color:#991b1b;">${escapeHtml(avoidNames)}</span>
+        </div>
+        <div class="eb-audit-tags">${tags.join('')}</div>
+      `;
+    },
+
     bindEvents: function () {
       const self = this;
 
@@ -513,6 +627,29 @@
           const dis = e.target.checked;
           if (self.el.birthHour) self.el.birthHour.disabled = dis;
           if (self.el.birthMinute) self.el.birthMinute.disabled = dis;
+          self.renderBook();
+        });
+      }
+
+      // Live re-render on Advisor Audit & Override controls
+      if (this.el.ovStrengthMode) {
+        this.el.ovStrengthMode.addEventListener('change', () => {
+          self.saveClientOverride(self.readConfigFromForm());
+          self.renderBook();
+        });
+      }
+      if (this.el.ovFavElems) {
+        this.el.ovFavElems.addEventListener('change', () => {
+          self.saveClientOverride(self.readConfigFromForm());
+          self.renderBook();
+        });
+      }
+      if (this.el.ovResetBtn) {
+        this.el.ovResetBtn.addEventListener('click', () => {
+          self.applyOverrideToForm({ strengthMode: 'auto', favorableElements: [] });
+          self.saveClientOverride(self.readConfigFromForm());
+          self.renderBook();
+          self.showToast('คืนค่าการคำนวณอัตโนมัติตามสูตรสำนักลิ้มแชเล้งแล้วค่ะ');
         });
       }
 
@@ -616,6 +753,7 @@
           focus:    this.el.ctxFocus ? this.el.ctxFocus.value : '',
           detail:   this.el.ctxDetail ? this.el.ctxDetail.value.trim() : ''
         },
+        advisorOverride: this.readOverrideFromForm(),
         sectionOrder: this.sectionOrder.slice(),
         sections: Object.assign({}, this.sectionEnabled)
       };
@@ -625,6 +763,7 @@
       const secArr = Array.isArray(p.s) ? p.s : DEFAULT_SECTION_ORDER.slice();
       const sectionOrder = this.normalizeSectionOrder(secArr);
       const c = (p.c && typeof p.c === 'object') ? p.c : {};
+      const ov = (p.ov && typeof p.ov === 'object') ? p.ov : {};
       return {
         name: p.n || 'เจ้าชะตา',
         birthDate: p.d || '1988-08-08',
@@ -642,6 +781,10 @@
           children: c.k || '',
           focus:    c.f || '',
           detail:   c.d || ''
+        },
+        advisorOverride: {
+          strengthMode: ov.m || 'auto',
+          favorableElements: Array.isArray(ov.f) ? ov.f : []
         },
         sectionOrder,
         sections: {
@@ -673,6 +816,7 @@
       if (this.el.ctxChildren) this.el.ctxChildren.value = lc.children || '';
       if (this.el.ctxFocus) this.el.ctxFocus.value = lc.focus || '';
       if (this.el.ctxDetail) this.el.ctxDetail.value = lc.detail || '';
+      this.applyOverrideToForm(cfg.advisorOverride || { strengthMode: 'auto', favorableElements: [] });
       if (Array.isArray(cfg.sectionOrder)) {
         this.sectionOrder = this.normalizeSectionOrder(cfg.sectionOrder);
       }
@@ -708,6 +852,11 @@
         s
       };
       if (Object.keys(c).length > 0) compact.c = c;
+      const ov = cfg.advisorOverride || {};
+      const ovCompact = {};
+      if (ov.strengthMode && ov.strengthMode !== 'auto') ovCompact.m = ov.strengthMode;
+      if (Array.isArray(ov.favorableElements) && ov.favorableElements.length > 0) ovCompact.f = ov.favorableElements;
+      if (Object.keys(ovCompact).length > 0) compact.ov = ovCompact;
       const base = window.location.href.split('#')[0];
       return `${base}#book=${encodePayload(compact)}`;
     },
@@ -748,15 +897,21 @@
         this.el.shareUrlOutput.value = this.buildShareableUrl();
       }
 
-      // 1. Calculate Authentic BaZi, 5 Structures & 10 Profiles, Annual & 12 Months
+      // 1. Calculate Authentic BaZi (Lim Chae Leng Core + Optional Advisor Override), 5 Structures & 10 Profiles, Annual & 12 Months
+      const ov = cfg.advisorOverride || {};
+      const hasOverride = (ov.strengthMode && ov.strengthMode !== 'auto') ||
+        (Array.isArray(ov.favorableElements) && ov.favorableElements.length > 0);
       const chart = window.BaziEngine.calculateChart({
         name: cfg.name,
         birthDate: cfg.birthDate,
         birthHour: cfg.birthHour,
         birthMinute: cfg.birthMinute,
         gender: cfg.gender,
-        isUnknownTime: cfg.isUnknownTime
+        isUnknownTime: cfg.isUnknownTime,
+        advisorOverride: hasOverride ? ov : null
       });
+      this.renderAuditBox(chart);
+
       const lc = cfg.lifeContext || {};
       const annual = window.BaziEngine.calculateAnnualFortune(chart, cfg.targetYear, lc);
       const months = window.BaziEngine.calculateMonthlyFortune(chart, cfg.targetYear, lc) || [];
@@ -764,7 +919,7 @@
         ? window.BaziProfilesDB.calculateProfilesStrength(chart, cfg.targetYear)
         : null;
 
-      // 2. Calculate Personal TongShu Profile
+      // 2. Calculate Personal TongShu Profile & sync favorable/avoid elements with Lim Chae Leng / Override
       const tsPerson = (window.TongShuEngine && window.TongShuEngine.buildPersonalProfile)
         ? window.TongShuEngine.buildPersonalProfile({
           name: cfg.name,
@@ -775,6 +930,14 @@
           isUnknownTime: cfg.isUnknownTime
         })
         : null;
+      if (tsPerson && chart) {
+        if (Array.isArray(chart.favorableElements) && chart.favorableElements.length > 0) {
+          tsPerson.favorableElements = chart.favorableElements.slice();
+        }
+        if (Array.isArray(chart.avoidElements) && chart.avoidElements.length > 0) {
+          tsPerson.avoidElements = chart.avoidElements.slice();
+        }
+      }
 
       // 3. Calculate QiMen Destiny & Annual Monthly Formations (Zhirun)
       const qmScan = (window.QiMenEngine && window.QiMenEngine.scanPersonalVictoriesAndFormations)
@@ -1000,7 +1163,7 @@
             </div>
 
             <div class="eb-summary-strip">
-              <div class="eb-stat-box"><span>ดิถีประจำตัว (Day Master)</span><strong>${chart.dayMaster.zh} · ${chart.dayMaster.th} (${chart.strengthText || (chart.isStrong ? 'ดิถีแข็งแรง' : 'ดิถีอ่อนแอ')})</strong></div>
+              <div class="eb-stat-box"><span>ดิถีประจำตัว (Day Master · ${chart.auditMeta && typeof chart.auditMeta.supportRatioPct === 'number' ? 'ฝั่งดิถี ' + chart.auditMeta.supportRatioPct + '%' : 'ลิ้มแชเล้ง'})</span><strong>${chart.dayMaster.zh} · ${chart.dayMaster.th} (${escapeHtml((chart.chartPattern && chart.chartPattern.nameTh) || chart.strengthText || (chart.isStrong ? 'ดิถีแข็งแรง' : 'ดิถีอ่อนแอ'))})</strong></div>
               <div class="eb-stat-box" style="background:#ecfdf5;border-color:#a7f3d0;"><span>ธาตุส่งเสริมดวง (喜用神)</span><strong style="color:#065f46;">${favNames || '-'}</strong></div>
               <div class="eb-stat-box" style="background:#fef2f2;border-color:#fecaca;"><span>ธาตุที่ควรควบคุม (忌神)</span><strong style="color:#991b1b;">${avoidNames || '-'}</strong></div>
             </div>
@@ -1064,10 +1227,84 @@
 
         const dayMainHidden = (pDy.hiddenStems && pDy.hiddenStems[0]) ? pDy.hiddenStems[0] : null;
         const spouseStarLabel = cfg.gender === 'male' ? 'ดาวทรัพย์ (正财/偏财)' : 'ดาวขุนนาง/อำนาจ (正官/七杀)';
+
+        // Classical Shen Sha (BaziClassicalShenShaDB) — 3-pillar safe when isUnknownTime
+        const shenShaChartView = cfg.isUnknownTime
+          ? { pillars: { year: pYr, month: pMo, day: pDy, hour: null } }
+          : chart;
+        const classicalShenShaItems = [];
+        if (window.BaziClassicalShenShaDB) {
+          const ssDb = window.BaziClassicalShenShaDB;
+          const tianYi = ssDb.analyzeTianYiInChart ? ssDb.analyzeTianYiInChart(shenShaChartView) : null;
+          if (tianYi && tianYi.hits && tianYi.hits.length > 0) {
+            classicalShenShaItems.push({ cls: 'auspicious', label: `天乙贵人 เทียนอี่กุ้ยเหริน (${tianYi.hits.map(h => h.pillarLabel).join(', ')})` });
+          }
+          const yiMa = ssDb.analyzeYiMaInChart ? ssDb.analyzeYiMaInChart(shenShaChartView) : null;
+          if (yiMa && yiMa.hits && yiMa.hits.length > 0) {
+            classicalShenShaItems.push({ cls: 'auspicious', label: `驿马 ม้าเดินทาง (${yiMa.hits.map(h => h.pillarLabel).join(', ')})` });
+          }
+          const huaGai = ssDb.analyzeHuaGaiInChart ? ssDb.analyzeHuaGaiInChart(shenShaChartView) : null;
+          if (huaGai && huaGai.hits && huaGai.hits.length > 0) {
+            classicalShenShaItems.push({ cls: '', label: `华盖 ดาวศิลปะ/สมาธิ (${huaGai.hits.map(h => h.pillarLabel).join(', ')})` });
+          }
+          const wangShen = ssDb.analyzeWangShenInChart ? ssDb.analyzeWangShenInChart(shenShaChartView) : null;
+          if (wangShen && wangShen.hits && wangShen.hits.length > 0) {
+            classicalShenShaItems.push({ cls: '', label: `亡神 ปัญญาไหวพริบ (${wangShen.hits.map(h => h.pillarLabel).join(', ')})` });
+          }
+          const jieSha = ssDb.analyzeJieShaInChart ? ssDb.analyzeJieShaInChart(shenShaChartView) : null;
+          if (jieSha && jieSha.hits && jieSha.hits.length > 0) {
+            classicalShenShaItems.push({ cls: 'caution', label: `劫煞 ดาวกล้าตัดสินใจ/ระวังเสียทรัพย์ (${jieSha.hits.map(h => h.pillarLabel).join(', ')})` });
+          }
+          const guGua = ssDb.analyzeGuGuaInChart ? ssDb.analyzeGuGuaInChart(shenShaChartView) : null;
+          if (guGua && ((guGua.guHits && guGua.guHits.length > 0) || (guGua.guaHits && guGua.guaHits.length > 0))) {
+            classicalShenShaItems.push({ cls: 'caution', label: `孤辰寡宿 รักสันโดษ/พึ่งพาตนเอง` });
+          }
+          const tldw = ssDb.analyzeTianLuoDiWangInChart ? ssDb.analyzeTianLuoDiWangInChart(shenShaChartView) : null;
+          if (tldw && tldw.applicable !== false && tldw.hits && tldw.hits.length > 0) {
+            classicalShenShaItems.push({ cls: 'caution', label: `天罗地网 ${tldw.isFullNet ? 'ตาข่ายฟ้าดินครบคู่' : 'เฉียดตาข่ายฟ้าดิน'}` });
+          }
+        }
+        const classicalShenShaHtml = classicalShenShaItems.length > 0 ? `
+          <div class="eb-shensha-strip">
+            <strong style="color:#0b1026;white-space:nowrap;"><i class="fa-solid fa-star-of-life"></i> ดาวเทพชะตาโบราณ (神煞):</strong>
+            ${classicalShenShaItems.map(it => `<span class="eb-shensha-chip ${it.cls}">${escapeHtml(it.label)}</span>`).join('')}
+          </div>
+        ` : '';
+
+        // Classical Marriage Insight (BaziMarriageDB)
+        let marriageNote = '';
+        if (window.BaziMarriageDB && window.BaziMarriageDB.analyzeMarriage) {
+          const tgCounts = {};
+          const activePKeys = cfg.isUnknownTime ? ['year', 'month', 'day'] : ['year', 'month', 'day', 'hour'];
+          activePKeys.forEach(pk => {
+            const pObj = chart.pillars[pk];
+            if (!pObj) return;
+            if (pk !== 'day' && pObj.tenGod && pObj.tenGod.zh) {
+              tgCounts[pObj.tenGod.zh] = (tgCounts[pObj.tenGod.zh] || 0) + 1;
+            }
+            (pObj.hiddenStems || []).forEach(h => {
+              if (h.tenGod && h.tenGod.zh) {
+                tgCounts[h.tenGod.zh] = (tgCounts[h.tenGod.zh] || 0) + 1;
+              }
+            });
+          });
+          const mRes = window.BaziMarriageDB.analyzeMarriage(cfg.gender, pDy.stem.zh, pDy.branch.zh, tgCounts, [], chart.favorableElements || []);
+          if (mRes) {
+            const parts = [];
+            if (mRes.findings && mRes.findings[0] && mRes.findings[0].manifestation) {
+              parts.push(mRes.findings[0].manifestation);
+            }
+            if (mRes.affinity && mRes.affinity.title) {
+              parts.push(`${mRes.affinity.title.split(' (')[0]}: ${mRes.affinity.meaning}`);
+            }
+            if (parts.length > 0) marriageNote = `· ${parts.join(' · ')}`;
+          }
+        }
+
         const loveText = [
           dmProf.love || '',
           dayMainHidden && dayMainHidden.tenGod ? `· เรือนคู่ครอง (กิ่งดินเสาวัน ${pDy.branch.zh}) แฝงพลังหลักคือ ${dayMainHidden.tenGod.zh} (${dayMainHidden.tenGod.th}) และใช้ ${spouseStarLabel} เป็นดาวคู่ครองประจำชะตา` : '',
-          seatedStage && seatedStage.pillarMeanings && seatedStage.pillarMeanings.day ? `· ${seatedStage.pillarMeanings.day}` : ''
+          marriageNote
         ].filter(Boolean).join(' ');
 
         const healthText = [
@@ -1093,6 +1330,7 @@
                 <div class="eb-pers-tag">${escapeHtml(dmProf.title || '')}</div>
                 <div class="eb-pers-badges">
                   <span class="eb-pers-pill dark">เสาวัน ${pDy.stem.zh}${pDy.branch.zh} (${escapeHtml(pDy.stem.th)} · ${escapeHtml(pDy.branch.th)})</span>
+                  ${chart.chartPattern && chart.chartPattern.isSpecial ? `<span class="eb-pers-pill" style="background:#eef2ff;border-color:#818cf8;color:#312e81;">โครงสร้างพิเศษ: ${escapeHtml(chart.chartPattern.nameTh)}</span>` : ''}
                   ${seatedStage ? `<span class="eb-pers-pill">12 เซี่ยงแซเสาวัน: ${seatedStage.zh} (${escapeHtml(seatedStage.th)})</span>` : ''}
                   ${dayHiddenTxt ? `<span class="eb-pers-pill">ราศีแฝงเสาวัน: ${escapeHtml(dayHiddenTxt)}</span>` : ''}
                   <span class="eb-pers-pill">สีเสริมดวง (喜用神): ${escapeHtml(favColorsText)}</span>
@@ -1100,6 +1338,8 @@
               </div>
               ${top3Html}
             </div>
+
+            ${classicalShenShaHtml}
 
             <div class="eb-sp-grid">
               <div class="eb-sp-card good">

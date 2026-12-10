@@ -219,11 +219,47 @@
     return stars;
   }
 
+  // 7.5 Astronomical Solar Jie (24 節氣 — accurate to the minute, UTC timestamp)
+  const SOLAR_JIE_NAMES = [
+    '小寒 (เสี่ยวหาน)', '立春 (ลี่ชุน/ลิบชุน)', '驚蟄 (จิงเจ๋อ)', '清明 (ชิงหมิง)',
+    '立夏 (ลี่เซี่ย)', '芒種 (หมังจ้ง)', '小暑 (เสี่ยวสู่)', '立秋 (ลี่ชิว)',
+    '白露 (ไป๋ลู่)', '寒露 (หานลู่)', '立冬 (ลี่ตง)', '大雪 (ต้าเสวี่ย)'
+  ];
+
+  function getSolarJieDate(yr, mIdx) {
+    const targetLon = ((mIdx * 30) + 285) % 360;
+    const approxDays = [6, 4, 6, 5, 6, 6, 7, 8, 8, 8, 7, 7];
+    let jd = Date.UTC(yr, mIdx, approxDays[mIdx], 12, 0, 0) / 86400000 + 2440587.5;
+    for (let k = 0; k < 6; k++) {
+      const T = (jd - 2451545.0) / 36525.0;
+      const L0 = (280.46646 + 36000.76983 * T + 0.0003032 * T * T) % 360;
+      const M = (357.52911 + 35999.05029 * T - 0.0001537 * T * T) * Math.PI / 180;
+      const C = (1.914602 - 0.004817 * T) * Math.sin(M) +
+        (0.019993 - 0.000101 * T) * Math.sin(2 * M) +
+        0.000289 * Math.sin(3 * M);
+      const omega = (125.04 - 1934.136 * T) * Math.PI / 180;
+      const lon = (L0 + C - 0.00569 - 0.00478 * Math.sin(omega) + 3600) % 360;
+      let diff = targetLon - lon;
+      if (diff > 180) diff -= 360;
+      if (diff < -180) diff += 360;
+      jd += diff / 0.9856;
+    }
+    return new Date((jd - 2440587.5) * 86400000);
+  }
+
+  function formatUtcToThaiIct(utcDate) {
+    if (!utcDate) return '-';
+    const ict = new Date(utcDate.getTime() + 7 * 3600000);
+    const mShort = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    return `${ict.getUTCDate()} ${mShort[ict.getUTCMonth()]} ${ict.getUTCFullYear()} เวลา ${String(ict.getUTCHours()).padStart(2, '0')}:${String(ict.getUTCMinutes()).padStart(2, '0')} น.`;
+  }
+
   // 8. Core BaZi Engine
   const BaziEngine = {
     STEMS,
     BRANCHES,
     ELEMENTS_META,
+    getSolarJieDate,
 
     calculateChart: function (params) {
       const {
@@ -232,30 +268,33 @@
         birthMinute = 0,
         gender = 'male', // 'male' or 'female'
         name = 'Bumji',
-        isUnknownTime = false
+        isUnknownTime = false,
+        advisorOverride = null
       } = params;
 
-      const date = new Date(birthDate + 'T' + String(birthHour).padStart(2, '0') + ':' + String(birthMinute).padStart(2, '0') + ':00');
-      const year = date.getFullYear();
-      const month = date.getMonth(); // 0-11
-      const day = date.getDate();
+      const dateParts = String(birthDate || '1988-08-08').split('-').map(Number);
+      const year = dateParts[0] || 1988;
+      const month = (dateParts[1] || 1) - 1; // 0-11
+      const day = dateParts[2] || 1;
+      const effHour = isUnknownTime ? 12 : (parseInt(birthHour, 10) || 0);
+      const effMinute = isUnknownTime ? 0 : (parseInt(birthMinute, 10) || 0);
+      // Convert Thailand local time (UTC+7) to exact UTC timestamp for timezone-independent solar-term comparison
+      const birthUtcDate = new Date(Date.UTC(year, month, day, effHour - 7, effMinute, 0));
 
-      // 1. Year Pillar (Li Chun threshold approx Feb 4)
-      let baziYear = year;
-      if (month < 1 || (month === 1 && day < 4)) {
-        baziYear = year - 1;
-      }
+      // 1. Year Pillar (Exact Astronomical Li Chun 立春 cutoff down to the minute)
+      const liChunDate = getSolarJieDate(year, 1);
+      const baziYear = (birthUtcDate < liChunDate) ? (year - 1) : year;
       const yrStemIdx = ((baziYear - 4) % 10 + 10) % 10;
       const yrBranchIdx = ((baziYear - 4) % 12 + 12) % 12;
       const yearStem = STEMS[yrStemIdx];
       const yearBranch = BRANCHES[yrBranchIdx];
 
-      // 2. Month Pillar
-      const solarCutoffs = [5, 4, 5, 5, 5, 6, 7, 7, 7, 8, 7, 7];
-      let solarM = month;
-      if (day < solarCutoffs[month]) {
-        solarM = (month + 11) % 12;
-      }
+      // 2. Month Pillar (Exact Astronomical Solar Jie 节气 cutoff down to the minute)
+      const curMonthJie = getSolarJieDate(year, month);
+      const isBeforeMonthJie = birthUtcDate < curMonthJie;
+      const solarM = isBeforeMonthJie ? ((month + 11) % 12) : month;
+      const activeJieYear = (isBeforeMonthJie && month === 0) ? (year - 1) : year;
+      const activeJieDate = isBeforeMonthJie ? getSolarJieDate(activeJieYear, solarM) : curMonthJie;
       const mBranchMap = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0];
       const mBranchIdx = mBranchMap[solarM];
       const monthBranch = BRANCHES[mBranchIdx];
@@ -265,10 +304,11 @@
       const mStemIdx = (mTigerStart + mOffsetFromYin) % 10;
       const monthStem = STEMS[mStemIdx];
 
-      // 3. Day Pillar (Julian Days from Epoch)
+      // 3. Day Pillar (Julian Days from Epoch — Classical Late Zi 晚子时 >= 23:00 advances to next BaZi day)
+      const isLateZi = !isUnknownTime && effHour >= 23;
       const baseUTC = Date.UTC(2000, 0, 1);
       const targetUTC = Date.UTC(year, month, day);
-      const diffDays = Math.round((targetUTC - baseUTC) / 86400000);
+      const diffDays = Math.round((targetUTC - baseUTC) / 86400000) + (isLateZi ? 1 : 0);
       const dayCycle = ((54 + diffDays) % 60 + 60) % 60;
       const dayStemIdx = dayCycle % 10;
       const dayBranchIdx = dayCycle % 12;
@@ -276,7 +316,7 @@
       const dayBranch = BRANCHES[dayBranchIdx];
 
       // 4. Hour Pillar
-      const hBranchIdx = Math.floor((birthHour + 1) % 24 / 2);
+      const hBranchIdx = Math.floor((effHour + 1) % 24 / 2);
       const hourBranch = BRANCHES[hBranchIdx];
 
       const hRatStart = (dayStemIdx % 5) * 2;
@@ -311,18 +351,34 @@
       };
 
       const pillars = {
-        hour: buildPillar(hourStem, hourBranch, hStemIdx, hBranchIdx, 'เสายาม (Hour)', 'บริวาร บุตรหลาน วัยชรา (49+ ปี) ความปรารถนาลึกๆ'),
+        hour: Object.assign(buildPillar(hourStem, hourBranch, hStemIdx, hBranchIdx, 'เสายาม (Hour)', 'บริวาร บุตรหลาน วัยชรา (49+ ปี) ความปรารถนาลึกๆ'), { isUnknown: !!isUnknownTime }),
         day: buildPillar(dayStem, dayBranch, dayStemIdx, dayBranchIdx, 'เสาวัน (Day)', 'จิตวิญญาณ ตัวตนแก่นแท้ วังคู่ครอง (33-48 ปี)'),
         month: buildPillar(monthStem, monthBranch, mStemIdx, mBranchIdx, 'เสาเดือน (Month)', 'การงาน ธุรกิจ พ่อแม่ วัยสร้างตัว (17-32 ปี) สภาพแวดล้อม'),
         year: buildPillar(yearStem, yearBranch, yrStemIdx, yrBranchIdx, 'เสาปี (Year)', 'บรรพบุรุษ สังคมภายนอก วัยเด็ก (0-16 ปี) ภาพลักษณ์แรกพบ')
       };
 
-      // 5. Five Elements Calculation (สูตรแท้มาตรฐานชั่งน้ำหนักดวงและสิบเทพ)
-      // 5. Five Elements Calculation (สูตรแท้มาตรฐานชั่งน้ำหนักดวงและสิบเทพ)
-      // กิ่งฟ้า 4 เสา = เสาละ 1.0 คะแนน (รวม 4.0 คะแนน)
-      // กิ่งดิน 4 เสา = เสาละ 1.5 คะแนน กระจายตามสัดส่วนราศีแฝง (รวม 6.0 คะแนน)
-      // รวมพลังทั้งดวง = 10.0 คะแนนบริบูรณ์ (1.0 คะแนน = 10% พอดี)
-      const elementScores = { wood: 0, fire: 0, earth: 0, metal: 0, water: 0 };
+      // 5. Five Elements Calculation — สูตรชั่งน้ำหนักดวงแบบละเอียด (สำนักลิ้มแชเล้ง · การชั่งน้ำหนักดวง.pdf)
+      // กฎสำนักลิ้มแชเล้ง:
+      // 1) ใช้ราศีบนทุกตัว (1.0/ตัว) + ราศีแฝงในราศีล่าง (ตามน้ำหนัก h.weight รวม 1.0/เสา) — ตัดเสายามทิ้งเมื่อไม่ทราบเวลาเกิด!
+      // 2) ตัวคูณฤดูกาล (月令): ธาตุเดียวกับฐานเดือน × 2.0 | ธาตุที่ฐานเดือนให้กำเนิด × 1.5 | ธาตุที่ดิถีถ่ายเท (Output) × 0.5 | อื่นๆ × 1.0
+      const activeStems = isUnknownTime ? [dayStem, monthStem, yearStem] : [hourStem, dayStem, monthStem, yearStem];
+      const activeBranches = isUnknownTime ? [dayBranch, monthBranch, yearBranch] : [hourBranch, dayBranch, monthBranch, yearBranch];
+
+      const dmElement = dayStem.element;
+      const resourceElement = Object.keys(ELEMENTS_META).find(k => ELEMENTS_META[k].generates === dmElement);
+      const powerElement = Object.keys(ELEMENTS_META).find(k => ELEMENTS_META[k].controls === dmElement);
+      const wealthElement = ELEMENTS_META[dmElement].controls;
+      const outputElement = ELEMENTS_META[dmElement].generates;
+
+      const seasonElement = monthBranch.element;
+      const seasonGenElement = ELEMENTS_META[seasonElement].generates;
+
+      const elementMultipliers = { wood: 1.0, fire: 1.0, earth: 1.0, metal: 1.0, water: 1.0 };
+      elementMultipliers[outputElement] = 0.5;
+      elementMultipliers[seasonGenElement] = 1.5;
+      elementMultipliers[seasonElement] = 2.0; // ฐานเดือน (月令) มีอำนาจสูงสุดเสมอ
+
+      const rawElementCounts = { wood: 0, fire: 0, earth: 0, metal: 0, water: 0 };
       const rawStemYangYin = {
         wood: { yang: 0, yin: 0 },
         fire: { yang: 0, yin: 0 },
@@ -331,39 +387,53 @@
         water: { yang: 0, yin: 0 }
       };
 
-      [hourStem, dayStem, monthStem, yearStem].forEach(s => {
+      activeStems.forEach(s => {
         if (s && s.element) {
-          elementScores[s.element] += 1.0;
+          rawElementCounts[s.element] += 1.0;
           if (rawStemYangYin[s.element]) rawStemYangYin[s.element][s.polarity] += 1.0;
         }
       });
-      [hourBranch, dayBranch, monthBranch, yearBranch].forEach(b => {
+      activeBranches.forEach(b => {
         if (b && b.hidden) {
           b.hidden.forEach(h => {
             const sObj = STEMS.find(s => s.zh === h.stem);
-            if (sObj && elementScores[sObj.element] !== undefined) {
-              const branchWeight = h.weight * 1.5;
-              elementScores[sObj.element] += branchWeight;
-              if (rawStemYangYin[sObj.element]) rawStemYangYin[sObj.element][sObj.polarity] += branchWeight;
+            if (sObj && rawElementCounts[sObj.element] !== undefined) {
+              rawElementCounts[sObj.element] += h.weight;
+              if (rawStemYangYin[sObj.element]) rawStemYangYin[sObj.element][sObj.polarity] += h.weight;
             }
           });
         }
       });
 
-      // 5.1 Branch Combinations & Transformations (การภาคีแปรธาตุ: 六合 / 半三合 / 三合 / 三會 化神)
-      // เมื่อกิ่งดินจับคู่ภาคีกัน และมีดาวธาตุที่แปรสภาพปรากฏบนกิ่งฟ้า (化神透干) พลังจะแปรสภาพหนุนธาตุนั้นอย่างแท้จริง
-      const bZhList = [hourBranch, dayBranch, monthBranch, yearBranch].map(b => b ? b.zh : '');
-      const hasStemElem = (elem) => [hourStem, dayStem, monthStem, yearStem].some(s => s && s.element === elem);
+      const elementScores = { wood: 0, fire: 0, earth: 0, metal: 0, water: 0 };
+      for (const el in rawElementCounts) {
+        elementScores[el] = +(rawElementCounts[el] * elementMultipliers[el]).toFixed(3);
+      }
 
-      // Fire transformations (午未合火, 卯戌合火, 寅午戌/午戌/寅午半合火, 巳午未三會火)
-      if (hasStemElem('fire')) {
+      // 5.1 Branch Combinations & Transformations (การภาคีแปรธาตุ: 六合 / 半三合 / 三合 / 三會 化神 — ตามทฤษฎีที่ 39 & 46)
+      // ตรวจเฉพาะเสาที่มีจริง (ข้ามเสายามถ้าไม่ทราบเวลา) + เช็กกฎชงติดแม่ธาตุ (Adjacent Clash Breaks San He)
+      const orderedNatalBranches = isUnknownTime
+        ? [yearBranch.zh, monthBranch.zh, dayBranch.zh]
+        : [yearBranch.zh, monthBranch.zh, dayBranch.zh, hourBranch.zh];
+      const bZhList = orderedNatalBranches;
+      const hasStemElem = (elem) => activeStems.some(s => s && s.element === elem);
+      const isCardinalBrokenByAdjacentClash = (cardinalZh) => {
+        const idx = orderedNatalBranches.indexOf(cardinalZh);
+        if (idx < 0) return false;
+        const left = idx > 0 ? orderedNatalBranches[idx - 1] : null;
+        const right = idx < orderedNatalBranches.length - 1 ? orderedNatalBranches[idx + 1] : null;
+        return (left && !!checkBranchClash(cardinalZh, left)) || (right && !!checkBranchClash(cardinalZh, right));
+      };
+
+      // Fire transformations (卯戌合火, 寅午戌/午戌/寅午半合火, 巳午未三會火 — 午未 ตามทฤษฎีที่ 46 แปลงไฟเมื่อฐานเดือนเป็นไฟ/ไม้)
+      if (hasStemElem('fire') && !isCardinalBrokenByAdjacentClash('午')) {
         if (bZhList.includes('巳') && bZhList.includes('午') && bZhList.includes('未') && elementScores.earth >= 1.0) {
           elementScores.earth -= 1.0;
           elementScores.fire += 1.0;
         }
-        if (bZhList.includes('午') && bZhList.includes('未') && elementScores.earth >= 1.0) {
-          elementScores.earth -= 1.0;
-          elementScores.fire += 1.0;
+        if (bZhList.includes('午') && bZhList.includes('未') && ['fire', 'wood'].includes(seasonElement) && elementScores.earth >= 0.8) {
+          elementScores.earth -= 0.8;
+          elementScores.fire += 0.8;
         }
         if (bZhList.includes('午') && bZhList.includes('戌') && elementScores.earth >= 0.8) {
           elementScores.earth -= 0.8;
@@ -380,7 +450,7 @@
       }
 
       // Wood transformations (寅亥合木, 亥卯/卯未半合木, 亥卯未三合木, 寅卯辰三會木)
-      if (hasStemElem('wood')) {
+      if (hasStemElem('wood') && !isCardinalBrokenByAdjacentClash('卯')) {
         if (bZhList.includes('寅') && bZhList.includes('卯') && bZhList.includes('辰') && elementScores.earth >= 1.0) {
           elementScores.earth -= 1.0;
           elementScores.wood += 1.0;
@@ -400,7 +470,7 @@
       }
 
       // Metal transformations (辰酉合金, 巳酉/酉丑半合金, 巳酉丑三合金, 申酉戌三會金)
-      if (hasStemElem('metal')) {
+      if (hasStemElem('metal') && !isCardinalBrokenByAdjacentClash('酉')) {
         if (bZhList.includes('申') && bZhList.includes('酉') && bZhList.includes('戌') && elementScores.earth >= 1.0) {
           elementScores.earth -= 1.0;
           elementScores.metal += 1.0;
@@ -420,7 +490,7 @@
       }
 
       // Water transformations (巳申合水, 申子/子辰半合水, 申子辰三合水, 亥子丑三會水)
-      if (hasStemElem('water')) {
+      if (hasStemElem('water') && !isCardinalBrokenByAdjacentClash('子')) {
         if (bZhList.includes('亥') && bZhList.includes('子') && bZhList.includes('丑') && elementScores.earth >= 1.0) {
           elementScores.earth -= 1.0;
           elementScores.water += 1.0;
@@ -449,31 +519,68 @@
 
       const totalScore = Object.values(elementScores).reduce((a, b) => a + b, 0) || 10;
       const elementPercentages = {};
-      const elementMultipliers = { wood: 1.0, fire: 1.0, earth: 1.0, metal: 1.0, water: 1.0 };
       for (const el in elementScores) {
         elementPercentages[el] = Math.round((elementScores[el] / totalScore) * 100);
       }
 
-      // 6. Day Master Strength (身強 vs 身弱) คำนวณชั่งน้ำหนักดวง
-      // ฝั่งดิถี: ธาตุเกิดดิถี (印 - Resource) + ธาตุดิถี (比劫 - Companion)
-      // อีกฝั่ง: พิฆาตดิถี (官殺 - Power) + ดิถีเกิด (食傷 - Output) + ดิถีพิฆาต (財 - Wealth)
-      // ฝั่งดิถีมากกว่า ก็ถือว่าแข็งแรง (身强) ฝั่งดิถีน้อยกว่า ก็ถือว่าอ่อนแอ (身弱)
-      const dmElement = dayStem.element;
-      const resourceElement = Object.keys(ELEMENTS_META).find(k => ELEMENTS_META[k].generates === dmElement);
-      const powerElement = Object.keys(ELEMENTS_META).find(k => ELEMENTS_META[k].controls === dmElement);
-      const wealthElement = ELEMENTS_META[dmElement].controls;
-      const outputElement = ELEMENTS_META[dmElement].generates;
-
-      const supportingScore = (elementScores[dmElement] || 0) + (elementScores[resourceElement] || 0);
-      const drainingScore = (elementScores[powerElement] || 0) + (elementScores[outputElement] || 0) + (elementScores[wealthElement] || 0);
+      // 6. Day Master Strength (身強 vs 身弱) + Special Patterns (从格 / 专旺格 — สำนักลิ้มแชเล้ง & ทฤษฎีที่ 18)
+      const supportingScore = +((elementScores[dmElement] || 0) + (elementScores[resourceElement] || 0)).toFixed(2);
+      const drainingScore = +((elementScores[powerElement] || 0) + (elementScores[outputElement] || 0) + (elementScores[wealthElement] || 0)).toFixed(2);
       const supportPercentage = Math.round((supportingScore / totalScore) * 100);
 
-      const isStrong = supportingScore > drainingScore;
-      const strengthText = isStrong ? 'ดิถีแข็งแรง (身強 - Strong Day Master)' : 'ดิถีอ่อนแอ (身弱 - Weak Day Master)';
+      // Detect Cong Ge (ดวงสละดิถี 从格): zero other Companion/Resource stems and zero Companion/Resource Main/Secondary branch qi
+      const otherStems = isUnknownTime ? [monthStem, yearStem] : [hourStem, monthStem, yearStem];
+      const hasOtherSupportStem = otherStems.some(s => s && (s.element === dmElement || s.element === resourceElement));
+      const hasSupportBranchRoot = activeBranches.some(b =>
+        b && b.hidden && b.hidden.some(h => {
+          if (h.weight < 0.3) return false;
+          const sObj = STEMS.find(x => x.zh === h.stem);
+          return sObj && (sObj.element === dmElement || sObj.element === resourceElement);
+        })
+      );
+      const hasPowerInChart = otherStems.some(s => s && s.element === powerElement) ||
+        activeBranches.some(b => b && b.element === powerElement);
 
+      let isStrong = supportingScore > drainingScore;
+      let chartPattern = {
+        type: 'NORMAL',
+        isSpecial: false,
+        zh: '正格',
+        nameTh: isStrong ? 'ดวงปกติ — ดิถีแข็งแรง (正格 · 身強)' : 'ดวงปกติ — ดิถีอ่อนแอ (正格 · 身弱)',
+        note: 'ชั่งน้ำหนักตามหลักสำนักลิ้มแชเล้ง (ฐานเดือน ×2.0 · ฤดูกาลเกิด ×1.5 · ถ่ายเท ×0.5)'
+      };
+      let strengthText = isStrong ? 'ดิถีแข็งแรง (身強 - Strong Day Master)' : 'ดิถีอ่อนแอ (身弱 - Weak Day Master)';
       let favorableElements = [];
       let avoidElements = [];
-      if (isStrong) {
+
+      if (!hasOtherSupportStem && !hasSupportBranchRoot && supportPercentage <= 18) {
+        // ดวงสละดิถี (从格 Cong Ge): ห้ามมี 印 และ 比劫 เด็ดขาด!
+        isStrong = false;
+        chartPattern = {
+          type: 'CONG_GE',
+          isSpecial: true,
+          zh: '从格',
+          nameTh: 'ดวงสละดิถี (从格 · Follow the Leader)',
+          note: 'ไร้ธาตุพวกพ้อง (比劫) และธาตุกำเนิด (印) ในดวงเดิม — ต้องคล้อยตามกระแสธาตุหลัก ห้ามเสริมธาตุอิ่ง/ปี่เกียบเด็ดขาด'
+        };
+        strengthText = 'ดวงสละดิถี (从格 - Follow the Leader)';
+        favorableElements = [outputElement, wealthElement, powerElement]
+          .sort((a, b) => (elementScores[b] || 0) - (elementScores[a] || 0));
+        avoidElements = [dmElement, resourceElement];
+      } else if (supportPercentage >= 80 && !hasPowerInChart) {
+        // ดวงแข็งแรงไปตามกระแส (专旺格 Zhuan Wang Ge)
+        isStrong = true;
+        chartPattern = {
+          type: 'ZHUAN_WANG_GE',
+          isSpecial: true,
+          zh: '专旺格',
+          nameTh: 'ดวงแข็งแรงไปตามกระแส (专旺格 · Dominant Flow)',
+          note: 'พลังฝั่งดิถีครองอำนาจเด็ดขาด (≥80%) และไร้ธาตุพิฆาต — ต้องส่งเสริมและถ่ายเทตามกระแส ห้ามเอาธาตุพิฆาตมาชน'
+        };
+        strengthText = 'ดวงแข็งแรงไปตามกระแส (专旺格 - Dominant Flow)';
+        favorableElements = [dmElement, resourceElement, outputElement];
+        avoidElements = [powerElement];
+      } else if (isStrong) {
         favorableElements = [outputElement, wealthElement, powerElement];
         avoidElements = [dmElement, resourceElement];
       } else {
@@ -578,9 +685,56 @@
 
       const tiaoHou = determineTiaoHou(dayStem, monthBranch, elementScores, elementPercentages);
 
-      // CRITICAL BAZI PRINCIPLE: "調候為先" (Climate Regulation Takes Priority)
-      // The regulating element must NEVER be treated as an Avoid Element (忌神)!
-      avoidElements = avoidElements.filter(e => e !== tiaoHou.element);
+      // CRITICAL BAZI PRINCIPLE: "調候為先" (Climate Regulation Takes Priority — except Cong Ge taboo)
+      if (chartPattern.type !== 'CONG_GE') {
+        avoidElements = avoidElements.filter(e => e !== tiaoHou.element);
+      }
+
+      // 6.2 Optional Advisor Manual Override (ให้ผู้เชี่ยวชาญ/อาจารย์บุ๋มปรับคำวินิจฉัยเองได้ 100%)
+      let isOverridden = false;
+      const ALL_FIVE_ELEMS = ['wood', 'fire', 'earth', 'metal', 'water'];
+      if (advisorOverride && typeof advisorOverride === 'object') {
+        const mode = advisorOverride.strengthMode;
+        if (mode === 'strong') {
+          isStrong = true;
+          isOverridden = true;
+          strengthText = 'ดิถีแข็งแรง (身強 · ปรับโดยผู้เชี่ยวชาญ)';
+          chartPattern = { type: 'NORMAL', isSpecial: false, zh: '正格', nameTh: 'ดิถีแข็งแรง (ปรับโดย BUMJI)', note: 'กำหนดโดยอาจารย์ผู้พยากรณ์' };
+          favorableElements = [outputElement, wealthElement, powerElement];
+          avoidElements = [dmElement, resourceElement].filter(e => e !== tiaoHou.element);
+        } else if (mode === 'weak') {
+          isStrong = false;
+          isOverridden = true;
+          strengthText = 'ดิถีอ่อนแอ (身弱 · ปรับโดยผู้เชี่ยวชาญ)';
+          chartPattern = { type: 'NORMAL', isSpecial: false, zh: '正格', nameTh: 'ดิถีอ่อนแอ (ปรับโดย BUMJI)', note: 'กำหนดโดยอาจารย์ผู้พยากรณ์' };
+          favorableElements = [resourceElement, dmElement];
+          avoidElements = [powerElement, wealthElement].filter(e => e !== tiaoHou.element);
+        } else if (mode === 'cong_ge') {
+          isStrong = false;
+          isOverridden = true;
+          strengthText = 'ดวงสละดิถี (从格 · ปรับโดยผู้เชี่ยวชาญ)';
+          chartPattern = { type: 'CONG_GE', isSpecial: true, zh: '从格', nameTh: 'ดวงสละดิถี (从格 · ปรับโดย BUMJI)', note: 'คล้อยตามกระแสธาตุหลัก ห้ามเสริมอิ่ง/ปี่เกียบ' };
+          favorableElements = [outputElement, wealthElement, powerElement];
+          avoidElements = [dmElement, resourceElement];
+        } else if (mode === 'zhuan_wang') {
+          isStrong = true;
+          isOverridden = true;
+          strengthText = 'ดวงแข็งแรงไปตามกระแส (专旺格 · ปรับโดยผู้เชี่ยวชาญ)';
+          chartPattern = { type: 'ZHUAN_WANG_GE', isSpecial: true, zh: '专旺格', nameTh: 'ดวงแข็งแรงไปตามกระแส (专旺格 · ปรับโดย BUMJI)', note: 'ส่งเสริมและถ่ายเทตามกระแส ห้ามธาตุพิฆาต' };
+          favorableElements = [dmElement, resourceElement, outputElement];
+          avoidElements = [powerElement];
+        }
+        if (Array.isArray(advisorOverride.favorableElements) && advisorOverride.favorableElements.length > 0) {
+          const cleanFav = advisorOverride.favorableElements.filter(e => ALL_FIVE_ELEMS.includes(e));
+          if (cleanFav.length > 0) {
+            favorableElements = cleanFav;
+            avoidElements = Array.isArray(advisorOverride.avoidElements) && advisorOverride.avoidElements.length > 0
+              ? advisorOverride.avoidElements.filter(e => ALL_FIVE_ELEMS.includes(e) && !cleanFav.includes(e))
+              : ALL_FIVE_ELEMS.filter(e => !cleanFav.includes(e));
+            isOverridden = true;
+          }
+        }
+      }
 
       // 7. Da Yun (วัยจร 10 ปี / 大運)
       const isYearYang = yearStem.polarity === 'yang';
@@ -592,30 +746,9 @@
 
       // Calculate startAge and firstLPDate accurately from astronomical Solar Jie (節氣)
       // Standard rule: 3 days = 1 year, 1 day = 4 months, 1 hour = 10 days
-      const getSolarJieDate = (yr, mIdx) => {
-        const targetLon = ((mIdx * 30) + 285) % 360;
-        const approxDays = [6, 4, 6, 5, 6, 6, 7, 8, 8, 8, 7, 7];
-        let jd = Date.UTC(yr, mIdx, approxDays[mIdx], 12, 0, 0) / 86400000 + 2440587.5;
-        for (let k = 0; k < 6; k++) {
-          const T = (jd - 2451545.0) / 36525.0;
-          const L0 = (280.46646 + 36000.76983 * T + 0.0003032 * T * T) % 360;
-          const M = (357.52911 + 35999.05029 * T - 0.0001537 * T * T) * Math.PI / 180;
-          const C = (1.914602 - 0.004817 * T) * Math.sin(M) +
-            (0.019993 - 0.000101 * T) * Math.sin(2 * M) +
-            0.000289 * Math.sin(3 * M);
-          const omega = (125.04 - 1934.136 * T) * Math.PI / 180;
-          const lon = (L0 + C - 0.00569 - 0.00478 * Math.sin(omega) + 3600) % 360;
-          let diff = targetLon - lon;
-          if (diff > 180) diff -= 360;
-          if (diff < -180) diff += 360;
-          jd += diff / 0.9856;
-        }
-        return new Date((jd - 2440587.5) * 86400000);
-      };
-
-      const curJie = getSolarJieDate(year, month);
+      const curJie = curMonthJie;
       let prevJie, nextJie;
-      if (date >= curJie) {
+      if (birthUtcDate >= curJie) {
         prevJie = curJie;
         const nextM = (month + 1) % 12;
         const nextY = month === 11 ? year + 1 : year;
@@ -628,16 +761,16 @@
       }
 
       const targetJie = isForward ? nextJie : prevJie;
-      const diffMs = Math.abs(date - targetJie);
+      const diffMs = Math.abs(birthUtcDate - targetJie);
       const jieDiffDays = diffMs / 86400000;
       const startYears = Math.floor(jieDiffDays / 3);
       const remDays = jieDiffDays - (startYears * 3);
       const startMonths = Math.floor(remDays * 4);
       const startDays = Math.round((remDays * 4 - startMonths) * 30);
       const startAge = Math.max(0, Math.round(jieDiffDays / 3));
-      const firstLPTimestamp = date.getTime() + (startYears * 365.25 + startMonths * 30.4375 + startDays) * 86400000;
-      const firstLPDateObj = new Date(firstLPTimestamp);
-      const firstLPDate = `${firstLPDateObj.getFullYear()}-${String(firstLPDateObj.getMonth() + 1).padStart(2, '0')}-${String(firstLPDateObj.getDate()).padStart(2, '0')}`;
+      const firstLPTimestamp = birthUtcDate.getTime() + (startYears * 365.25 + startMonths * 30.4375 + startDays) * 86400000;
+      const firstLPDateObj = new Date(firstLPTimestamp + 7 * 3600000);
+      const firstLPDate = `${firstLPDateObj.getUTCFullYear()}-${String(firstLPDateObj.getUTCMonth() + 1).padStart(2, '0')}-${String(firstLPDateObj.getUTCDate()).padStart(2, '0')}`;
 
       // Column 0: Birth Pillar / วัยแรกเกิดก่อนเข้าวัยจร (童限 / 幼年)
       // Starting from birth month and birth year, governed by the Month Pillar (月柱)
@@ -798,12 +931,29 @@
         isStrong,
         strengthText,
         supportPercentage,
+        chartPattern,
         favorableElements,
         avoidElements,
         tiaoHou,
         firstLPDate,
         daYunPillars,
-        dayMasterProfile
+        dayMasterProfile,
+        auditMeta: {
+          weightingMethod: 'สำนักลิ้มแชเล้ง (ฐานเดือน ×2.0 · ฤดูกาลเกิด ×1.5 · ถ่ายเท ×0.5 · อื่นๆ ×1.0)',
+          liChunThai: formatUtcToThaiIct(liChunDate),
+          monthJieName: SOLAR_JIE_NAMES[solarM] || '',
+          monthJieThai: formatUtcToThaiIct(activeJieDate),
+          isLateZi,
+          isUnknownTime: !!isUnknownTime,
+          isOverridden,
+          supportingScore,
+          drainingScore,
+          supportPercentage,
+          supportScore: supportingScore,
+          opposeScore: drainingScore,
+          supportRatioPct: supportPercentage,
+          elementMultipliers
+        }
       };
     },
 
@@ -1296,26 +1446,79 @@
         finalWealth = `เนื่องจากปีจรเป็นธาตุที่ต้องควบคุม ควรระวังรายจ่ายจรและการหมุนเงินตึงตัว หลีกเลี่ยงการเก็งกำไรหรือค้ำประกัน เน้นสำรองสภาพคล่องและคุมต้นทุนเป็นหลัก`;
       }
 
-      // Specific Natal Pillar Clash Adjustments
+      // Specific Natal Pillar Clash Adjustments — Theory 40: ชงดี (ขับไล่ 忌神) vs ชงร้าย (กระทบ 用神)
       const hasClashMonth = clashes.some(c => c.pillarKey === 'month');
       const hasClashDay = clashes.some(c => c.pillarKey === 'day');
       const hasClashYear = clashes.some(c => c.pillarKey === 'year');
       const hasClashHour = clashes.some(c => c.pillarKey === 'hour');
       const hasDayHarmony = harmonies.some(h => h.pillarKey === 'day');
 
+      const isGoodClashOnPillar = (pKey) => {
+        const p = chart.pillars[pKey];
+        if (!p || !p.branch) return false;
+        return avoidList.includes(p.branch.element) && favList.includes(branch.element);
+      };
+
       if (hasClashMonth) {
-        finalCareer += ` (ปีจรชงเสาเดือน/วังการงานโดยตรง: มีเกณฑ์ปรับโครงสร้างงาน เปลี่ยนบทบาท โยกย้ายสถานที่ หรือปรับโมเดลธุรกิจ)`;
+        finalCareer += isGoodClashOnPillar('month')
+          ? ` (✨ ชงดีที่เสาเดือน: ปีจรธาตุให้คุณขับไล่อุปสรรค/ข้อจำกัดเดิมในงานออกไป เปิดทางสู่โอกาสและอิสรภาพในการเติบโต)`
+          : ` (ปีจรชงเสาเดือน/วังการงานโดยตรง: มีเกณฑ์ปรับโครงสร้างงาน เปลี่ยนบทบาท โยกย้ายสถานที่ หรือปรับโมเดลธุรกิจ)`;
       }
       if (hasClashYear) {
-        finalOverview += ` · ปีจรชงเสาปี (วังสังคม/ถิ่นฐาน) มีเกณฑ์เดินทางไกล เปลี่ยนแวดล้อม หรือปรับเครือข่ายผู้คน`;
+        finalOverview += isGoodClashOnPillar('year')
+          ? ` · ✨ ชงดีที่เสาปี (ปลดล็อกข้อจำกัดจากสังคมเดิม เปิดเครือข่ายใหม่ที่เกื้อหนุน)`
+          : ` · ปีจรชงเสาปี (วังสังคม/ถิ่นฐาน) มีเกณฑ์เดินทางไกล เปลี่ยนแวดล้อม หรือปรับเครือข่ายผู้คน`;
       }
       if (hasClashHour) {
-        finalWealth += ` · ปีจรชงเสายาม (บริวาร/การลงทุน) ควรตรวจสอบแผนการลงทุนและดูแลทีมงานอย่างใกล้ชิด`;
+        finalWealth += isGoodClashOnPillar('hour')
+          ? ` · ✨ ชงดีที่เสายาม (ปรับโครงสร้างการลงทุน/บริวารแล้วเกิดผลลัพธ์เชิงบวก)`
+          : ` · ปีจรชงเสายาม (บริวาร/การลงทุน) ควรตรวจสอบแผนการลงทุนและดูแลทีมงานอย่างใกล้ชิด`;
       }
       if (hasClashDay) {
-        finalLove = `ปีจรชงเสาวัน (วังคู่ครองและตัวตนโดยตรง): ความสัมพันธ์และการใช้ชีวิตส่วนตัวมีจุดเปลี่ยนหรือความเปราะบางง่าย ควรใจเย็น รับฟังกันให้มาก หลีกเลี่ยงการตัดสินใจด้วยอารมณ์ และแก้เคล็ดด้วยการเปลี่ยนบรรยากาศเดินทางหรือจัดบ้านใหม่`;
+        finalLove = isGoodClashOnPillar('day')
+          ? `✨ ชงดีที่เสาวัน (ขับไล่ความอึดอัดเดิม): เป็นปีแห่งการเคลียร์ปัญหาค้างคา ปรับความสัมพันธ์และวิถีชีวิตให้โล่งโปร่งและเป็นอิสระมากขึ้น`
+          : `ปีจรชงเสาวัน (วังคู่ครองและตัวตนโดยตรง): ความสัมพันธ์และการใช้ชีวิตส่วนตัวมีจุดเปลี่ยนหรือความเปราะบางง่าย ควรใจเย็น รับฟังกันให้มาก หลีกเลี่ยงการตัดสินใจด้วยอารมณ์ และแก้เคล็ดด้วยการเปลี่ยนบรรยากาศเดินทางหรือจัดบ้านใหม่`;
       } else if (hasDayHarmony) {
         finalLove += ` · กิ่งดินปีจรฮะสมพงศ์กับเสาวัน (วังคู่ครอง) ช่วยเสริมความเข้าใจ ความอบอุ่น และโอกาสสมหวังด้านความสัมพันธ์`;
+      }
+
+      // Theory 46 & 47: ปีจร 未 (เช่น ปี 2027 丁未) วิ่งเข้าหา 午 = "ดินกลบไฟ" | วิ่งเข้าหา 子 = "ดินกลบน้ำ (未子害)"
+      const isWeiBuriesWuAnnual = (branch.zh === '未' && natalBranches.includes('午'));
+      const isWeiBuriesZiAnnual = (branch.zh === '未' && natalBranches.includes('子'));
+      if (isWeiBuriesWuAnnual) {
+        const weiIsFav = favList.includes('earth');
+        harmonies.unshift({
+          pillarKey: 'wei_buries_wu',
+          label: weiIsFav ? '未→午 ดินกลบไฟ (ใช้คุณ)' : '未→午 ดินกลบไฟ (ควรระวัง)',
+          name: weiIsFav
+            ? 'กลไก 未 วิ่งเข้าหา 午 = ดินกลบไฟตัวเสีย ช่วยควบคุมความร้อนแรง ส่งเสริมตำแหน่ง ชื่อเสียง และความมั่นคง'
+            : 'กลไก 未 วิ่งเข้าหา 午 = ดินกลบไฟตัวดี ระวังความล่าช้า ถูกปิดกั้นโอกาส เอกสาร/เครดิต และควรวางแผนการเงินรัดกุม'
+        });
+        finalOverview += weiIsFav
+          ? ` · กลไกปีจร 未 พบ 午 (ดินกลบไฟ): ดินธาตุให้คุณช่วยกลบแรงกดดันและไฟส่วนเกิน ส่งเสริมความก้าวหน้าและตำแหน่งหน้าที่`
+          : ` · กลไกปีจร 未 พบ 午 (ดินกลบไฟ): ระวังดินธาตุควบคุมเข้ามาบดบังพลังไฟที่ดีในดวง ควรรอบคอบเรื่องสัญญา การลงทุน และเครดิต`;
+      }
+      if (isWeiBuriesZiAnnual) {
+        clashes.push({
+          pillarKey: 'wei_buries_zi',
+          label: '未-子 害 (ดินกลบน้ำ)',
+          desc: 'ปีจร 未 ทำปฏิกิริยาไห่กับ 子 ในดวง (ดินกลบน้ำ): ระวังเรื่องเข้าใจผิดฉับพลัน ระบบน้ำ/ไต และเอกสารสัญญา'
+        });
+      }
+
+      // Theory 39: ปีจร 辰 เข้าพบดวงเดิมที่มีทั้ง 申 และ 子 -> ดิน 辰 กลบน้ำ (申-子-辰 แต่ดินดูดซับน้ำ)
+      if (branch.zh === '辰' && natalBranches.includes('申') && natalBranches.includes('子')) {
+        const isEarthFav = favList.includes('earth');
+        harmonies.unshift({
+          pillarKey: 'chen_buries_water',
+          label: isEarthFav ? '辰 กลบน้ำ 申-子 (คลังเปิดทรัพย์)' : '辰 กลบน้ำ 申-子 (ดินดูดซับน้ำ)',
+          name: isEarthFav
+            ? 'ปีจร 辰 เข้ามาเก็บคลังธาตุน้ำ 申-子 ที่เป็นตัวถ่วงดวง ช่วยควบคุมความวุ่นวายและเปิดคลังทรัพย์'
+            : 'ปีจร 辰 เข้ามากลบพลังน้ำ 申-子 ในดวงเดิม (ตามทฤษฎีลิ้มแชเล้ง บทที่ 39) ทำให้น้ำติดขัดหรือขาดสภาพคล่องชั่วคราว'
+        });
+        finalOverview += isEarthFav
+          ? ` · กลไกปีจร 辰 กลบน้ำ 申-子 (คลังดินให้คุณ): ช่วยคุมกระแสน้ำส่วนเกินและเปิดโอกาสสร้างฐานทรัพย์`
+          : ` · กลไกปีจร 辰 กลบน้ำ 申-子 (ทฤษฎีบทที่ 39): ระวังสภาพคล่องติดขัดหรือแผนการถูกชะลอ ควรสำรองเงินสดและวางแผนล่วงหน้า`;
       }
 
       // Dynamic Tian Ke Di Chong (岁运天克地冲) or Da Yun Clash — strictly tailored to THIS chart's actual pillars & gender
@@ -1617,11 +1820,33 @@
         if (hourBranch) fullBranches.push(hourBranch.zh);
         if (dyB) fullBranches.push(dyB);
 
-        // ไตรภาคีสมบูรณ์ (Full San He)
-        const fullSanHe = triadGroups.find(g => g.branches.includes(mB) && g.branches.every(br => fullBranches.includes(br)));
+        // ไตรภาคีสมบูรณ์ (Full San He — Theory 39: check adjacent clash against Cardinal Branch + entry-order 辰 buries 申-子)
+        const natalOnlyBranches = hourBranch
+          ? [yearBranch.zh, monthBranch.zh, dayBranch.zh, hourBranch.zh]
+          : [yearBranch.zh, monthBranch.zh, dayBranch.zh];
+        const isChenBuryingWater = (mB === '辰' && natalOnlyBranches.includes('申') && natalOnlyBranches.includes('子'));
+        const isSanHeValid = (g) => {
+          if (g.element === 'water' && isChenBuryingWater) return false; // Theory 39: 辰 entering 申-子 = ดินกลบน้ำ
+          const cardinal = g.branches[1]; // 子, 卯, 午, 酉
+          const cIdx = natalOnlyBranches.indexOf(cardinal);
+          if (cIdx >= 0) {
+            const left = cIdx > 0 ? natalOnlyBranches[cIdx - 1] : null;
+            const right = cIdx < natalOnlyBranches.length - 1 ? natalOnlyBranches[cIdx + 1] : null;
+            if ((left && sixClashes[cardinal] === left) || (right && sixClashes[cardinal] === right)) return false;
+          }
+          return true;
+        };
+        const fullSanHe = triadGroups.find(g => g.branches.includes(mB) && g.branches.every(br => fullBranches.includes(br)) && isSanHeValid(g));
 
         // 3 ประสานทิศสมบูรณ์ (Full San Hui)
         const fullSanHui = sanHuiGroups.find(g => g.branches.includes(mB) && g.branches.every(br => fullBranches.includes(br)));
+
+        // Theory 46: เดือนจร 未 วิ่งเข้าหา 午 ในดวงเดิม = "ดินกลบไฟ"
+        const isWeiBuriesWuMonth = (mB === '未' && natalOnlyBranches.includes('午'));
+
+        // Theory 40: แยก "ชงดี" (เดือนจรธาตุให้คุณ ชงเอาธาตุให้โทษ 忌神 ในดวงออก) vs "ชงร้าย"
+        const isGoodClashMonth = clashMonth && avoidElements.includes(monthBranch.element) && favElements.includes(branch.element);
+        const isGoodClashDay = clashDay && avoidElements.includes(dayBranch.element) && favElements.includes(branch.element);
 
         // ซาเฮ้ง (San Xing Punishments — strictly using distinct branches, never false-triggering on duplicates or pure Clash)
         const distinctBullying = new Set(fullBranches.filter(x => ['寅', '巳', '申'].includes(x)));
@@ -1688,13 +1913,35 @@
           ratingBadgeShort = '⚠️ ชงปีจร';
           ratingType = 'clash';
         } else if (clashDay) {
-          ratingBadge = '⚠️ ปะทะเสาวัน (วังคู่ครอง)';
-          ratingBadgeShort = '⚠️ ปะทะวัน';
-          ratingType = 'clash';
+          if (isGoodClashDay) {
+            ratingBadge = '⭐ ชงดีที่เสาวัน (ปลดล็อกอุปสรรค)';
+            ratingBadgeShort = '⭐ ชงดีวัน';
+            ratingType = 'auspicious';
+          } else {
+            ratingBadge = '⚠️ ปะทะเสาวัน (วังคู่ครอง)';
+            ratingBadgeShort = '⚠️ ปะทะวัน';
+            ratingType = 'clash';
+          }
         } else if (clashMonth) {
-          ratingBadge = '⚠️ ปะทะเสาเดือน (วังการงาน)';
-          ratingBadgeShort = '⚠️ ปะทะงาน';
-          ratingType = 'clash';
+          if (isGoodClashMonth) {
+            ratingBadge = '⭐ ชงดีที่เสาเดือน (ขับไล่ตัวถ่วงงาน)';
+            ratingBadgeShort = '⭐ ชงดีงาน';
+            ratingType = 'auspicious';
+          } else {
+            ratingBadge = '⚠️ ปะทะเสาเดือน (วังการงาน)';
+            ratingBadgeShort = '⚠️ ปะทะงาน';
+            ratingType = 'clash';
+          }
+        } else if (isChenBuryingWater) {
+          const isEarthFav = favElements.includes('earth');
+          ratingBadge = isEarthFav ? '⭐ ดินคลังเปิดทรัพย์ (辰 กลบตัวเสีย)' : '⚡ ดินกลบน้ำ (辰 กระทบ 申-子)';
+          ratingBadgeShort = isEarthFav ? '⭐ เปิดคลัง' : '⚡ ดินกลบน้ำ';
+          ratingType = isEarthFav ? 'auspicious' : 'volatile';
+        } else if (isWeiBuriesWuMonth) {
+          const isEarthFav = favElements.includes('earth');
+          ratingBadge = isEarthFav ? '⭐ ดินกลบไฟดี (未→午 หนุนตำแหน่ง)' : '⚡ ดินกลบไฟ (未→午 ระวังติดขัด)';
+          ratingBadgeShort = isEarthFav ? '⭐ กลบไฟดี' : '⚡ ดินกลบไฟ';
+          ratingType = isEarthFav ? 'auspicious' : 'volatile';
         } else if (hasEarthsPunishment || hasBullyingPunishment) {
           ratingBadge = '⚡ บททดสอบซาเฮ้ง (ระวังเอกสาร/อารมณ์)';
           ratingBadgeShort = '⚡ ซาเฮ้ง';
@@ -1748,9 +1995,21 @@
         } else if (clashTaiSui) {
           overview = `เดือนนี้ปะทะกับปีจรไท้ส่วย (${taiSuiBranch.zh} ปะทะ ${mB}): จังหวะชีวิตมีความผันผวนสูง ระวังความขัดแย้งกับผู้มีอำนาจหรือข้อตกลงที่เปลี่ยนกะทันหัน ควรใช้ความยืดหยุ่นและการเจรจาประนีประนอมเป็นหลัก`;
         } else if (clashDay) {
-          overview = `เดือนนี้กิ่งดินปะทะกับเสาวันเกิด (${mB} ปะทะ ${dayBranch.zh}): จังหวะชีวิตส่วนตัว บ้านเรือน หรือความสัมพันธ์มีความเคลื่อนไหวและเปราะบางง่าย ควรใจเย็น ดูแลสุขภาพ และไม่เร่งตัดสินใจเรื่องใหญ่`;
+          overview = isGoodClashDay
+            ? `✨ ชงดีที่เสาวัน (${mB} ธาตุให้คุณขับไล่ ${dayBranch.zh} ธาตุควบคุม): เป็นจังหวะปลดล็อกความอึดอัดเดิม เคลียร์เรื่องค้างคา และเปิดพื้นที่ให้สิ่งใหม่ที่คล่องตัวกว่าเข้ามา`
+            : `เดือนนี้กิ่งดินปะทะกับเสาวันเกิด (${mB} ปะทะ ${dayBranch.zh}): จังหวะชีวิตส่วนตัว บ้านเรือน หรือความสัมพันธ์มีความเคลื่อนไหวและเปราะบางง่าย ควรใจเย็น ดูแลสุขภาพ และไม่เร่งตัดสินใจเรื่องใหญ่`;
         } else if (clashMonth) {
-          overview = `เดือนนี้กิ่งดินปะทะกับเสาเดือนเกิด (${mB} ปะทะ ${monthBranch.zh}): วังการงานและสภาพแวดล้อมรอบตัวมีความเปลี่ยนแปลงหรือแรงกดดันเร่งด่วน ควรมีแผนสำรองและจัดลำดับความสำคัญให้ชัดเจน`;
+          overview = isGoodClashMonth
+            ? `✨ ชงดีที่เสาเดือน (${mB} ธาตุให้คุณขับไล่ ${monthBranch.zh} ธาตุควบคุม): อุปสรรคหรือกรอบจำกัดเดิมในงานคลี่คลาย เป็นจังหวะตัดสินใจอย่างอิสระและสร้างผลงานก้าวกระโดด`
+            : `เดือนนี้กิ่งดินปะทะกับเสาเดือนเกิด (${mB} ปะทะ ${monthBranch.zh}): วังการงานและสภาพแวดล้อมรอบตัวมีความเปลี่ยนแปลงหรือแรงกดดันเร่งด่วน ควรมีแผนสำรองและจัดลำดับความสำคัญให้ชัดเจน`;
+        } else if (isChenBuryingWater) {
+          overview = favElements.includes('earth')
+            ? `เดือนนี้ดิน 辰 จรเข้ามากลบธาตุน้ำ-ทองที่เป็นตัวถ่วงดวง (申-子) เสมือนคลังสมบัติเปิดรับทรัพย์ เหมาะปิดดีลและเก็บเกี่ยวผลตอบแทน`
+            : `เดือนนี้ดิน 辰 จรเข้ามากลบธาตุน้ำ 申-子 ในดวง (ไม่ถือเป็นซาฮะน้ำสำเร็จ) ควรระวังงานและสภาพคล่องสะดุดชั่วคราว ไม่เร่งลงทุนเสี่ยง`;
+        } else if (isWeiBuriesWuMonth) {
+          overview = favElements.includes('earth')
+            ? `เดือนนี้ดิน 未 จรเข้ามากลบไฟ 午 ที่เป็นตัวเสียในดวง ช่วยลดแรงกดดันและเปิดทางสู่ความก้าวหน้า ตำแหน่งหน้าที่ และชื่อเสียง`
+            : `เดือนนี้ดิน 未 จรเข้ามากลบไฟ 午 ที่เป็นพลังดีในดวง (ไม่แปรธาตุฮะ) ควรระวังการติดขัดด้านเอกสาร เครดิต หรือผลตอบแทนที่ล่าช้ากว่ากำหนด`;
         } else if (hasBullyingPunishment) {
           overview = `เดือนนี้ตกอยู่ในวังวนซาเฮ้ง (${Array.from(distinctBullying).join('-')}): ต้องระวังเรื่องความขัดแย้งในหน้าที่การงาน การเข้าใจผิด หรือปัญหาเอกสารสัญญา ควรตรวจสอบรายละเอียดตัวอักษรอย่างถี่ถ้วน`;
         } else if (hasEarthsPunishment) {
