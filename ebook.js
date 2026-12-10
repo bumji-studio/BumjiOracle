@@ -152,6 +152,7 @@
         targetYearSelect: document.getElementById('ebTargetYearSelect'),
         editionSelect: document.getElementById('ebEditionSelect'),
         secBazi: document.getElementById('ebSecBazi'),
+        secDaYun: document.getElementById('ebSecDaYun'),
         secAnnual: document.getElementById('ebSecAnnual'),
         secMonths: document.getElementById('ebSecMonths'),
         secQiMen: document.getElementById('ebSecQiMen'),
@@ -261,7 +262,7 @@
       }
 
       // Live re-render on chapter checkboxes / year / edition change
-      [this.el.targetYearSelect, this.el.editionSelect, this.el.secBazi, this.el.secAnnual, this.el.secMonths, this.el.secQiMen, this.el.secNote].forEach(ctrl => {
+      [this.el.targetYearSelect, this.el.editionSelect, this.el.secBazi, this.el.secDaYun, this.el.secAnnual, this.el.secMonths, this.el.secQiMen, this.el.secNote].forEach(ctrl => {
         if (ctrl) ctrl.addEventListener('change', () => self.renderBook());
       });
 
@@ -332,6 +333,7 @@
         note: this.el.noteInput ? this.el.noteInput.value.trim() : '',
         sections: {
           bazi: this.el.secBazi ? this.el.secBazi.checked : true,
+          dayun: this.el.secDaYun ? this.el.secDaYun.checked : true,
           annual: this.el.secAnnual ? this.el.secAnnual.checked : true,
           months: this.el.secMonths ? this.el.secMonths.checked : true,
           qimen: this.el.secQiMen ? this.el.secQiMen.checked : true,
@@ -341,7 +343,7 @@
     },
 
     expandCompactPayload: function (p) {
-      const secArr = Array.isArray(p.s) ? p.s : ['bazi', 'annual', 'months', 'qimen', 'note'];
+      const secArr = Array.isArray(p.s) ? p.s : ['bazi', 'dayun', 'annual', 'months', 'qimen', 'note'];
       return {
         name: p.n || 'เจ้าชะตา',
         birthDate: p.d || '1988-08-08',
@@ -354,6 +356,7 @@
         note: p.t || '',
         sections: {
           bazi: secArr.includes('bazi'),
+          dayun: secArr.includes('dayun'),
           annual: secArr.includes('annual'),
           months: secArr.includes('months'),
           qimen: secArr.includes('qimen'),
@@ -373,6 +376,7 @@
       if (this.el.editionSelect) this.el.editionSelect.value = cfg.edition;
       if (this.el.noteInput) this.el.noteInput.value = cfg.note || '';
       if (this.el.secBazi) this.el.secBazi.checked = !!cfg.sections.bazi;
+      if (this.el.secDaYun) this.el.secDaYun.checked = !!cfg.sections.dayun;
       if (this.el.secAnnual) this.el.secAnnual.checked = !!cfg.sections.annual;
       if (this.el.secMonths) this.el.secMonths.checked = !!cfg.sections.months;
       if (this.el.secQiMen) this.el.secQiMen.checked = !!cfg.sections.qimen;
@@ -493,7 +497,12 @@
       const chMap = {};
       if (cfg.sections.bazi) {
         chMap.bazi = chNum++;
-        tocEntries.push({ id: 'ebChBazi', num: String(chMap.bazi).padStart(2, '0'), label: 'ผังดวง 4 เสา · 5 Structures & 10 Profiles' });
+        tocEntries.push({ id: 'ebChBazi', num: String(chMap.bazi).padStart(2, '0'), label: 'ดวงชะตากำเนิด · 4 เสา · 5 Structures & 10 Profiles' });
+        tocEntries.push({ id: 'ebChBaziPers', num: `${String(chMap.bazi).padStart(2, '0')}B`, label: 'Personality เชิงลึก & ภาพรวม 5 ด้าน (ชีวิต·งาน·เงิน·รัก·สุขภาพ)' });
+      }
+      if (cfg.sections.dayun) {
+        chMap.dayun = chNum++;
+        tocEntries.push({ id: 'ebChDaYun1', num: String(chMap.dayun).padStart(2, '0'), label: 'เจาะลึกวัยจรตลอดชีวิต · ผังวัยจร & จุดเปลี่ยนเด่นทุกช่วง' });
       }
       if (cfg.sections.annual) {
         chMap.annual = chNum++;
@@ -558,11 +567,14 @@
         `
       });
 
-      // ---- CHAPTER 1: BAZI 4 PILLARS + 5 STRUCTURES & 10 PROFILES ----
+      // ---- CHAPTER 1 (2 A4 PAGES): ดวงชะตากำเนิด (4 เสา · 5 Structures & 10 Profiles · Personality · ภาพรวม 5 ด้าน) ----
       if (cfg.sections.bazi) {
         const favNames = (chart.favorableElements || []).map(k => EL_TH[k] || k).join(' · ');
         const avoidNames = (chart.avoidElements || []).map(k => EL_TH[k] || k).join(' · ');
         const dmProf = chart.dayMasterProfile || {};
+        const jiazi = (typeof window.getJiaZiProfile === 'function')
+          ? window.getJiaZiProfile(pDy.stem.zh, pDy.branch.zh)
+          : null;
 
         const renderPillarCard = (title, pObj, isDm, unknown) => {
           if (unknown) {
@@ -574,6 +586,7 @@
               </div>
             `;
           }
+          const hiddenTxt = (pObj.hiddenStems || []).map(h => `${h.stem}(${h.tenGod ? h.tenGod.zh : ''})`).join(' ');
           return `
             <div class="eb-pillar-card ${isDm ? 'is-dm' : ''}">
               <div class="eb-p-role">${title}</div>
@@ -586,13 +599,14 @@
                 <div class="eb-p-zh el-${pObj.branch.element}">${pObj.branch.zh}</div>
                 <div class="eb-p-sub">${pObj.branch.th}</div>
                 <div class="eb-p-god">${pObj.naYin || ''}</div>
+                ${hiddenTxt ? `<div class="eb-p-hidden">ราศีแฝง: ${hiddenTxt}</div>` : ''}
               </div>
             </div>
           `;
         };
 
         const profilesHtml = profData ? `
-          <div class="eb-sec-title">5 Structures &amp; 10 Profiles — ศักยภาพพื้นดวง vs ปี ${cfg.targetYear}</div>
+          <div class="eb-sec-title">5 Structures &amp; 10 Profiles — โครงสร้างศักยภาพตัวตน (พื้นดวง vs ปี ${cfg.targetYear})</div>
           <div class="eb-prof-dual">
             <div class="eb-radar-card">
               <div class="eb-mini-head">
@@ -600,6 +614,10 @@
                 <span style="font-size:10px;color:#64748b;">หลัก: ${escapeHtml(profData.mainStructure.mainNameEn || '')}</span>
               </div>
               ${buildRadarSVG(profData)}
+              <div style="margin-top:8px;padding-top:6px;border-top:1px solid #f1f5f9;font-size:10px;color:#334155;text-align:center;">
+                <strong>Main Structure:</strong> ${escapeHtml(profData.mainStructure.nameTh || profData.mainStructure.mainNameEn || '')}<br>
+                <strong>Main Profile:</strong> ${escapeHtml(profData.mainProfile.enName || '')} (${profData.mainProfile.natalPct}%)
+              </div>
             </div>
             <div class="eb-bars-card">
               <div class="eb-mini-head">
@@ -617,22 +635,23 @@
           </div>
         ` : '';
 
+        // Page 1A: 4 Pillars + Element Summary + 5 Structures & 10 Profiles
         pages.push({
           id: 'ebChBazi',
           body: `
             <div class="eb-ch-header">
               <div>
-                <span class="eb-ch-kicker">CHAPTER ${String(chMap.bazi).padStart(2, '0')} · NATAL BLUEPRINT</span>
-                <h2 class="eb-ch-title">ผังดวงกำเนิด 4 เสา &amp; โครงสร้างศักยภาพตัวตน</h2>
+                <span class="eb-ch-kicker">CHAPTER ${String(chMap.bazi).padStart(2, '0')} · NATAL CHART BLUEPRINT</span>
+                <h2 class="eb-ch-title">ดวงชะตากำเนิด — ผัง 4 เสา · 5 Structures &amp; 10 Profiles</h2>
               </div>
               <span class="eb-ch-zh">八字命盘</span>
             </div>
 
             <div class="eb-pillars-grid">
-              ${renderPillarCard('เสายาม (Hour)', pHr, false, cfg.isUnknownTime)}
-              ${renderPillarCard('เสาวัน · ดิถี (Day Master)', pDy, true, false)}
-              ${renderPillarCard('เสาเดือน (Month)', pMo, false, false)}
-              ${renderPillarCard('เสาปีเกิด (Year)', pYr, false, false)}
+              ${renderPillarCard('เสายาม (Hour · 49+ ปี)', pHr, false, cfg.isUnknownTime)}
+              ${renderPillarCard('เสาวัน · ดิถี (Day · 33–48 ปี)', pDy, true, false)}
+              ${renderPillarCard('เสาเดือน (Month · 17–32 ปี)', pMo, false, false)}
+              ${renderPillarCard('เสาปีเกิด (Year · 0–16 ปี)', pYr, false, false)}
             </div>
 
             <div class="eb-summary-strip">
@@ -641,14 +660,278 @@
               <div class="eb-stat-box" style="background:#fef2f2;border-color:#fecaca;"><span>ธาตุที่ควรควบคุม (忌神)</span><strong style="color:#991b1b;">${avoidNames || '-'}</strong></div>
             </div>
 
-            <div class="eb-life-card" style="margin-bottom:12px;">
-              <h4><i class="fa-solid fa-fingerprint"></i> บุคลิกและจุดแข็งแก่นแท้: ${escapeHtml(dmProf.title || '')}</h4>
-              <p>${escapeHtml(dmProf.traits || '')}</p>
-            </div>
-
             ${profilesHtml}
           `
         });
+
+        // Page 1B: Personality (60 JiaZi / DISC / MBTI) & 5-Aspect Life Overview (ชีวิต · การงาน · การเงิน · ความรัก · สุขภาพ)
+        const disc = (jiazi && jiazi.disc) ? jiazi.disc : null;
+        const discHtml = disc ? `
+          <div class="eb-disc-box">
+            <div class="eb-disc-title">DISC Energy Profile (${escapeHtml(jiazi.discType || '')})</div>
+            ${['D', 'I', 'S', 'C'].map(k => `
+              <div class="eb-disc-row">
+                <strong>${k}</strong>
+                <div class="eb-disc-track"><div class="eb-disc-fill" style="width:${disc[k] || 0}%;"></div></div>
+                <span>${disc[k] || 0}%</span>
+              </div>
+            `).join('')}
+          </div>
+        ` : '';
+
+        const top3ProfNames = profData ? profData.profiles.slice(0, 3).map(p => `${p.enName} (${p.natalPct}%)`).join(' · ') : '';
+        const lifeOverviewText = `เจ้าชะตาถือกำเนิดด้วยเสาวัน ${pDy.stem.zh}${pDy.branch.zh} (${jiazi ? jiazi.thaiName + ' · ' + jiazi.zodiacTitle : pDy.stem.th}) มีพลังดิถีอยู่ในเกณฑ์${chart.isStrong ? 'แข็งแรง (身强) มีความเชื่อมั่นและพลังขับเคลื่อนในตัวเองสูง เหมาะกับการลงมือสร้างผลงานและปล่อยพลังผ่านธาตุถ่ายเท/โชคลาภ' : 'อ่อนแอ (身弱) เด่นด้านความยืดหยุ่น ปรับตัวเก่ง และมีศักยภาพเติบโตก้าวกระโดดเมื่อมีทีมงาน ผู้ใหญ่อุปถัมภ์ และธาตุส่งเสริมคอยหนุนหลัง'} โครงสร้างหลักคือ ${profData ? profData.mainStructure.mainNameEn : ''} และมี 3 จุดแข็งเด่นคือ ${top3ProfNames || dmProf.title || ''}`;
+
+        pages.push({
+          id: 'ebChBaziPers',
+          body: `
+            <div class="eb-ch-header">
+              <div>
+                <span class="eb-ch-kicker">CHAPTER ${String(chMap.bazi).padStart(2, '0')}B · PERSONALITY &amp; 5-ASPECT OVERVIEW</span>
+                <h2 class="eb-ch-title">ข้อมูล Personality เชิงลึก &amp; ภาพรวมดวงชะตา 5 ด้าน</h2>
+              </div>
+              <span class="eb-ch-zh">性格与总论</span>
+            </div>
+
+            <div class="eb-pers-hero">
+              <div>
+                <div class="eb-pers-arch">${escapeHtml(jiazi ? jiazi.archetype : (dmProf.title || ''))}</div>
+                <div class="eb-pers-tag">${escapeHtml(jiazi ? jiazi.tagline : (dmProf.traits || ''))}</div>
+                <div class="eb-pers-badges">
+                  <span class="eb-pers-pill dark">เสาวัน ${pDy.stem.zh}${pDy.branch.zh} (${escapeHtml(jiazi ? jiazi.zodiacTitle : pDy.branch.th)})</span>
+                  ${jiazi && jiazi.mbtiEquiv ? `<span class="eb-pers-pill">Eastern MBTI: ${escapeHtml(jiazi.mbtiEquiv)}</span>` : ''}
+                  ${jiazi && jiazi.powerColors ? `<span class="eb-pers-pill">สีเสริมพลัง: ${escapeHtml(jiazi.powerColors.join(' · '))}</span>` : ''}
+                </div>
+              </div>
+              ${discHtml}
+            </div>
+
+            ${jiazi ? `
+              <div class="eb-sp-grid">
+                <div class="eb-sp-card good">
+                  <h5><i class="fa-solid fa-sparkles"></i> จุดแข็งประจำตัว (Superpowers)</h5>
+                  <ul>${(jiazi.superpowers || []).map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ul>
+                </div>
+                <div class="eb-sp-card warn">
+                  <h5><i class="fa-solid fa-shield-halved"></i> จุดบอดที่ควรระวัง (Blindspots)</h5>
+                  <ul>${(jiazi.blindspots || []).map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ul>
+                </div>
+              </div>
+            ` : ''}
+
+            <div class="eb-sec-title">ภาพรวมดวงชะตากำเนิด 5 ด้าน — ชีวิต · การงาน · การเงิน · ความรัก · สุขภาพ</div>
+            <div class="eb-5life-overview">
+              <div class="eb-life-main-card">
+                <h4><i class="fa-solid fa-compass"></i> 1. ภาพรวมชีวิตและตัวตน (Life Overview)</h4>
+                <p>${escapeHtml(lifeOverviewText)} ${dmProf.traits ? '— ' + escapeHtml(dmProf.traits) : ''}</p>
+              </div>
+              <div class="eb-4life-grid" style="margin-top:0;">
+                <div class="eb-life-card">
+                  <h4><i class="fa-solid fa-briefcase"></i> 2. การงาน &amp; อาชีพที่ถูกโฉลก (Career)</h4>
+                  <p>${escapeHtml(dmProf.career || '')}${jiazi && jiazi.career ? ` · สายงานเสริมตาม 60 เจี่ยจื่อ: ${escapeHtml(jiazi.career)}` : ''}</p>
+                </div>
+                <div class="eb-life-card">
+                  <h4><i class="fa-solid fa-coins"></i> 3. การเงิน &amp; วิธีสร้างความมั่งคั่ง (Wealth)</h4>
+                  <p>${escapeHtml(dmProf.wealth || '')}</p>
+                </div>
+                <div class="eb-life-card">
+                  <h4><i class="fa-solid fa-heart"></i> 4. ความรัก &amp; คู่ครอง (Love &amp; Relationships)</h4>
+                  <p>${escapeHtml(dmProf.love || '')}${jiazi && jiazi.love ? ` · แนวโน้มคู่ครอง: ${escapeHtml(jiazi.love)}` : ''}</p>
+                </div>
+                <div class="eb-life-card">
+                  <h4><i class="fa-solid fa-heart-pulse"></i> 5. สุขภาพ &amp; จุดดูแลร่างกาย (Health)</h4>
+                  <p>${escapeHtml(dmProf.health || '')}</p>
+                </div>
+              </div>
+            </div>
+          `
+        });
+      }
+
+      // ---- CHAPTER 2 (2 A4 PAGES): เจาะลึกวัยจรตลอดชีวิต (Lifetime 10-Year Luck Pillars Roadmap) ----
+      if (cfg.sections.dayun && Array.isArray(chart.daYunPillars) && chart.daYunPillars.length > 0) {
+        const birthYearNum = parseInt(cfg.birthDate.split('-')[0], 10) || 1990;
+        const targetAge = cfg.targetYear - birthYearNum;
+        // Display complete practical lifetime up to ~85-94 years old (Birth + 8-9 decades) for crisp A4 layout
+        const allDy = chart.daYunPillars.filter(dy => dy.isBirthPillar || (dy.ageFrom || 0) <= 85);
+
+        // Interaction helpers against 4 Natal Pillars
+        const SIX_CLASH = { '子': '午', '午': '子', '丑': '未', '未': '丑', '寅': '申', '申': '寅', '卯': '酉', '酉': '卯', '辰': '戌', '戌': '辰', '巳': '亥', '亥': '巳' };
+        const SIX_COMBO = { '子': '丑', '丑': '子', '寅': '亥', '亥': '寅', '卯': '戌', '戌': '卯', '辰': '酉', '酉': '辰', '巳': '申', '申': '巳', '午': '未', '未': '午' };
+        const SIX_HARM = { '子': '未', '未': '子', '丑': '午', '午': '丑', '寅': '巳', '巳': '寅', '卯': '辰', '辰': '卯', '申': '亥', '亥': '申', '酉': '戌', '戌': '酉' };
+        const PILLAR_DOMAINS = {
+          year: { name: 'เสาปี (สังคม/ถิ่นฐาน)', clashChange: 'ย้ายถิ่นฐาน เปลี่ยนสังคม-เครือข่าย หรือปรับทิศทางชีวิตครั้งใหญ่', comboChange: 'เปิดเครือข่ายสังคมใหม่ มีคนต่างถิ่นหรือผู้ใหญ่ให้การสนับสนุน' },
+          month: { name: 'เสาเดือน (การงาน/ธุรกิจ)', clashChange: 'เปลี่ยนงาน ย้ายสายงาน ปรับโครงสร้างธุรกิจ หรือก้าวออกมาทำของตนเอง', comboChange: 'การงานและธุรกิจลงตัว มีโอกาสขยับขยายและสร้างฐานะมั่นคง' },
+          day: { name: 'เสาวัน (คู่ครอง/ตัวตน)', clashChange: 'จุดเปลี่ยนด้านชีวิตคู่ ที่อยู่อาศัย หรือการเปลี่ยนแปลงวิถีชีวิตส่วนตัว', comboChange: 'ชีวิตส่วนตัวและคู่ครองเกื้อหนุนกันดี เหมาะลงหลักปักฐาน/แต่งงาน' },
+          hour: { name: 'เสายาม (บริวาร/การลงทุน)', clashChange: 'ปรับเปลี่ยนแผนการลงทุน ลูกน้อง บริวาร หรือเป้าหมายระยะยาว', comboChange: 'โปรเจกต์ใหม่ การลงทุน และบริวารช่วยต่อยอดความสำเร็จได้ราบรื่น' }
+        };
+
+        const enrichedDy = allDy.map((dy, idx) => {
+          const interp = (window.BaziEngine && window.BaziEngine.calculateDaYunInterpretation)
+            ? window.BaziEngine.calculateDaYunInterpretation(chart, dy)
+            : null;
+          const isCurrentInTarget = !dy.isBirthPillar && targetAge >= dy.ageFrom && targetAge <= dy.ageTo;
+          const interactions = [];
+          const changeNotes = [];
+
+          if (!dy.isBirthPillar && dy.branch) {
+            const dyB = dy.branch.zh;
+            const pKeys = cfg.isUnknownTime ? ['year', 'month', 'day'] : ['year', 'month', 'day', 'hour'];
+            pKeys.forEach(pk => {
+              const natB = chart.pillars[pk].branch.zh;
+              if (SIX_CLASH[dyB] === natB) {
+                interactions.push({ type: 'clash', text: `ชง${PILLAR_DOMAINS[pk].name}` });
+                changeNotes.push(PILLAR_DOMAINS[pk].clashChange);
+              } else if (SIX_COMBO[dyB] === natB) {
+                interactions.push({ type: 'combo', text: `ลักฮะ${PILLAR_DOMAINS[pk].name}` });
+                changeNotes.push(PILLAR_DOMAINS[pk].comboChange);
+              } else if (SIX_HARM[dyB] === natB) {
+                interactions.push({ type: 'clash', text: `ไห่${PILLAR_DOMAINS[pk].name}` });
+              }
+            });
+          }
+
+          const yFrom = dy.yearFrom || (birthYearNum + (dy.ageFrom || 0));
+          const yTo = dy.yearTo || (yFrom + 9);
+          const isFav = interp ? !!interp.isFavorable : false;
+
+          return {
+            idx,
+            dy,
+            interp,
+            isCurrentInTarget,
+            isFav,
+            interactions,
+            changeNotes,
+            yFrom,
+            yTo,
+            beRange: `พ.ศ. ${yFrom + 543}–${yTo + 543} (${yFrom}–${yTo})`
+          };
+        });
+
+        const firstLpStr = chart.firstLPDate ? `เริ่มเปลี่ยนวัยจรแรกประมาณ: ${escapeHtml(chart.firstLPDate)}` : '';
+        const peakPeriods = enrichedDy.filter(x => !x.dy.isBirthPillar && x.isFav).map(x => `ช่วงอายุ ${x.dy.ageFrom}–${x.dy.ageTo} ปี (${x.dy.stem.zh}${x.dy.branch.zh})`);
+        const turningPeriods = enrichedDy.filter(x => !x.dy.isBirthPillar && x.interactions.some(i => i.type === 'clash')).map(x => `ช่วงอายุ ${x.dy.ageFrom}–${x.dy.ageTo} ปี (${x.dy.stem.zh}${x.dy.branch.zh})`);
+
+        const timelineStripHtml = `
+          <div class="eb-dy-timeline-strip">
+            ${enrichedDy.map(item => {
+              const cls = [
+                'eb-dy-node',
+                item.dy.isBirthPillar ? '' : (item.isFav ? 'fav' : 'chal'),
+                item.isCurrentInTarget ? 'is-now' : ''
+              ].filter(Boolean).join(' ');
+              const ageLbl = item.dy.isBirthPillar ? `0–${item.dy.ageTo} ปี` : `${item.dy.ageFrom}–${item.dy.ageTo} ปี`;
+              return `
+                <div class="${cls}">
+                  <div class="eb-dy-node-age">${ageLbl}</div>
+                  <div class="eb-dy-node-gz">${item.dy.stem.zh}${item.dy.branch.zh}</div>
+                  <div class="eb-dy-node-tg">${item.dy.isBirthPillar ? 'วัยเยาว์' : (item.dy.tenGod ? item.dy.tenGod.zh : '')}</div>
+                  <div class="eb-dy-node-yr">${item.yFrom + 543}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+        const renderDyCard = (item) => {
+          const { dy, interp, isCurrentInTarget, isFav, interactions, changeNotes, beRange } = item;
+          const cardCls = [
+            'eb-dy-card',
+            dy.isBirthPillar ? '' : (isFav ? 'fav' : 'chal'),
+            isCurrentInTarget ? 'is-now' : ''
+          ].filter(Boolean).join(' ');
+          const ageTitle = dy.isBirthPillar
+            ? `วัยเยาว์ก่อนเข้าวัยจร (อายุ 0–${dy.ageTo} ปี)`
+            : `วัยจรช่วงอายุ ${dy.ageFrom}–${dy.ageTo} ปี`;
+          const standoutChange = changeNotes.length > 0
+            ? changeNotes.join(' · ')
+            : (interp ? interp.theme : '');
+
+          return `
+            <div class="${cardCls}">
+              <div class="eb-dy-card-head">
+                <div class="eb-dy-card-left">
+                  <div class="eb-dy-card-gz el-${dy.stem.element}">${dy.stem.zh}${dy.branch.zh}</div>
+                  <div class="eb-dy-card-meta">
+                    <span class="eb-dy-card-age">${ageTitle}</span>
+                    <span class="eb-dy-card-sub">${beRange} · ${dy.stem.th} ${dy.branch.th}${dy.tenGod ? ' · สิบเทพ: ' + dy.tenGod.zh + ' (' + dy.tenGod.th + ')' : ''}</span>
+                  </div>
+                </div>
+                <div class="eb-dy-card-badges">
+                  ${isCurrentInTarget ? `<span class="eb-dy-pill now">★ ช่วงปัจจุบัน (ปี ${cfg.targetYear})</span>` : ''}
+                  ${!dy.isBirthPillar ? `<span class="eb-dy-pill ${isFav ? 'fav' : 'chal'}">${isFav ? 'ช่วงขาขึ้น / ธาตุให้คุณ' : 'ช่วงปรับตัว / ท้าทาย'}</span>` : ''}
+                  ${interactions.slice(0, 2).map(ix => `<span class="eb-dy-pill ${ix.type}">${escapeHtml(ix.text)}</span>`).join('')}
+                </div>
+              </div>
+              <div class="eb-dy-highlight-change"><strong>การเปลี่ยนแปลงโดดเด่น:</strong> ${escapeHtml(standoutChange)}</div>
+              ${interp ? `
+                <div class="eb-dy-mini-grid">
+                  <div><strong>การงาน:</strong> ${escapeHtml(interp.career || '')}</div>
+                  <div><strong>การเงิน:</strong> ${escapeHtml(interp.wealth || '')}</div>
+                  <div><strong>ความรัก/ชีวิต:</strong> ${escapeHtml(interp.love || '')}</div>
+                  <div><strong>จุดโฟกัส/ระวัง:</strong> ${escapeHtml(interp.warning || '')}</div>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        };
+
+        const nonBirthCount = enrichedDy.length;
+        const splitIdx = Math.min(4, Math.ceil(nonBirthCount / 2));
+        const batch1 = enrichedDy.slice(0, splitIdx);
+        const batch2 = enrichedDy.slice(splitIdx);
+
+        // Page 2A: Lifetime Timeline Overview + Periods 1..4
+        pages.push({
+          id: 'ebChDaYun1',
+          body: `
+            <div class="eb-ch-header">
+              <div>
+                <span class="eb-ch-kicker">CHAPTER ${String(chMap.dayun).padStart(2, '0')} · LIFETIME 10-YEAR LUCK PILLARS (大运)</span>
+                <h2 class="eb-ch-title">เจาะลึกวัยจรตลอดชีวิต — ผังวัยจรทุกช่วง &amp; ช่วงอายุเปลี่ยนวัยจร</h2>
+              </div>
+              <span class="eb-ch-zh">一生大运</span>
+            </div>
+
+            <div style="font-size:11.5px;color:#475569;margin-bottom:8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+              <span><strong>ภาพรวมผังวัยจรทุกช่วงของ ${escapeHtml(cfg.name)}</strong> (สีเขียว = ธาตุให้คุณ · สีเข้ม = ช่วงปัจจุบันในปี ${cfg.targetYear})</span>
+              <span>${firstLpStr}</span>
+            </div>
+
+            ${timelineStripHtml}
+
+            <div class="eb-sec-title">วิเคราะห์การเปลี่ยนแปลงโดดเด่น — ช่วงครึ่งแรกของชีวิต</div>
+            <div class="eb-dy-cards-list">
+              ${batch1.map(renderDyCard).join('')}
+            </div>
+          `
+        });
+
+        // Page 2B: Periods 5..end + Lifetime Peak & Turning Points Summary
+        if (batch2.length > 0) {
+          pages.push({
+            id: 'ebChDaYun2',
+            body: `
+              <div class="eb-ch-header">
+                <div>
+                  <span class="eb-ch-kicker">CHAPTER ${String(chMap.dayun).padStart(2, '0')}B · LIFETIME LUCK PILLARS (CONT.)</span>
+                  <h2 class="eb-ch-title">เจาะลึกวัยจรตลอดชีวิต — ช่วงต่อมา &amp; สรุปจุดเปลี่ยนสำคัญ</h2>
+                </div>
+                <span class="eb-ch-zh">转折与高峰</span>
+              </div>
+
+              <div class="eb-dy-cards-list">
+                ${batch2.map(renderDyCard).join('')}
+              </div>
+
+              <div class="eb-dy-summary-box">
+                <div><strong>★ ช่วงขาขึ้นเด่นตลอดชีวิต (Golden Decades · วัยจรธาตุส่งเสริม):</strong> ${peakPeriods.length > 0 ? peakPeriods.join(' · ') : 'กระจายสมดุลในหลายช่วงวัย'}</div>
+                <div style="margin-top:4px;"><strong>⚡ ช่วงจุดเปลี่ยนสำคัญ (Major Turning Points · วัยจรปะทะ 4 เสาเดิม):</strong> ${turningPeriods.length > 0 ? turningPeriods.join(' · ') : 'เส้นทางชีวิตราบรื่น ไม่มีการปะทะรุนแรง'}</div>
+              </div>
+            `
+          });
+        }
       }
 
       // ---- CHAPTER 2: ANNUAL FORECAST & 4 LIFE PILLARS ----

@@ -1047,6 +1047,322 @@ body.reader-mode .eb-reader-toc-sidebar {
 }
 
 /* ==========================================================================
+   CHAPTER 1B: PERSONALITY (60 JIAZI / DISC / MBTI) & 5-ASPECT OVERVIEW
+   ========================================================================== */
+.eb-pers-hero {
+  display: grid;
+  grid-template-columns: 1fr 220px;
+  gap: 14px;
+  padding: 13px 15px;
+  background: #fafafa;
+  border: 1px solid var(--eb-border);
+  border-left: 3px solid var(--eb-ink);
+  margin-bottom: 12px;
+}
+
+.eb-pers-arch {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--eb-ink);
+  margin-bottom: 4px;
+}
+
+.eb-pers-tag {
+  font-size: 12px;
+  color: var(--eb-ink-soft);
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+
+.eb-pers-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.eb-pers-pill {
+  font-size: 10.5px;
+  padding: 2px 8px;
+  border: 1px solid var(--eb-border-strong);
+  background: #ffffff;
+  color: var(--eb-ink);
+  font-weight: 500;
+}
+.eb-pers-pill.dark {
+  background: var(--eb-ink);
+  border-color: var(--eb-ink);
+  color: #ffffff;
+}
+
+.eb-disc-box {
+  background: #ffffff;
+  border: 1px solid var(--eb-border);
+  padding: 8px 10px;
+}
+
+.eb-disc-title {
+  font-size: 10px;
+  color: var(--eb-muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.eb-disc-row {
+  display: grid;
+  grid-template-columns: 18px 1fr 28px;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 4px;
+  font-size: 10.5px;
+}
+
+.eb-disc-track {
+  height: 8px;
+  background: #f1f5f9;
+}
+
+.eb-disc-fill {
+  height: 100%;
+  background: var(--eb-ink);
+}
+
+.eb-sp-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.eb-sp-card {
+  padding: 10px 12px;
+  border: 1px solid var(--eb-border);
+  background: #ffffff;
+}
+.eb-sp-card.good { border-left: 3px solid var(--eb-good); }
+.eb-sp-card.warn { border-left: 3px solid var(--eb-warn); }
+
+.eb-sp-card h5 {
+  font-size: 11.5px;
+  margin-bottom: 5px;
+  color: var(--eb-ink);
+}
+.eb-sp-card ul {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 11px;
+  color: var(--eb-ink-soft);
+  line-height: 1.55;
+}
+
+.eb-5life-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.eb-life-main-card {
+  padding: 11px 13px;
+  background: #fafafa;
+  border: 1px solid var(--eb-border-strong);
+  border-left: 3px solid var(--eb-ink);
+}
+
+.eb-life-main-card h4 {
+  font-size: 12.5px;
+  color: var(--eb-ink);
+  margin-bottom: 4px;
+}
+
+.eb-life-main-card p {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--eb-ink-soft);
+  line-height: 1.6;
+}
+
+/* Hidden Stems mini row inside 4 Pillars */
+.eb-p-hidden {
+  font-size: 9.5px;
+  color: var(--eb-muted);
+  margin-top: 3px;
+  padding-top: 3px;
+  border-top: 1px dashed var(--eb-border);
+}
+
+/* ==========================================================================
+   CHAPTER 2: LIFETIME DA YUN (10-YEAR LUCK PILLARS ROADMAP)
+   ========================================================================== */
+.eb-dy-timeline-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(66px, 1fr));
+  gap: 4px;
+  margin-bottom: 14px;
+}
+
+.eb-dy-node {
+  border: 1px solid var(--eb-border);
+  border-top: 3px solid #94a3b8;
+  background: #ffffff;
+  padding: 6px 4px;
+  text-align: center;
+}
+.eb-dy-node.fav { border-top-color: var(--eb-good); background: #fcfffe; }
+.eb-dy-node.chal { border-top-color: var(--eb-warn); }
+.eb-dy-node.is-now {
+  border-color: var(--eb-ink);
+  border-top: 3px solid var(--eb-ink);
+  background: #0b1026;
+  color: #ffffff;
+}
+
+.eb-dy-node-age {
+  font-size: 9.5px;
+  color: var(--eb-muted);
+  line-height: 1.2;
+}
+.eb-dy-node.is-now .eb-dy-node-age,
+.eb-dy-node.is-now .eb-dy-node-yr,
+.eb-dy-node.is-now .eb-dy-node-tg { color: #cbd5e1 !important; }
+
+.eb-dy-node-gz {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+  margin: 2px 0;
+}
+.eb-dy-node.is-now .eb-dy-node-gz { color: #ffffff !important; }
+
+.eb-dy-node-tg {
+  font-size: 9px;
+  color: var(--eb-ink-soft);
+}
+
+.eb-dy-node-yr {
+  font-size: 8.5px;
+  color: var(--eb-muted);
+  margin-top: 2px;
+}
+
+.eb-dy-cards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.eb-dy-card {
+  border: 1px solid var(--eb-border);
+  border-left: 3px solid #94a3b8;
+  background: #ffffff;
+  padding: 10px 12px;
+  break-inside: avoid;
+}
+.eb-dy-card.fav { border-left-color: var(--eb-good); background: #fcfffe; }
+.eb-dy-card.chal { border-left-color: var(--eb-warn); }
+.eb-dy-card.is-now { border: 1.5px solid var(--eb-ink); border-left: 4px solid var(--eb-ink); background: #fafbff; }
+
+.eb-dy-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #f1f5f9;
+  margin-bottom: 6px;
+}
+
+.eb-dy-card-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.eb-dy-card-gz {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 20px;
+  font-weight: 600;
+  padding: 3px 9px;
+  background: #fafafa;
+  border: 1px solid var(--eb-border-strong);
+  line-height: 1.15;
+}
+
+.eb-dy-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.eb-dy-card-age {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--eb-ink);
+}
+
+.eb-dy-card-sub {
+  font-size: 10.5px;
+  color: var(--eb-muted);
+}
+
+.eb-dy-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.eb-dy-pill {
+  font-size: 10px;
+  padding: 2px 7px;
+  border: 1px solid var(--eb-border);
+  background: #f8fafc;
+  color: var(--eb-ink-soft);
+  font-weight: 500;
+}
+.eb-dy-pill.now { background: var(--eb-ink); border-color: var(--eb-ink); color: #ffffff; }
+.eb-dy-pill.fav { background: var(--eb-good-bg); border-color: #a7f3d0; color: #065f46; }
+.eb-dy-pill.chal { background: var(--eb-warn-bg); border-color: #fde68a; color: #92400e; }
+.eb-dy-pill.clash { background: var(--eb-bad-bg); border-color: #fecaca; color: #991b1b; }
+.eb-dy-pill.combo { background: #eef2ff; border-color: #c7d2fe; color: #3730a3; }
+
+.eb-dy-highlight-change {
+  font-size: 11.5px;
+  color: var(--eb-ink);
+  margin-bottom: 5px;
+  line-height: 1.5;
+}
+
+.eb-dy-mini-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 12px;
+  font-size: 10.8px;
+  color: var(--eb-ink-soft);
+  line-height: 1.45;
+}
+
+.eb-dy-summary-box {
+  margin-top: 12px;
+  padding: 11px 13px;
+  background: #fafafa;
+  border: 1px solid var(--eb-border-strong);
+  border-left: 3px solid var(--eb-ink);
+  font-size: 11.5px;
+  color: var(--eb-ink-soft);
+  line-height: 1.6;
+}
+
+@media (max-width: 1080px) {
+  .eb-pers-hero,
+  .eb-sp-grid,
+  .eb-dy-mini-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
    RESPONSIVE (MOBILE / TABLET)
    ========================================================================== */
 @media (max-width: 1080px) {
