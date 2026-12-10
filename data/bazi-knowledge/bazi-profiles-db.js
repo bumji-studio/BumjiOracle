@@ -449,8 +449,8 @@ var BaziProfilesDB = (function () {
       const chenIsExtOnly = isAnnualMode &&
         branches.some(b => (b.role === 'luck' || b.role === 'annual') && b.branch === '辰') &&
         !branches.some(b => b.role !== 'luck' && b.role !== 'annual' && b.branch === '辰');
-      elemComboBonus['earth'] += chenIsExtOnly ? 24 : (isAnnualMode ? 12 : 8);
-      stemComboBonus['戊'] += chenIsExtOnly ? 14 : (isAnnualMode ? 7 : 4);
+      elemComboBonus['earth'] += chenIsExtOnly ? 24 : (isAnnualMode ? 8 : 3);
+      stemComboBonus['戊'] += chenIsExtOnly ? 14 : (isAnnualMode ? 4 : 0);
       if (chenIsExtOnly) {
         stemPenalty['乙'] *= 0.0; // Destroyed in external 辰戌冲 (乙辛冲)
         elemComboDrain['wood'] *= 0.48;
@@ -548,19 +548,26 @@ var BaziProfilesDB = (function () {
           const mult = 1 + Math.max(0, totalPairs - 1) * 0.55;
 
           if (h.pair.includes('午') && h.pair.includes('未')) {
-            // 午未合: Fire vs Earth dominance follows revealed stems & active Fire frame
+            // 午未合: Fire vs Earth dominance follows branch balance & revealed stems
             const fireRevealed = (stemRevealed['丙'] || 0) + (stemRevealed['丁'] || 0);
             const earthRevealed = (stemRevealed['戊'] || 0) + (stemRevealed['己'] || 0);
-            const earthLead = earthRevealed > fireRevealed * 0.90;
-            const fireScale = activeThreeMeetings.has('fire') ? 1.25 : (earthLead ? 0.82 : 1.45);
-            const earthScale = activeThreeMeetings.has('fire') ? 0.35 : (earthLead ? 1.60 : 0.60);
+            const earthBranchCount = (branchCount['辰'] || 0) + (branchCount['戌'] || 0) + (branchCount['丑'] || 0) + (branchCount['未'] || 0);
+            const annBranchIsWei = branches.some(x => x.role === 'annual' && x.branch === '未');
+            const weiEarthDom = annBranchIsWei && (branchCount['未'] || 0) >= (branchCount['午'] || 0) && earthBranchCount >= 3;
+            const earthLead = weiEarthDom || (earthRevealed > fireRevealed * 0.90);
+            const fireScale = activeThreeMeetings.has('fire') ? 1.25 : (weiEarthDom ? 0.15 : (earthLead ? 0.82 : 1.45));
+            const earthScale = activeThreeMeetings.has('fire') ? 0.35 : (weiEarthDom ? 1.50 : (earthLead ? 1.60 : 0.60));
             elemComboBonus['fire'] += 20 * mult * fireScale;
             elemComboBonus['earth'] += 14 * mult * earthScale;
             stemComboBonus['丁'] += 8 * mult * fireScale;
             stemComboBonus['丙'] += 5 * mult * fireScale;
-            stemComboBonus['己'] += 4.5 * mult * earthScale;
+            stemComboBonus['己'] += (weiEarthDom ? 2.5 : 4.5) * mult * earthScale;
             stemComboBonus['戊'] += 5.5 * mult * Math.max(0.85, earthScale);
             stemExtComboBoost['戊'] += 1;
+            if (weiEarthDom) {
+              // Massive Earth year (e.g. 丁未 with >=3 Earth branches) drains Fire into Earth
+              elemComboDrain['fire'] *= 0.72;
+            }
           } else {
             h.elements.forEach((el, idx) => {
               elemComboBonus[el] += (idx === 0 ? 20 : 14) * mult;
@@ -621,13 +628,18 @@ var BaziProfilesDB = (function () {
         if (h.pair.includes('午') && h.pair.includes('未')) {
           const fireRev = (stemRevealed['丙'] || 0) + (stemRevealed['丁'] || 0);
           const jiRev = (stemRevealed['己'] || 0);
-          const fireTransform = fireRev > jiRev;
-          elemComboBonus['fire'] += (fireTransform ? 14 : 6) * pairs;
-          elemComboBonus['earth'] += (fireTransform ? 2 : 8) * pairs;
-          if (stemRaw['丁'] > 0) stemComboBonus['丁'] += (fireTransform ? 10 : 3) * pairs;
-          if (stemRaw['丙'] > 0) stemComboBonus['丙'] += (fireTransform ? 3.5 : 1.5) * pairs;
+          const earthBranchCount = (branchCount['辰'] || 0) + (branchCount['戌'] || 0) + (branchCount['丑'] || 0) + (branchCount['未'] || 0);
+          const annBranchIsWei = isAnnualMode && branches.some(x => x.role === 'annual' && x.branch === '未');
+          const weiEarthDom = annBranchIsWei && (branchCount['未'] || 0) >= (branchCount['午'] || 0) && earthBranchCount >= 3;
+          const fireTransform = !weiEarthDom && (fireRev > jiRev);
+          elemComboBonus['fire'] += (fireTransform ? 14 : (weiEarthDom ? 1 : 6)) * pairs;
+          elemComboBonus['earth'] += (fireTransform ? 1 : 8) * pairs;
+          if (stemRaw['丁'] > 0) stemComboBonus['丁'] += (fireTransform ? 12 : (weiEarthDom ? 1 : 3)) * pairs;
+          if (stemRaw['丙'] > 0) stemComboBonus['丙'] += (fireTransform ? 2.5 : 1.0) * pairs;
           if (fireTransform && jiRev === 0 && (branchCount['未'] || 0) <= pairs) {
-            stemPenalty['己'] *= 0.72;
+            stemPenalty['己'] *= 0.56;
+          } else if (weiEarthDom && jiRev === 0) {
+            stemPenalty['己'] *= 0.68;
           }
         } else {
           h.elements.forEach((el, idx) => {
@@ -704,16 +716,18 @@ var BaziProfilesDB = (function () {
       const ctrlShare = (elemAfterSeason[ELEMENT_CTRL_BY[el]] || 0) / totalQi;
       const targetShare = (elemAfterSeason[ELEMENT_CTRL[el]] || 0) / totalQi;
 
-      // Dry hot Earth under blazing Fire (火炎土燥) cannot mediate Fire's melting of Metal
+      // Dry hot Earth under blazing Fire (火炎土燥) cannot mediate Fire's melting of Metal;
+      // Conversely, Earth-dominant annual year (e.g. 丁未 with >=3 Earth branches & <2 午) strongly feeds Metal (土生金)
       const isBlazingDryMetal = (el === 'metal' && isAnnualMode && fireShareTotal > 0.30 && (branchCount['午'] || 0) >= 2);
-      const mediationCap = isBlazingDryMetal ? 0.18 : 0.74;
-      const mediationRatio = Math.min(mediationCap, motherShare * 2.1);
+      const isEarthFeedingMetal = (el === 'metal' && isAnnualMode && !isBlazingDryMetal && motherShare >= 0.34);
+      const mediationCap = isBlazingDryMetal ? 0.18 : (isEarthFeedingMetal ? 0.90 : 0.74);
+      const mediationRatio = Math.min(mediationCap, motherShare * (isEarthFeedingMetal ? 2.6 : 2.1));
       const effectiveCtrlShare = ctrlShare * (1 - mediationRatio);
 
       const flowBuffer = Math.min(0.65, motherShare * 2.4);
       const effectiveChildShare = childShare * (1 - flowBuffer);
 
-      const genBoost = 1 + motherShare * (isAnnualMode ? (isBlazingDryMetal ? 0.25 : 1.05) : 0.32);
+      const genBoost = 1 + motherShare * (isAnnualMode ? (isBlazingDryMetal ? 0.25 : (isEarthFeedingMetal ? 1.85 : 1.05)) : 0.32);
       const drainFactor = Math.max(0.64, 1 - effectiveChildShare * (isAnnualMode ? 0.38 : 0.12));
       const ctrlFactor = Math.max(0.10, 1 - effectiveCtrlShare * (isAnnualMode ? 2.25 : 0.28));
       const exhaustFactor = Math.max(0.76, 1 - targetShare * (isAnnualMode ? 0.30 : 0.08));
@@ -743,10 +757,10 @@ var BaziProfilesDB = (function () {
         : (effectiveExactRoot >= 6 ? 0.26 : (isRevealed ? 0.12 : 0.04));
       const ownPlusRes = rawS + (rawSib * sibShareWeight);
 
-      const monthBoost = inMonthBranch ? (isAnnualMode ? 1.34 : 1.48) : 1.0;
-      const dmRootBoost = (s === dmStemZh && exactRoot >= 15) ? 1.28 : 1.0;
-      const revealBoost = (isRevealed && exactRoot >= 4) ? 1.18 : (isRevealed ? 1.00 : (inMonthBranch ? 1.12 : 0.90));
-      const extBoost = (isAnnualMode && stemExtRevealed[s] > 0) ? 1.12 : 1.0;
+      const monthBoost = inMonthBranch ? (isAnnualMode ? 1.52 : 1.72) : 1.0;
+      const dmRootBoost = (s === dmStemZh && exactRoot >= 15) ? 1.48 : 1.0;
+      const revealBoost = (isRevealed && exactRoot >= 4) ? 1.15 : (isRevealed ? 0.96 : (inMonthBranch ? 1.16 : 0.88));
+      const extBoost = (isAnnualMode && stemExtRevealed[s] > 0) ? 1.10 : 1.0;
 
       // Heavy control suppression on truly unrooted stems under dominant attacking element
       let unrootedAttackPenalty = 1.0;
@@ -765,7 +779,7 @@ var BaziProfilesDB = (function () {
     ELEMENTS.forEach(el => {
       const pairStems = STEM_LIST.filter(s => STEM_META[s].element === el);
       const pairSum = pairStems.reduce((acc, s) => acc + (stemFinal[s] || 0), 0);
-      elemRadarScore[el] = (elemFinal[el] * 0.55) + (pairSum * 0.45);
+      elemRadarScore[el] = (elemFinal[el] * 0.45) + (pairSum * 0.55);
     });
 
     return { stemRaw, stemRootScore, elemRootScore, stemAnnualRoot, stemExtComboBoost, stemFinal, elemRaw, elemFinal, elemRadarScore };
@@ -882,8 +896,8 @@ var BaziProfilesDB = (function () {
       if (val <= 0) return 0;
       const r = Math.min(1, val / maxVal);
       if (!existsInNatal) {
-        if (r < 0.05) return 0;
         const inAnnualOrCombo = annEval.stemAnnualRoot[s] > 0 || (annEval.stemExtComboBoost && annEval.stemExtComboBoost[s] > 0);
+        if (r < (inAnnualOrCombo ? 0.05 : 0.09)) return 0;
         const cap = inAnnualOrCombo ? 28 : 10;
         const scale = inAnnualOrCombo ? 38 : 14;
         return Math.max(0, Math.min(cap, Math.round(Math.pow(r, 0.72) * scale)));
@@ -944,10 +958,10 @@ var BaziProfilesDB = (function () {
       const shA = annEval.elemRadarScore[elemKey] > 0 ? (annEval.elemRadarScore[elemKey] / totAnnRad) : 0;
 
       const natalScore = shN > 0
-        ? Math.max(0, Math.min(100, Math.round(Math.pow(Math.min(1, shN / 0.44), 0.72) * 100)))
+        ? Math.max(0, Math.min(100, Math.round(Math.pow(Math.min(1, shN / 0.40), 0.62) * 100)))
         : 0;
       const annualScore = shA > 0
-        ? Math.max(0, Math.min(100, Math.round(Math.pow(Math.min(1, shA / 0.40), 0.84) * 100)))
+        ? Math.max(0, Math.min(100, Math.round(Math.pow(Math.min(1, shA / 0.38), 0.78) * 100)))
         : 0;
 
       structures[key] = {
