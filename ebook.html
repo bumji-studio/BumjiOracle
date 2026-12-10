@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BUMJI • Personal Annual Guidebook (E-Book Studio & Reader)</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;600;700&family=Outfit:wght@400;500;600&family=Prompt:wght@300;400;500;600&family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="bumji-pro-theme.css?v=20261209_v13">
+  <link rel="stylesheet" href="ebook.css?v=20261210_v1">
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="eb-topbar">
+    <a href="index.html" class="eb-brand" id="ebBrandLink">
+      <img src="assets/bumji-logo.jpg" alt="BUMJI Logo">
+      <div>
+        <span class="eb-brand-word">BUMJI</span>
+        <span class="eb-brand-sub">PERSONAL ANNUAL GUIDEBOOK</span>
+      </div>
+    </a>
+
+    <div class="eb-topbar-actions">
+      <button type="button" class="eb-btn eb-studio-only" id="ebPreviewReaderBtn" title="สลับดูตัวอย่างมุมมองที่ลูกค้าจะเห็น">
+        <i class="fa-solid fa-book-open-reader"></i> <span>มุมมองลูกค้า (แบบ B)</span>
+      </button>
+      <button type="button" class="eb-btn" id="ebExitPreviewBtn" style="display: none;">
+        <i class="fa-solid fa-sliders"></i> <span>กลับหน้า Studio (แบบ A)</span>
+      </button>
+      <button type="button" class="eb-btn accent eb-studio-only" id="ebCopyShareLinkBtn">
+        <i class="fa-solid fa-link"></i> <span>สร้างลิงก์ E-Book ให้ลูกค้า</span>
+      </button>
+      <button type="button" class="eb-btn primary" id="ebExportPdfBtn">
+        <i class="fa-solid fa-file-pdf"></i> <span>Export / ดาวน์โหลด PDF (A4)</span>
+      </button>
+      <a href="index.html" class="eb-btn eb-studio-only">
+        <i class="fa-solid fa-arrow-left"></i> <span>กลับหน้าหลัก</span>
+      </a>
+    </div>
+  </header>
+
+  <div class="eb-shell">
+    <!-- MODE A: STUDIO CONTROL SIDEBAR -->
+    <aside class="eb-studio-sidebar" id="ebStudioSidebar">
+      <!-- 1. Client Profile -->
+      <div class="eb-panel-section">
+        <div class="eb-panel-title"><i class="fa-solid fa-user-astronaut"></i> 1. ข้อมูลเจ้าชะตา</div>
+
+        <div class="eb-field">
+          <label for="ebSavedClientSelect"><i class="fa-solid fa-address-book"></i> ดึงจากรายชื่อลูกดวง BaZi:</label>
+          <select id="ebSavedClientSelect" class="eb-select">
+            <option value="">-- เลือกรายชื่อลูกดวงที่บันทึกไว้ --</option>
+          </select>
+        </div>
+
+        <div class="eb-field">
+          <label for="ebNameInput">ชื่อเจ้าชะตา (แสดงบนหน้าปก)</label>
+          <input type="text" id="ebNameInput" class="eb-input" placeholder="เช่น คุณบุ๋ม, คุณอาร์ท" value="คุณบุ๋ม">
+        </div>
+
+        <div class="eb-field">
+          <label for="ebBirthDateInput">วันเดือนปีเกิด</label>
+          <input type="date" id="ebBirthDateInput" class="eb-input" value="1988-08-08">
+        </div>
+
+        <div class="eb-row-2">
+          <div class="eb-field">
+            <label>เวลาเกิด (24 ชม.)</label>
+            <div class="eb-time-row">
+              <select id="ebBirthHour" class="eb-select" aria-label="ชั่วโมง"></select>
+              <span>:</span>
+              <select id="ebBirthMinute" class="eb-select" aria-label="นาที"></select>
+            </div>
+          </div>
+          <div class="eb-field">
+            <label for="ebGenderSelect">เพศ</label>
+            <select id="ebGenderSelect" class="eb-select">
+              <option value="female">หญิง (Female)</option>
+              <option value="male">ชาย (Male)</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="eb-chk">
+          <input type="checkbox" id="ebUnknownTimeChk">
+          <span>ไม่ทราบเวลาเกิด (คำนวณ 3 เสาหลัก)</span>
+        </label>
+      </div>
+
+      <!-- 2. Target Year & Edition -->
+      <div class="eb-panel-section">
+        <div class="eb-panel-title"><i class="fa-solid fa-calendar-star"></i> 2. ปีที่พยากรณ์ &amp; รูปแบบเล่ม</div>
+        <div class="eb-row-2">
+          <div class="eb-field">
+            <label for="ebTargetYearSelect">ปีที่จัดทำคู่มือ</label>
+            <select id="ebTargetYearSelect" class="eb-select"></select>
+          </div>
+          <div class="eb-field">
+            <label for="ebEditionSelect">แพ็กเกจ (Edition)</label>
+            <select id="ebEditionSelect" class="eb-select">
+              <option value="SIGNATURE EDITION">Signature Edition (ครบทุกบท)</option>
+              <option value="EXECUTIVE EDITION">Executive Edition</option>
+              <option value="ESSENTIAL EDITION">Essential Edition</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="eb-chk-list">
+          <label class="eb-chk"><input type="checkbox" id="ebSecBazi" checked><span>บทที่ 1: ผังดวง 4 เสา + 5 Structures &amp; 10 Profiles</span></label>
+          <label class="eb-chk"><input type="checkbox" id="ebSecAnnual" checked><span>บทที่ 2: เจาะลึกดวงรายปี · วัยจร · 4 มิติชีวิต</span></label>
+          <label class="eb-chk"><input type="checkbox" id="ebSecMonths" checked><span>บทที่ 3: แผนที่ 12 เดือน + วันมงคล/วันชงเฉพาะบุคคล (TongShu)</span></label>
+          <label class="eb-chk"><input type="checkbox" id="ebSecQiMen" checked><span>บทที่ 4: ทิศ 3 Victories &amp; Formations รายปี (QiMen Zhirun)</span></label>
+          <label class="eb-chk"><input type="checkbox" id="ebSecNote" checked><span>บทที่ 5: บันทึกคำแนะนำพิเศษจาก BUMJI &amp; Checklist</span></label>
+        </div>
+      </div>
+
+      <!-- 3. Personal Note from Advisor -->
+      <div class="eb-panel-section">
+        <div class="eb-panel-title"><i class="fa-solid fa-pen-nib"></i> 3. คำแนะนำพิเศษจาก BUMJI (พิมพ์เพิ่มให้ลูกค้า)</div>
+        <textarea id="ebPersonalNoteInput" class="eb-textarea" placeholder="พิมพ์ข้อความอวยพร หรือคำแนะนำเฉพาะบุคคลที่จะไปปรากฏในบทสุดท้ายของหนังสือ..."></textarea>
+        <button type="button" class="eb-btn primary" id="ebGenerateBtn" style="width: 100%; justify-content: center;">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> สร้าง / อัปเดตเนื้อหา E-Book
+        </button>
+      </div>
+
+      <!-- 4. Mode B Shareable Online Link -->
+      <div class="eb-panel-section">
+        <div class="eb-panel-title"><i class="fa-solid fa-share-nodes"></i> 4. ลิงก์ E-Book ออนไลน์ (แบบ B)</div>
+        <div class="eb-share-box">
+          <input type="text" id="ebShareUrlOutput" class="eb-share-url" readonly placeholder="กดสร้างลิงก์เพื่อส่งให้ลูกค้าเปิดอ่านออนไลน์">
+          <div class="eb-row-2">
+            <button type="button" class="eb-btn accent" id="ebCopyUrlBtn2" style="justify-content: center;">
+              <i class="fa-regular fa-copy"></i> คัดลอกลิงก์
+            </button>
+            <button type="button" class="eb-btn" id="ebOpenUrlBtn" style="justify-content: center;">
+              <i class="fa-solid fa-up-right-from-square"></i> เปิดดูลิงก์
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MODE B: READER FLOATING TOC SIDEBAR -->
+    <aside class="eb-reader-toc-sidebar" id="ebReaderTocSidebar">
+      <div class="eb-toc-heading">สารบัญคู่มือประจำปี</div>
+      <nav class="eb-toc-nav" id="ebReaderTocNav"></nav>
+    </aside>
+
+    <!-- BOOK PAGES STAGE -->
+    <main class="eb-stage" id="ebBookStage">
+      <!-- Dynamically populated A4 Editorial Pages -->
+    </main>
+  </div>
+
+  <div class="eb-toast" id="ebToast"></div>
+
+  <!-- Reuse Existing Authentic BUMJI Calculation Engines -->
+  <script src="bumji-date-select.js?v=20261209_v1"></script>
+  <script src="data/12-day-officers.js?v=20261209_v2"></script>
+  <script src="tongshu.js?v=20261209_v11"></script>
+  <script src="qimen.js?v=20261209_v5"></script>
+
+  <!-- Master BaZi Knowledge Databases & Engine -->
+  <script src="data/bazi-knowledge/bazi-ten-gods-db.js?v=20261115_v5_0618"></script>
+  <script src="data/bazi-knowledge/bazi-elements-career-db.js?v=20261115_v5_0618"></script>
+  <script src="data/bazi-knowledge/bazi-stars-db.js?v=20261115_v5_0618"></script>
+  <script src="data/bazi-knowledge/bazi-classical-shensha-db.js?v=20261115_v5_0618"></script>
+  <script src="data/bazi-knowledge/bazi-hidden-stems-db.js?v=20261115_v5_0618"></script>
+  <script src="data/bazi-knowledge/bazi-twelve-stages-db.js?v=20261115_v5_0618"></script>
+  <script src="data/bazi-knowledge/bazi-profiles-db.js?v=20261203_v10"></script>
+  <script src="data/bazi-knowledge/bazi-interactions-db.js?v=20261115_v5_0618"></script>
+  <script src="data/bazi-knowledge/bazi-marriage-db.js?v=20261115_v5_0618"></script>
+  <script src="data/bazi-knowledge/bazi-chart-patterns-db.js?v=20261115_v5_0618"></script>
+  <script src="data/bazi-knowledge/bazi-annual-db.js?v=20261115_v5_0618"></script>
+  <script src="data/bazi-knowledge/index.js?v=20261115_v5_0618"></script>
+  <script src="bazi.js?v=20261209_v12"></script>
+
+  <!-- E-Book Studio & Reader Controller -->
+  <script src="ebook.js?v=20261210_v1"></script>
+</body>
+</html>
