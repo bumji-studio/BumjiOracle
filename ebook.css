@@ -345,6 +345,164 @@ body.reader-mode .eb-reader-toc-sidebar {
   cursor: pointer;
 }
 
+/* Reorderable Chapter List (Drag & Drop + Up/Down Controls) */
+.eb-sec-order-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.eb-sec-order-hint {
+  font-size: 11px;
+  color: var(--eb-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.eb-sec-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  background: #ffffff;
+  border: 1px solid var(--eb-border-strong);
+  border-radius: 0;
+  color: var(--eb-ink-soft);
+  font-family: 'Prompt', sans-serif;
+  font-size: 10.5px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.eb-sec-reset-btn:hover {
+  border-color: var(--eb-ink);
+  color: var(--eb-ink);
+  background: #f8fafc;
+}
+
+.eb-sec-order-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.eb-sec-item {
+  display: grid;
+  grid-template-columns: 16px 16px 1fr auto;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 7px;
+  background: #ffffff;
+  border: 1px solid var(--eb-border);
+  border-radius: 0;
+  transition: border-color 0.14s ease, background 0.14s ease, opacity 0.14s ease;
+  user-select: none;
+}
+
+.eb-sec-item:hover {
+  border-color: var(--eb-border-strong);
+  background: #fafbfd;
+}
+
+.eb-sec-item.is-off {
+  opacity: 0.56;
+  background: #f8fafc;
+}
+
+.eb-sec-item.dragging {
+  opacity: 0.4;
+  border-style: dashed;
+  border-color: var(--eb-ink);
+}
+
+.eb-sec-item.drag-over-top {
+  border-top: 2px solid var(--eb-ink);
+}
+
+.eb-sec-item.drag-over-bottom {
+  border-bottom: 2px solid var(--eb-ink);
+}
+
+.eb-sec-drag {
+  color: #94a3b8;
+  font-size: 12px;
+  cursor: grab;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 0;
+}
+
+.eb-sec-drag:active {
+  cursor: grabbing;
+  color: var(--eb-ink);
+}
+
+.eb-sec-item input[type="checkbox"] {
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--eb-ink);
+}
+
+.eb-sec-label {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--eb-ink-soft);
+  cursor: pointer;
+}
+
+.eb-sec-badge {
+  display: inline-block;
+  padding: 0 5px;
+  margin-right: 4px;
+  font-size: 10px;
+  font-weight: 500;
+  background: var(--eb-ink);
+  color: #ffffff;
+  vertical-align: 1px;
+}
+
+.eb-sec-badge.off {
+  background: #e2e8f0;
+  color: #64748b;
+}
+
+.eb-sec-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.eb-sec-move-btn {
+  width: 20px;
+  height: 17px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  border: 1px solid var(--eb-border);
+  border-radius: 0;
+  color: var(--eb-ink-soft);
+  font-size: 8.5px;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.eb-sec-move-btn:hover:not(:disabled) {
+  border-color: var(--eb-ink);
+  background: var(--eb-ink);
+  color: #ffffff;
+}
+
+.eb-sec-move-btn:disabled {
+  opacity: 0.28;
+  cursor: not-allowed;
+}
+
 .eb-share-box {
   background: #f8fafc;
   border: 1px solid var(--eb-border);

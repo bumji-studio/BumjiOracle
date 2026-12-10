@@ -13,6 +13,17 @@
     'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
   ];
   const MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  const DEFAULT_SECTION_ORDER = ['bazi', 'dayun', 'annual', 'months', 'qimen', 'note', 'pcal'];
+  const ORDER_STORAGE_KEY = 'bumji_ebook_section_order_v1';
+  const SECTION_META = {
+    bazi:   { title: 'ดวงชะตากำเนิด (4 เสา · 5 Structures & 10 Profiles · Personality · ภาพรวม 5 ด้าน)' },
+    dayun:  { title: 'เจาะลึกวัยจรตลอดชีวิต (ผังวัยจรทุกช่วง · ช่วงอายุเปลี่ยน · จุดเปลี่ยนเด่น)' },
+    annual: { title: 'เจาะลึกดวงรายปี · 5 หมวดชีวิต (ภาพรวม · งาน · เงิน · รัก · สุขภาพ)' },
+    months: { title: 'เจาะลึกดวงรายเดือน 12 เดือน · ครบ 5 หมวดทุกเดือน + วันมงคล (TongShu)' },
+    qimen:  { title: 'ทิศ 3 Victories & Formations รายปี (QiMen Zhirun)' },
+    note:   { title: 'บันทึกคำแนะนำพิเศษจาก BUMJI & Checklist' },
+    pcal:   { title: 'ฤกษ์ยามมงคลประจำตัว — ปฏิทิน 12 เดือน (TongShu & Date Selection)' }
+  };
 
   function escapeHtml(str) {
     return String(str == null ? '' : str)
@@ -110,11 +121,192 @@
     isPreviewReader: false,
     savedProfiles: [],
     currentConfig: null,
+    sectionOrder: DEFAULT_SECTION_ORDER.slice(),
+    sectionEnabled: {
+      bazi: true,
+      dayun: true,
+      annual: true,
+      months: true,
+      qimen: true,
+      note: true,
+      pcal: true
+    },
+    _dragKey: null,
+
+    normalizeSectionOrder: function (arr) {
+      const seen = new Set();
+      const out = [];
+      if (Array.isArray(arr)) {
+        arr.forEach(k => {
+          if (DEFAULT_SECTION_ORDER.includes(k) && !seen.has(k)) {
+            seen.add(k);
+            out.push(k);
+          }
+        });
+      }
+      DEFAULT_SECTION_ORDER.forEach(k => {
+        if (!seen.has(k)) out.push(k);
+      });
+      return out;
+    },
+
+    loadSavedSectionOrder: function () {
+      try {
+        const raw = localStorage.getItem(ORDER_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          this.sectionOrder = this.normalizeSectionOrder(parsed);
+        }
+      } catch (e) {
+        this.sectionOrder = DEFAULT_SECTION_ORDER.slice();
+      }
+    },
+
+    saveSectionOrder: function () {
+      try {
+        localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(this.sectionOrder));
+      } catch (e) { /* ignore storage errors */ }
+    },
+
+    moveSection: function (key, delta) {
+      const idx = this.sectionOrder.indexOf(key);
+      if (idx < 0) return;
+      const nextIdx = idx + delta;
+      if (nextIdx < 0 || nextIdx >= this.sectionOrder.length) return;
+      const next = this.sectionOrder.slice();
+      const [item] = next.splice(idx, 1);
+      next.splice(nextIdx, 0, item);
+      this.sectionOrder = next;
+      this.saveSectionOrder();
+      this.renderSectionOrderList();
+      this.renderBook();
+    },
+
+    reorderSection: function (draggedKey, targetKey, placeAfter) {
+      if (!draggedKey || !targetKey || draggedKey === targetKey) return;
+      const next = this.sectionOrder.filter(k => k !== draggedKey);
+      const tIdx = next.indexOf(targetKey);
+      if (tIdx < 0) return;
+      next.splice(placeAfter ? tIdx + 1 : tIdx, 0, draggedKey);
+      this.sectionOrder = next;
+      this.saveSectionOrder();
+      this.renderSectionOrderList();
+      this.renderBook();
+    },
+
+    resetSectionOrder: function () {
+      this.sectionOrder = DEFAULT_SECTION_ORDER.slice();
+      this.saveSectionOrder();
+      this.renderSectionOrderList();
+      this.renderBook();
+      this.showToast('คืนค่าลำดับบทเริ่มต้นเรียบร้อยแล้วค่ะ');
+    },
+
+    renderSectionOrderList: function () {
+      const container = this.el && this.el.sectionOrderList;
+      if (!container) return;
+      const self = this;
+      let activeChapterNo = 0;
+
+      container.innerHTML = this.sectionOrder.map((key, idx) => {
+        const meta = SECTION_META[key] || { title: key };
+        const enabled = !!this.sectionEnabled[key];
+        const chBadge = enabled
+          ? `<span class="eb-sec-badge">บทที่ ${++activeChapterNo}</span>`
+          : `<span class="eb-sec-badge off">ซ่อน</span>`;
+        const isFirst = idx === 0;
+        const isLast = idx === this.sectionOrder.length - 1;
+        return `
+          <div class="eb-sec-item ${enabled ? '' : 'is-off'}" draggable="true" data-sec-key="${key}">
+            <span class="eb-sec-drag" title="ลากเพื่อเปลี่ยนลำดับ"><i class="fa-solid fa-grip-vertical"></i></span>
+            <input type="checkbox" id="ebSecChk_${key}" data-sec-chk="${key}" ${enabled ? 'checked' : ''}>
+            <label class="eb-sec-label" for="ebSecChk_${key}">${chBadge}${escapeHtml(meta.title)}</label>
+            <div class="eb-sec-actions">
+              <button type="button" class="eb-sec-move-btn" data-sec-move="${key}" data-dir="-1" title="เลื่อนขึ้น" ${isFirst ? 'disabled' : ''}>
+                <i class="fa-solid fa-chevron-up"></i>
+              </button>
+              <button type="button" class="eb-sec-move-btn" data-sec-move="${key}" data-dir="1" title="เลื่อนลง" ${isLast ? 'disabled' : ''}>
+                <i class="fa-solid fa-chevron-down"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('input[data-sec-chk]').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const k = chk.getAttribute('data-sec-chk');
+          self.sectionEnabled[k] = chk.checked;
+          self.renderSectionOrderList();
+          self.renderBook();
+        });
+      });
+
+      container.querySelectorAll('button[data-sec-move]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const k = btn.getAttribute('data-sec-move');
+          const dir = parseInt(btn.getAttribute('data-dir'), 10) || 0;
+          self.moveSection(k, dir);
+        });
+      });
+
+      const clearDragClasses = () => {
+        container.querySelectorAll('.eb-sec-item').forEach(row => {
+          row.classList.remove('dragging', 'drag-over-top', 'drag-over-bottom');
+        });
+      };
+
+      container.querySelectorAll('.eb-sec-item').forEach(row => {
+        row.addEventListener('dragstart', (e) => {
+          self._dragKey = row.getAttribute('data-sec-key');
+          row.classList.add('dragging');
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            try { e.dataTransfer.setData('text/plain', self._dragKey); } catch (err) { /* ignore */ }
+          }
+        });
+
+        row.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          const targetKey = row.getAttribute('data-sec-key');
+          if (!self._dragKey || self._dragKey === targetKey) return;
+          const rect = row.getBoundingClientRect();
+          const placeAfter = (e.clientY - rect.top) > (rect.height / 2);
+          container.querySelectorAll('.eb-sec-item').forEach(r => {
+            r.classList.remove('drag-over-top', 'drag-over-bottom');
+          });
+          row.classList.add(placeAfter ? 'drag-over-bottom' : 'drag-over-top');
+        });
+
+        row.addEventListener('dragleave', () => {
+          row.classList.remove('drag-over-top', 'drag-over-bottom');
+        });
+
+        row.addEventListener('drop', (e) => {
+          e.preventDefault();
+          const targetKey = row.getAttribute('data-sec-key');
+          const rect = row.getBoundingClientRect();
+          const placeAfter = (e.clientY - rect.top) > (rect.height / 2);
+          const draggedKey = self._dragKey;
+          self._dragKey = null;
+          clearDragClasses();
+          self.reorderSection(draggedKey, targetKey, placeAfter);
+        });
+
+        row.addEventListener('dragend', () => {
+          self._dragKey = null;
+          clearDragClasses();
+        });
+      });
+    },
 
     init: function () {
       this.bindDOM();
       this.populateDropdowns();
       this.loadSavedBaZiProfiles();
+      this.loadSavedSectionOrder();
+      this.renderSectionOrderList();
       this.bindEvents();
 
       // Check Mode B (#book=...) shareable URL hash
@@ -151,13 +343,8 @@
         unknownTimeChk: document.getElementById('ebUnknownTimeChk'),
         targetYearSelect: document.getElementById('ebTargetYearSelect'),
         editionSelect: document.getElementById('ebEditionSelect'),
-        secBazi: document.getElementById('ebSecBazi'),
-        secDaYun: document.getElementById('ebSecDaYun'),
-        secAnnual: document.getElementById('ebSecAnnual'),
-        secMonths: document.getElementById('ebSecMonths'),
-        secQiMen: document.getElementById('ebSecQiMen'),
-        secNote: document.getElementById('ebSecNote'),
-        secPersonalCal: document.getElementById('ebSecPersonalCal'),
+        sectionOrderList: document.getElementById('ebSectionOrderList'),
+        resetOrderBtn: document.getElementById('ebResetOrderBtn'),
         noteInput: document.getElementById('ebPersonalNoteInput'),
         generateBtn: document.getElementById('ebGenerateBtn'),
         exportPdfBtn: document.getElementById('ebExportPdfBtn'),
@@ -262,10 +449,13 @@
         });
       }
 
-      // Live re-render on chapter checkboxes / year / edition change
-      [this.el.targetYearSelect, this.el.editionSelect, this.el.secBazi, this.el.secDaYun, this.el.secAnnual, this.el.secMonths, this.el.secQiMen, this.el.secNote, this.el.secPersonalCal].forEach(ctrl => {
+      // Live re-render on year / edition change & reset order button
+      [this.el.targetYearSelect, this.el.editionSelect].forEach(ctrl => {
         if (ctrl) ctrl.addEventListener('change', () => self.renderBook());
       });
+      if (this.el.resetOrderBtn) {
+        this.el.resetOrderBtn.addEventListener('click', () => self.resetSectionOrder());
+      }
 
       // Mode A: Export PDF (A4)
       if (this.el.exportPdfBtn) {
@@ -332,20 +522,14 @@
         targetYear: parseInt(this.el.targetYearSelect ? this.el.targetYearSelect.value : '2026', 10) || 2026,
         edition: this.el.editionSelect ? this.el.editionSelect.value : 'SIGNATURE EDITION',
         note: this.el.noteInput ? this.el.noteInput.value.trim() : '',
-        sections: {
-          bazi: this.el.secBazi ? this.el.secBazi.checked : true,
-          dayun: this.el.secDaYun ? this.el.secDaYun.checked : true,
-          annual: this.el.secAnnual ? this.el.secAnnual.checked : true,
-          months: this.el.secMonths ? this.el.secMonths.checked : true,
-          qimen: this.el.secQiMen ? this.el.secQiMen.checked : true,
-          note: this.el.secNote ? this.el.secNote.checked : true,
-          pcal: this.el.secPersonalCal ? this.el.secPersonalCal.checked : true
-        }
+        sectionOrder: this.sectionOrder.slice(),
+        sections: Object.assign({}, this.sectionEnabled)
       };
     },
 
     expandCompactPayload: function (p) {
-      const secArr = Array.isArray(p.s) ? p.s : ['bazi', 'dayun', 'annual', 'months', 'qimen', 'note', 'pcal'];
+      const secArr = Array.isArray(p.s) ? p.s : DEFAULT_SECTION_ORDER.slice();
+      const sectionOrder = this.normalizeSectionOrder(secArr);
       return {
         name: p.n || 'เจ้าชะตา',
         birthDate: p.d || '1988-08-08',
@@ -356,6 +540,7 @@
         targetYear: parseInt(p.y, 10) || 2026,
         edition: p.e || 'SIGNATURE EDITION',
         note: p.t || '',
+        sectionOrder,
         sections: {
           bazi: secArr.includes('bazi'),
           dayun: secArr.includes('dayun'),
@@ -378,18 +563,20 @@
       if (this.el.targetYearSelect) this.el.targetYearSelect.value = String(cfg.targetYear);
       if (this.el.editionSelect) this.el.editionSelect.value = cfg.edition;
       if (this.el.noteInput) this.el.noteInput.value = cfg.note || '';
-      if (this.el.secBazi) this.el.secBazi.checked = !!cfg.sections.bazi;
-      if (this.el.secDaYun) this.el.secDaYun.checked = !!cfg.sections.dayun;
-      if (this.el.secAnnual) this.el.secAnnual.checked = !!cfg.sections.annual;
-      if (this.el.secMonths) this.el.secMonths.checked = !!cfg.sections.months;
-      if (this.el.secQiMen) this.el.secQiMen.checked = !!cfg.sections.qimen;
-      if (this.el.secNote) this.el.secNote.checked = !!cfg.sections.note;
-      if (this.el.secPersonalCal) this.el.secPersonalCal.checked = !!cfg.sections.pcal;
+      if (Array.isArray(cfg.sectionOrder)) {
+        this.sectionOrder = this.normalizeSectionOrder(cfg.sectionOrder);
+      }
+      if (cfg.sections) {
+        DEFAULT_SECTION_ORDER.forEach(k => {
+          this.sectionEnabled[k] = !!cfg.sections[k];
+        });
+      }
+      this.renderSectionOrderList();
     },
 
     buildShareableUrl: function () {
       const cfg = this.readConfigFromForm();
-      const s = Object.keys(cfg.sections).filter(k => cfg.sections[k]);
+      const s = cfg.sectionOrder.filter(k => cfg.sections[k]);
       const compact = {
         n: cfg.name,
         d: cfg.birthDate,
@@ -496,38 +683,39 @@
         </div>
       `;
 
-      // Build TOC entries upfront so Cover & Reader Sidebar both match exact enabled chapters
+      // Build TOC entries upfront in exact custom section order
+      const activeOrder = this.normalizeSectionOrder(cfg.sectionOrder).filter(k => cfg.sections[k]);
+      const topAuspiciousMonths = months
+        .filter(m => m.ratingType === 'auspicious')
+        .map(m => m.solarTh || m.labelDate);
+
       let chNum = 1;
       const chMap = {};
-      if (cfg.sections.bazi) {
-        chMap.bazi = chNum++;
-        tocEntries.push({ id: 'ebChBazi', num: String(chMap.bazi).padStart(2, '0'), label: 'ดวงชะตากำเนิด · 4 เสา · 5 Structures & 10 Profiles' });
-        tocEntries.push({ id: 'ebChBaziPers', num: `${String(chMap.bazi).padStart(2, '0')}B`, label: 'Personality เชิงลึก & ภาพรวม 5 ด้าน (ชีวิต·งาน·เงิน·รัก·สุขภาพ)' });
-      }
-      if (cfg.sections.dayun) {
-        chMap.dayun = chNum++;
-        tocEntries.push({ id: 'ebChDaYun1', num: String(chMap.dayun).padStart(2, '0'), label: 'เจาะลึกวัยจรตลอดชีวิต · ผังวัยจร & จุดเปลี่ยนเด่นทุกช่วง' });
-      }
-      if (cfg.sections.annual) {
-        chMap.annual = chNum++;
-        tocEntries.push({ id: 'ebChAnnual', num: String(chMap.annual).padStart(2, '0'), label: `เจาะลึกดวงรายปี ${yrBe} (${cfg.targetYear}) · 5 หมวดชีวิต (ภาพรวม·งาน·เงิน·รัก·สุขภาพ)` });
-      }
-      if (cfg.sections.months) {
-        chMap.months = chNum++;
-        tocEntries.push({ id: 'ebChMonths1', num: String(chMap.months).padStart(2, '0'), label: 'เจาะลึกดวงรายเดือน 12 เดือน · ครบ 5 หมวดทุกเดือน & วันมงคลเฉพาะบุคคล' });
-      }
-      if (cfg.sections.qimen) {
-        chMap.qimen = chNum++;
-        tocEntries.push({ id: 'ebChQiMen', num: String(chMap.qimen).padStart(2, '0'), label: 'ยุทธศาสตร์ 3 Victories & Formations (QiMen Zhirun)' });
-      }
-      if (cfg.sections.note) {
-        chMap.note = chNum++;
-        tocEntries.push({ id: 'ebChNote', num: String(chMap.note).padStart(2, '0'), label: 'บันทึกคำแนะนำจาก BUMJI & Action Checklist' });
-      }
-      if (cfg.sections.pcal) {
-        chMap.pcal = chNum++;
-        tocEntries.push({ id: 'ebChPCalIndex', num: String(chMap.pcal).padStart(2, '0'), label: `ฤกษ์ยามมงคลประจำตัว · Icon Index & ปฏิทิน 12 เดือน (${yrBe})` });
-      }
+      activeOrder.forEach(key => {
+        if (key === 'bazi') {
+          chMap.bazi = chNum++;
+          tocEntries.push({ id: 'ebChBazi', num: String(chMap.bazi).padStart(2, '0'), label: 'ดวงชะตากำเนิด · 4 เสา · 5 Structures & 10 Profiles' });
+          tocEntries.push({ id: 'ebChBaziPers', num: `${String(chMap.bazi).padStart(2, '0')}B`, label: 'Personality เชิงลึก & ภาพรวม 5 ด้าน (ชีวิต·งาน·เงิน·รัก·สุขภาพ)' });
+        } else if (key === 'dayun') {
+          chMap.dayun = chNum++;
+          tocEntries.push({ id: 'ebChDaYun1', num: String(chMap.dayun).padStart(2, '0'), label: 'เจาะลึกวัยจรตลอดชีวิต · ผังวัยจร & จุดเปลี่ยนเด่นทุกช่วง' });
+        } else if (key === 'annual') {
+          chMap.annual = chNum++;
+          tocEntries.push({ id: 'ebChAnnual', num: String(chMap.annual).padStart(2, '0'), label: `เจาะลึกดวงรายปี ${yrBe} (${cfg.targetYear}) · 5 หมวดชีวิต (ภาพรวม·งาน·เงิน·รัก·สุขภาพ)` });
+        } else if (key === 'months') {
+          chMap.months = chNum++;
+          tocEntries.push({ id: 'ebChMonths1', num: String(chMap.months).padStart(2, '0'), label: 'เจาะลึกดวงรายเดือน 12 เดือน · ครบ 5 หมวดทุกเดือน & วันมงคลเฉพาะบุคคล' });
+        } else if (key === 'qimen') {
+          chMap.qimen = chNum++;
+          tocEntries.push({ id: 'ebChQiMen', num: String(chMap.qimen).padStart(2, '0'), label: 'ยุทธศาสตร์ 3 Victories & Formations (QiMen Zhirun)' });
+        } else if (key === 'note') {
+          chMap.note = chNum++;
+          tocEntries.push({ id: 'ebChNote', num: String(chMap.note).padStart(2, '0'), label: 'บันทึกคำแนะนำจาก BUMJI & Action Checklist' });
+        } else if (key === 'pcal') {
+          chMap.pcal = chNum++;
+          tocEntries.push({ id: 'ebChPCalIndex', num: String(chMap.pcal).padStart(2, '0'), label: `ฤกษ์ยามมงคลประจำตัว · Icon Index & ปฏิทิน 12 เดือน (${yrBe})` });
+        }
+      });
 
       // ---- PAGE 1: COVER PAGE ----
       const pYr = chart.pillars.year, pMo = chart.pillars.month, pDy = chart.pillars.day, pHr = chart.pillars.hour;
@@ -575,8 +763,10 @@
         `
       });
 
-      // ---- CHAPTER 1 (2 A4 PAGES): ดวงชะตากำเนิด (4 เสา · 5 Structures & 10 Profiles · Personality · ภาพรวม 5 ด้าน) ----
-      if (cfg.sections.bazi) {
+      const chapterRenderers = {};
+
+      // ---- CHAPTER: ดวงชะตากำเนิด (4 เสา · 5 Structures & 10 Profiles · Personality · ภาพรวม 5 ด้าน) ----
+      chapterRenderers.bazi = () => {
         const favNames = (chart.favorableElements || []).map(k => EL_TH[k] || k).join(' · ');
         const avoidNames = (chart.avoidElements || []).map(k => EL_TH[k] || k).join(' · ');
         const dmProf = chart.dayMasterProfile || {};
@@ -754,10 +944,11 @@
             </div>
           `
         });
-      }
+      };
 
-      // ---- CHAPTER 2 (2 A4 PAGES): เจาะลึกวัยจรตลอดชีวิต (Lifetime 10-Year Luck Pillars Roadmap) ----
-      if (cfg.sections.dayun && Array.isArray(chart.daYunPillars) && chart.daYunPillars.length > 0) {
+      // ---- CHAPTER: เจาะลึกวัยจรตลอดชีวิต (Lifetime 10-Year Luck Pillars Roadmap) ----
+      chapterRenderers.dayun = () => {
+        if (!Array.isArray(chart.daYunPillars) || chart.daYunPillars.length === 0) return;
         const birthYearNum = parseInt(cfg.birthDate.split('-')[0], 10) || 1990;
         const targetAge = cfg.targetYear - birthYearNum;
         // Display complete practical lifetime up to ~85-94 years old (Birth + 8-9 decades) for crisp A4 layout
@@ -940,10 +1131,11 @@
             `
           });
         }
-      }
+      };
 
-      // ---- CHAPTER 3: เจาะลึกดวงรายปี (5 หมวดชัดเจน: ภาพรวมชีวิต · การงาน · การเงิน · ความรัก · สุขภาพ) ----
-      if (cfg.sections.annual && annual) {
+      // ---- CHAPTER: เจาะลึกดวงรายปี (5 หมวดชัดเจน: ภาพรวมชีวิต · การงาน · การเงิน · ความรัก · สุขภาพ) ----
+      chapterRenderers.annual = () => {
+        if (!annual) return;
         const curDy = annual.curDaYun;
         const dyText = curDy && curDy.stem
           ? `${curDy.stem.zh}${curDy.branch.zh} (${curDy.ageRange || ''})`
@@ -1002,14 +1194,13 @@
             </div>
           `
         });
-      }
+      };
 
-      // ---- CHAPTER 4: แผนที่ชีวิต 12 เดือน — ครบทั้ง 5 หมวดทุกเดือน (4 ไตรมาส / 4 หน้า A4) ----
-      const topAuspiciousMonths = [];
-      if (cfg.sections.months && months.length > 0) {
+      // ---- CHAPTER: แผนที่ชีวิต 12 เดือน — ครบทั้ง 5 หมวดทุกเดือน (4 ไตรมาส / 4 หน้า A4) ----
+      chapterRenderers.months = () => {
+        if (months.length === 0) return;
         const renderQuarterPage = (slice, qIdx, qTitle, pageId) => {
           const cardsHtml = slice.map(m => {
-            if (m.ratingType === 'auspicious') topAuspiciousMonths.push(m.solarTh || m.labelDate);
             const gregMonth = ((m.index + 1) % 12) + 1;
             const gregYear = m.index === 11 ? (cfg.targetYear + 1) : cfg.targetYear;
             const tsDates = this.computePersonalMonthDates(tsPerson, gregYear, gregMonth);
@@ -1077,10 +1268,11 @@
         renderQuarterPage(months.slice(3, 6), 2, `ไตรมาส 2 (เดือนสารท 4–6 · ปี ${cfg.targetYear})`, 'ebChMonths2');
         renderQuarterPage(months.slice(6, 9), 3, `ไตรมาส 3 (เดือนสารท 7–9 · ปี ${cfg.targetYear})`, 'ebChMonths3');
         renderQuarterPage(months.slice(9, 12), 4, `ไตรมาส 4 (เดือนสารท 10–12 · ปี ${cfg.targetYear})`, 'ebChMonths4');
-      }
+      };
 
-      // ---- CHAPTER 4: QI MEN DUN JIA 3 VICTORIES & ANNUAL FORMATIONS (ZHIRUN) ----
-      if (cfg.sections.qimen && qmScan && qmScan.destinyChart) {
+      // ---- CHAPTER: QI MEN DUN JIA 3 VICTORIES & ANNUAL FORMATIONS (ZHIRUN) ----
+      chapterRenderers.qimen = () => {
+        if (!qmScan || !qmScan.destinyChart) return;
         const dc = qmScan.destinyChart;
         const destPal = dc.palaces[dc.destinyPalaceNum];
         const v = dc.victories;
@@ -1149,10 +1341,10 @@
             </table>
           `
         });
-      }
+      };
 
-      // ---- CHAPTER 5: PERSONAL NOTE FROM BUMJI & ANNUAL ACTION CHECKLIST ----
-      if (cfg.sections.note) {
+      // ---- CHAPTER: PERSONAL NOTE FROM BUMJI & ANNUAL ACTION CHECKLIST ----
+      chapterRenderers.note = () => {
         const favText = (chart.favorableElements || []).map(k => EL_TH[k] || k).join(' และ ');
         const defaultNote = `สวัสดีค่ะคุณ${cfg.name}\n\nปี พ.ศ. ${yrBe} (${cfg.targetYear}) นี้เป็นปีสำคัญในการจัดวางจังหวะชีวิตให้สอดคล้องกับพลังงานดิถี ${chart.dayMaster.zh} (${chart.dayMaster.th}) ของคุณ โดยใช้พลังธาตุส่งเสริม (${favText || 'ธาตุสมดุล'}) เป็นตัวนำทาง\n\nขอให้ใช้คู่มือเล่มนี้วางแผนล่วงหน้า เลือกลงมือทำเรื่องสำคัญในเดือนและวันมงคลเฉพาะดวง หลีกเลี่ยงวันชงเจ้าชะตา และใช้ทิศ 3 Victories ประจำตัวช่วยเสริมความมั่นใจในทุกการตัดสินใจนะคะ`;
         const finalNote = cfg.note || defaultNote;
@@ -1203,10 +1395,11 @@
             </div>
           `
         });
-      }
+      };
 
-      // ---- CHAPTER 7 (ICON INDEX PAGE + 6 A4 CALENDAR PAGES): ปฏิทินฤกษ์ยามมงคลประจำตัว 12 เดือน (Tong Shu & Date Selection ล้วน) ----
-      if (cfg.sections.pcal && tsPerson && window.TongShuEngine) {
+      // ---- CHAPTER: ปฏิทินฤกษ์ยามมงคลประจำตัว 12 เดือน (Tong Shu & Date Selection ล้วน) ----
+      chapterRenderers.pcal = () => {
+        if (!tsPerson || !window.TongShuEngine) return;
         const zodiacNames = ['ชวด', 'ฉลู', 'ขาล', 'เถาะ', 'มะโรง', 'มะเส็ง', 'มะเมีย', 'มะแม', 'วอก', 'ระกา', 'จอ', 'กุน'];
         const nobleTxt = tsPerson.noblemanBranchesDM.map(i => zodiacNames[i]).join(', ');
         const prosTxt = zodiacNames[tsPerson.prosperityBranch] || '-';
@@ -1424,7 +1617,12 @@
             `
           });
         }
-      }
+      };
+
+      // Execute enabled chapter renderers in the exact custom user order
+      activeOrder.forEach(key => {
+        if (chapterRenderers[key]) chapterRenderers[key]();
+      });
 
       // Render all A4 Pages
       const totalPages = pages.length;
