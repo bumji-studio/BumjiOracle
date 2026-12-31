@@ -6261,10 +6261,10 @@
         { key: 'day', title: 'เสาวัน', subTitle: String(new Date(c.birthDateString).getDate() || 1), pillar: c.pillars.day, isDM: true },
         { key: 'month', title: 'เสาเดือน', subTitle: String(new Date(c.birthDateString).getMonth() + 1 || 1), pillar: c.pillars.month },
         { key: 'year', title: 'เสาปี', subTitle: String(new Date(c.birthDateString).getFullYear() || 2026), pillar: c.pillars.year },
-        ...(c.conceptionPillar ? [{ key: 'conception', title: 'เสาปฏิสนธิ', subTitle: 'Conception · 胎元', pillar: c.conceptionPillar, isAux: true }] : []),
-        ...(c.lifePalace ? [{ key: 'life', title: 'วังชะตา', subTitle: 'Life Palace · 命宮', pillar: c.lifePalace, isAux: true, isUnknown: !!c.lifePalace.isUnknown }] : []),
+        ...(activeAnnual ? [{ key: 'annual', title: 'เสาปีจร', subTitle: `${activeAnnual.year} · 流年`, pillar: activeAnnual, isAnnual: true }] : []),
         ...(activeDaYun ? [{ key: 'dayun', title: 'เสาวัยจร', subTitle: `${activeDaYun.headerTitle || activeDaYun.ageRange} · 大運`, pillar: activeDaYun, isLuck: true }] : []),
-        ...(activeAnnual ? [{ key: 'annual', title: 'เสาปีจร', subTitle: `${activeAnnual.year} · 流年`, pillar: activeAnnual, isAnnual: true }] : [])
+        ...(c.lifePalace ? [{ key: 'life', title: 'วังชะตา', subTitle: 'Life Palace · 命宮', pillar: c.lifePalace, isAux: true, isUnknown: !!c.lifePalace.isUnknown }] : []),
+        ...(c.conceptionPillar ? [{ key: 'conception', title: 'เสาปฏิสนธิ', subTitle: 'Conception · 胎元', pillar: c.conceptionPillar, isAux: true }] : [])
       ];
       const xkDb = window.BaziXuanKongDaGuaDB || null;
 
