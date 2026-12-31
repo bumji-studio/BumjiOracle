@@ -15,6 +15,8 @@
   const MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
   const DEFAULT_SECTION_ORDER = ['bazi', 'dayun', 'annual', 'months', 'qimen', 'note', 'pcal'];
   const ORDER_STORAGE_KEY = 'bumji_ebook_section_order_v1';
+  const LAYOUT_STORAGE_KEY = 'bumji_ebook_layout_mode_v1';
+  const VALID_LAYOUT_MODES = ['booklet-spread', 'booklet-print', 'a4-portrait'];
   const CTX_STORAGE_KEY = 'bumji_ebook_client_ctx_v1';
   const OV_STORAGE_KEY = 'bumji_ebook_client_ov_v1';
   const CTX_LABELS = {
@@ -156,6 +158,7 @@
   const EbookApp = {
     isLockedReader: false, // True when opened via #book=... link
     isPreviewReader: false,
+    layoutMode: 'booklet-spread', // 'booklet-spread' | 'booklet-print' | 'a4-portrait'
     savedProfiles: [],
     currentConfig: null,
     sectionOrder: DEFAULT_SECTION_ORDER.slice(),
@@ -169,6 +172,128 @@
       pcal: true
     },
     _dragKey: null,
+    _resizeTimer: null,
+
+    loadSavedLayoutMode: function () {
+      try {
+        const saved = localStorage.getItem(LAYOUT_STORAGE_KEY);
+        if (saved && VALID_LAYOUT_MODES.includes(saved)) {
+          this.layoutMode = saved;
+        }
+      } catch (e) { /* ignore storage errors */ }
+      this.syncLayoutModeUI();
+    },
+
+    setLayoutMode: function (mode, shouldRender) {
+      if (!VALID_LAYOUT_MODES.includes(mode)) return;
+      this.layoutMode = mode;
+      if (!this.isLockedReader) {
+        try {
+          localStorage.setItem(LAYOUT_STORAGE_KEY, mode);
+        } catch (e) { /* ignore storage errors */ }
+      }
+      this.syncLayoutModeUI();
+      if (shouldRender !== false) {
+        this.renderBook();
+      }
+    },
+
+    syncLayoutModeUI: function () {
+      const isBooklet = this.layoutMode !== 'a4-portrait';
+      document.body.classList.remove('layout-booklet-spread', 'layout-booklet-print', 'layout-a4-portrait', 'layout-is-booklet');
+      document.body.classList.add(`layout-${this.layoutMode}`);
+      if (isBooklet) document.body.classList.add('layout-is-booklet');
+
+      // Update dynamic @page orientation rule for PDF export
+      const dynStyle = document.getElementById('ebDynamicPageStyle');
+      if (dynStyle) {
+        dynStyle.textContent = isBooklet
+          ? '@page { size: A4 landscape; margin: 0; }'
+          : '@page { size: A4 portrait; margin: 0; }';
+      }
+
+      // Highlight active switcher pill
+      if (this.el && this.el.layoutSwitcher) {
+        this.el.layoutSwitcher.querySelectorAll('.eb-layout-pill').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-layout') === this.layoutMode);
+        });
+      }
+
+      // Update Export PDF button text
+      if (this.el && this.el.exportPdfLabel) {
+        if (this.layoutMode === 'booklet-print') {
+          this.el.exportPdfLabel.textContent = 'Export PDF (พร้อมพิมพ์เย็บเล่ม A5)';
+        } else if (this.layoutMode === 'booklet-spread') {
+          this.el.exportPdfLabel.textContent = 'Export PDF (Booklet คู่หน้า A5)';
+        } else {
+          this.el.exportPdfLabel.textContent = 'Export PDF (A4 แนวตั้ง)';
+        }
+      }
+    },
+
+    fitBookletStage: function () {
+      if (!this.el || !this.el.stage) return;
+      if (this.layoutMode === 'a4-portrait') return;
+
+      const stage = this.el.stage;
+      const isCompactMobile = window.innerWidth <= 860;
+      const SHEET_W = 1122.52; // 297mm @ 96dpi
+      const SHEET_H = 793.70;  // 210mm @ 96dpi
+      const PAGE_W = 793.70;   // 210mm @ 96dpi
+      const PAGE_H = 1122.52;  // 297mm @ 96dpi
+      const SLOT_W = 561.26;   // 148.5mm @ 96dpi
+      const SLOT_H = 793.70;   // 210mm @ 96dpi
+      const BASE_A5_SCALE = SLOT_W / PAGE_W; // 0.70714
+
+      // 1. Fit every individual A5 page inside its exact 148.5mm x 210mm slot (zero clipping!)
+      stage.querySelectorAll('.eb-a5-slot > .eb-page').forEach(pg => {
+        pg.style.setProperty('--eb-a5-scale', BASE_A5_SCALE.toFixed(5));
+        pg.style.setProperty('--eb-a5-x', '0px');
+        pg.style.setProperty('--eb-a5-y', '0px');
+
+        const naturalH = pg.scrollHeight;
+        if (naturalH > PAGE_H + 2) {
+          const fitScale = Math.min(BASE_A5_SCALE, (SLOT_H / naturalH) * 0.992);
+          const xOffset = Math.max(0, (SLOT_W - (PAGE_W * fitScale)) / 2);
+          pg.style.setProperty('--eb-a5-scale', fitScale.toFixed(5));
+          pg.style.setProperty('--eb-a5-x', `${xOffset.toFixed(1)}px`);
+          pg.style.setProperty('--eb-a5-y', '0px');
+        }
+      });
+
+      // 2. Fit the 297mm x 210mm A4 Landscape spread smoothly into available stage width
+      const stageStyles = window.getComputedStyle(stage);
+      const padX = (parseFloat(stageStyles.paddingLeft) || 0) + (parseFloat(stageStyles.paddingRight) || 0);
+      const availW = Math.max(280, stage.clientWidth - padX);
+
+      if (isCompactMobile) {
+        const singleScale = Math.min(1, availW / SLOT_W);
+        stage.querySelectorAll('.eb-spread-canvas').forEach(canvas => {
+          canvas.style.width = `${Math.floor(SLOT_W * singleScale)}px`;
+          canvas.style.height = 'auto';
+        });
+        stage.querySelectorAll('.eb-spread-sheet').forEach(sheet => {
+          sheet.style.setProperty('--eb-stage-scale', singleScale.toFixed(5));
+        });
+        stage.querySelectorAll('.eb-a5-slot-wrap').forEach(sw => {
+          sw.style.width = `${Math.floor(SLOT_W * singleScale)}px`;
+          sw.style.height = `${Math.ceil(SLOT_H * singleScale)}px`;
+        });
+      } else {
+        const spreadScale = Math.min(1, availW / SHEET_W);
+        stage.querySelectorAll('.eb-a5-slot-wrap').forEach(sw => {
+          sw.style.width = '';
+          sw.style.height = '';
+        });
+        stage.querySelectorAll('.eb-spread-canvas').forEach(canvas => {
+          canvas.style.width = `${Math.floor(SHEET_W * spreadScale)}px`;
+          canvas.style.height = `${Math.ceil(SHEET_H * spreadScale)}px`;
+        });
+        stage.querySelectorAll('.eb-spread-sheet').forEach(sheet => {
+          sheet.style.setProperty('--eb-stage-scale', spreadScale.toFixed(5));
+        });
+      }
+    },
 
     normalizeSectionOrder: function (arr) {
       const seen = new Set();
@@ -343,6 +468,7 @@
       this.populateDropdowns();
       this.loadSavedBaZiProfiles();
       this.loadSavedSectionOrder();
+      this.loadSavedLayoutMode();
       this.renderSectionOrderList();
       this.bindEvents();
 
@@ -395,6 +521,8 @@
         noteInput: document.getElementById('ebPersonalNoteInput'),
         generateBtn: document.getElementById('ebGenerateBtn'),
         exportPdfBtn: document.getElementById('ebExportPdfBtn'),
+        exportPdfLabel: document.getElementById('ebExportPdfLabel'),
+        layoutSwitcher: document.getElementById('ebLayoutSwitcher'),
         previewReaderBtn: document.getElementById('ebPreviewReaderBtn'),
         exitPreviewBtn: document.getElementById('ebExitPreviewBtn'),
         copyShareLinkBtn: document.getElementById('ebCopyShareLinkBtn'),
@@ -578,7 +706,7 @@
         tags.push(`<span class="eb-audit-pill override"><i class="fa-solid fa-pen-to-square"></i> ปรับมือโดย BUMJI</span>`);
       }
       if (meta.isLateZi) {
-        tags.push(`<span class="eb-audit-pill warn"><i class="fa-solid fa-moon"></i> Late Zi 23:00+ (ขยับวันถัดไป)</span>`);
+        tags.push(`<span class="eb-audit-pill warn"><i class="fa-solid fa-moon"></i> Late Zi 23:00–23:59 (เสาวันเดิม · เสายามใช้วันถัดไป)</span>`);
       }
       if (meta.isUnknownTime) {
         tags.push(`<span class="eb-audit-pill warn"><i class="fa-solid fa-clock"></i> คำนวณ 3 เสา (ตัดเสายาม)</span>`);
@@ -680,12 +808,40 @@
         this.el.resetOrderBtn.addEventListener('click', () => self.resetSectionOrder());
       }
 
-      // Mode A: Export PDF (A4)
+      // Mode A / B: Layout Mode Switcher (Booklet Spread | Booklet Saddle-Stitch Print | A4 Portrait)
+      if (this.el.layoutSwitcher) {
+        this.el.layoutSwitcher.querySelectorAll('.eb-layout-pill').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const nextMode = btn.getAttribute('data-layout');
+            if (!nextMode || nextMode === self.layoutMode) return;
+            self.setLayoutMode(nextMode, true);
+            if (nextMode === 'booklet-print') {
+              self.showToast('สลับเป็นโหมดพร้อมพิมพ์เย็บมุงหลังคา (A4 แนวนอน หน้า–หลัง พับครึ่งเป็นเล่ม A5) แล้วค่ะ');
+            } else if (nextMode === 'booklet-spread') {
+              self.showToast('สลับเป็นโหมด Booklet อ่านคู่หน้า (A4 แนวนอน · A5 ซ้าย–ขวา) แล้วค่ะ');
+            } else {
+              self.showToast('สลับเป็นโหมด A4 แนวตั้งแบบเดี่ยวแล้วค่ะ');
+            }
+          });
+        });
+      }
+
+      window.addEventListener('resize', () => {
+        clearTimeout(self._resizeTimer);
+        self._resizeTimer = setTimeout(() => self.fitBookletStage(), 80);
+      });
+
+      // Mode A: Export PDF (Booklet A5 on A4 Landscape or A4 Portrait)
       if (this.el.exportPdfBtn) {
         this.el.exportPdfBtn.addEventListener('click', () => {
           const cfg = self.readConfigFromForm();
           const prevTitle = document.title;
-          document.title = `BUMJI_Guidebook_${cfg.targetYear}_${cfg.name.replace(/\s+/g, '_')}`;
+          const modeSuffix = self.layoutMode === 'booklet-print'
+            ? '_BookletPrint'
+            : (self.layoutMode === 'booklet-spread' ? '_BookletA5' : '_A4');
+          document.title = `BUMJI_Guidebook_${cfg.targetYear}_${cfg.name.replace(/\s+/g, '_')}${modeSuffix}`;
+          self.syncLayoutModeUI();
+          self.fitBookletStage();
           window.print();
           setTimeout(() => { document.title = prevTitle; }, 600);
         });
@@ -698,6 +854,7 @@
           document.body.classList.add('reader-mode');
           if (self.el.exitPreviewBtn) self.el.exitPreviewBtn.style.display = 'inline-flex';
           self.showToast('กำลังแสดงตัวอย่างมุมมองลูกค้า (Mode B: Online E-Book)');
+          requestAnimationFrame(() => self.fitBookletStage());
         });
       }
       if (this.el.exitPreviewBtn) {
@@ -705,6 +862,7 @@
           self.isPreviewReader = false;
           document.body.classList.remove('reader-mode');
           self.el.exitPreviewBtn.style.display = 'none';
+          requestAnimationFrame(() => self.fitBookletStage());
         });
       }
 
@@ -786,6 +944,7 @@
           strengthMode: ov.m || 'auto',
           favorableElements: Array.isArray(ov.f) ? ov.f : []
         },
+        layoutMode: VALID_LAYOUT_MODES.includes(p.lm) ? p.lm : 'booklet-spread',
         sectionOrder,
         sections: {
           bazi: secArr.includes('bazi'),
@@ -817,6 +976,10 @@
       if (this.el.ctxFocus) this.el.ctxFocus.value = lc.focus || '';
       if (this.el.ctxDetail) this.el.ctxDetail.value = lc.detail || '';
       this.applyOverrideToForm(cfg.advisorOverride || { strengthMode: 'auto', favorableElements: [] });
+      if (cfg.layoutMode && VALID_LAYOUT_MODES.includes(cfg.layoutMode)) {
+        this.layoutMode = cfg.layoutMode;
+        this.syncLayoutModeUI();
+      }
       if (Array.isArray(cfg.sectionOrder)) {
         this.sectionOrder = this.normalizeSectionOrder(cfg.sectionOrder);
       }
@@ -849,6 +1012,7 @@
         y: cfg.targetYear,
         e: cfg.edition,
         t: cfg.note,
+        lm: this.layoutMode,
         s
       };
       if (Object.keys(c).length > 0) compact.c = c;
@@ -954,17 +1118,65 @@
         : null;
 
       const pages = [];
-      const tocEntries = [{ id: 'ebPageCover', num: '00', label: 'ปกหนังสือ & สารบัญ' }];
+      const isBooklet = this.layoutMode !== 'a4-portrait';
+      const tocEntries = isBooklet
+        ? [
+          { id: 'ebPageCover', num: '00', label: 'ปกหน้า (Front Cover)' },
+          { id: 'ebPageToc', num: '00', label: 'ปกใน · Ex-Libris & สารบัญ' }
+        ]
+        : [{ id: 'ebPageCover', num: '00', label: 'ปกหนังสือ & สารบัญ' }];
       const yrBe = cfg.targetYear + 543;
       const annualGz = annual ? `${annual.stem.zh}${annual.branch.zh}` : '';
 
-      // Helper for consistent editorial footer
-      const pageFooter = (pageNo, totalPages) => `
-        <div class="eb-page-footer">
-          <span>BUMJI • PERSONAL ANNUAL GUIDEBOOK ${cfg.targetYear} (${yrBe})</span>
-          <span>PREPARED EXCLUSIVELY FOR ${escapeHtml(cfg.name.toUpperCase())} · PAGE ${pageNo} / ${totalPages}</span>
-        </div>
-      `;
+      // Helper for consistent editorial footer (supports A4 Portrait & Booklet alternating folio)
+      const pageFooter = (pageNo, totalPages, side, isSpecial) => {
+        if (isBooklet && isSpecial) return '';
+        const pStr = String(pageNo).padStart(2, '0');
+        const tStr = String(totalPages).padStart(2, '0');
+        if (isBooklet) {
+          const bookTag = `BUMJI • PERSONAL GUIDEBOOK ${cfg.targetYear}`;
+          const ownerTag = `${escapeHtml(cfg.name.toUpperCase())} · ${cfg.targetYear}`;
+          if (side === 'left') {
+            return `
+              <div class="eb-page-footer eb-folio-left">
+                <span class="eb-folio-num">${pStr}</span>
+                <span class="eb-folio-meta">${bookTag}</span>
+              </div>
+            `;
+          }
+          return `
+            <div class="eb-page-footer eb-folio-right">
+              <span class="eb-folio-meta">${ownerTag}</span>
+              <span class="eb-folio-num">${pStr}</span>
+            </div>
+          `;
+        }
+        return `
+          <div class="eb-page-footer">
+            <span>BUMJI • PERSONAL ANNUAL GUIDEBOOK ${cfg.targetYear} (${yrBe})</span>
+            <span>PREPARED EXCLUSIVELY FOR ${escapeHtml(cfg.name.toUpperCase())} · PAGE ${pStr} / ${tStr}</span>
+          </div>
+        `;
+      };
+
+      const runningHeader = (pg, side) => {
+        if (!isBooklet || pg.isCover || pg.isToc || pg.isBackCover) return '';
+        const sectionTag = pg.runningTitle || `PERSONAL ANNUAL GUIDEBOOK ${cfg.targetYear}`;
+        if (side === 'left') {
+          return `
+            <div class="eb-book-running-hdr eb-run-left">
+              <span>BUMJI · PERSONAL ANNUAL GUIDEBOOK ${cfg.targetYear}</span>
+              <span>${escapeHtml(cfg.name)}</span>
+            </div>
+          `;
+        }
+        return `
+          <div class="eb-book-running-hdr eb-run-right">
+            <span>${escapeHtml(sectionTag)}</span>
+            <span>พ.ศ. ${yrBe}</span>
+          </div>
+        `;
+      };
 
       // Build TOC entries upfront in exact custom section order
       const activeOrder = this.normalizeSectionOrder(cfg.sectionOrder).filter(k => cfg.sections[k]);
@@ -1002,10 +1214,33 @@
 
       // ---- PAGE 1: COVER PAGE ----
       const pYr = chart.pillars.year, pMo = chart.pillars.month, pDy = chart.pillars.day, pHr = chart.pillars.hour;
+      const coverBottomHtml = isBooklet
+        ? `
+          <div class="eb-booklet-cover-foot">
+            <div class="eb-booklet-cover-rule"></div>
+            <div class="eb-booklet-cover-colophon">PRIVATE BESPOKE EDITION · A5 BOOKLET · PREPARED BY BUMJI STUDIO</div>
+          </div>
+        `
+        : `
+          <div class="eb-cover-toc-box">
+            <div class="eb-cover-toc-title">CONTENTS · สารบัญคู่มือเล่มนี้</div>
+            <div class="eb-cover-toc-list">
+              ${tocEntries.filter(t => t.num !== '00').map(t => `
+                <div class="eb-cover-toc-item">
+                  <span class="eb-cover-toc-num">${t.num}</span>
+                  <span>${escapeHtml(t.label)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+
       pages.push({
         id: 'ebPageCover',
-        extraClass: 'eb-cover-page',
+        extraClass: isBooklet ? 'eb-cover-page eb-booklet-cover' : 'eb-cover-page',
+        isCover: true,
         body: `
+          ${isBooklet ? '<div class="eb-cover-frame-inner">' : ''}
           <div class="eb-cover-top">
             <img src="assets/bumji-logo.jpg" alt="BUMJI" class="eb-cover-logo">
             <div class="eb-cover-brand">BUMJI</div>
@@ -1014,7 +1249,6 @@
           </div>
 
           <div class="eb-cover-center">
-            <div class="eb-cover-edition">${escapeHtml(cfg.edition)}</div>
             <div class="eb-cover-main-title">PERSONAL ANNUAL GUIDEBOOK</div>
             <div class="eb-cover-year">${cfg.targetYear}</div>
             <div class="eb-cover-year-sub">คู่มือวางแผนชีวิตและฤกษ์ยามเฉพาะบุคคล ประจำปี พ.ศ. ${yrBe} · ปี${annualGz} (${annual ? annual.stem.th : ''} · ${annual ? annual.branch.th : ''})</div>
@@ -1032,19 +1266,20 @@
             </div>
           </div>
 
-          <div class="eb-cover-toc-box">
-            <div class="eb-cover-toc-title">CONTENTS · สารบัญคู่มือเล่มนี้</div>
-            <div class="eb-cover-toc-list">
-              ${tocEntries.filter(t => t.num !== '00').map(t => `
-                <div class="eb-cover-toc-item">
-                  <span class="eb-cover-toc-num">${t.num}</span>
-                  <span>${escapeHtml(t.label)}</span>
-                </div>
-              `).join('')}
-            </div>
-          </div>
+          ${coverBottomHtml}
+          ${isBooklet ? '</div>' : ''}
         `
       });
+
+      // Reserve Page 2 (Inside Front Cover & Real-Page-Numbered TOC) in Booklet modes
+      if (isBooklet) {
+        pages.push({
+          id: 'ebPageToc',
+          extraClass: 'eb-toc-page',
+          isToc: true,
+          body: ''
+        });
+      }
 
       const chapterRenderers = {};
 
@@ -2152,27 +2387,343 @@
         if (chapterRenderers[key]) chapterRenderers[key]();
       });
 
-      // Render all A4 Pages
-      const totalPages = pages.length;
-      this.el.stage.innerHTML = pages.map((pg, idx) => `
-        <article class="eb-page ${pg.extraClass || ''}" id="${pg.id}">
-          <div class="eb-page-body">${pg.body}</div>
-          ${pageFooter(idx + 1, totalPages)}
-        </article>
-      `).join('');
+      // Infer clean running-header title per page from its chapter heading
+      pages.forEach(pg => {
+        if (pg.isCover || pg.isToc || pg.isBackCover) return;
+        const mTitle = pg.body && pg.body.match(/<h2[^>]*class="eb-ch-title"[^>]*>([\s\S]*?)<\/h2>/i);
+        if (mTitle && mTitle[1]) {
+          pg.runningTitle = mTitle[1]
+            .replace(/<[^>]+>/g, '')
+            .replace(/&amp;/g, '&')
+            .replace(/&middot;/g, '·')
+            .replace(/&nbsp;/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+        }
+      });
 
-      // Populate Mode B Floating TOC Sidebar
-      if (this.el.readerTocNav) {
-        this.el.readerTocNav.innerHTML = tocEntries.map((t, i) => `
-          <a href="#${t.id}" class="eb-toc-link ${i === 0 ? 'active' : ''}">
-            <span style="font-family:'Outfit',sans-serif;font-weight:600;font-size:11px;">${t.num}</span>
-            <span>${escapeHtml(t.label)}</span>
-          </a>
+      // Booklet Bookbinding Assembly: Page 2 Inside Cover & TOC + Padding Notes + Back Cover
+      if (isBooklet) {
+        const buildNotesPage = (noteSeq) => {
+          const lineCount = 19;
+          const linesHtml = Array.from({ length: lineCount }, () => '<div class="eb-notes-line"></div>').join('');
+          return {
+            id: `ebPageNotes_${noteSeq}`,
+            extraClass: 'eb-notes-page',
+            runningTitle: `บันทึกเป้าหมายและข้อคิดประจำปี ${yrBe}`,
+            body: `
+              <div class="eb-ch-header">
+                <div class="eb-ch-title-wrap">
+                  <span class="eb-ch-kicker">PERSONAL NOTES &amp; REFLECTIONS · ${cfg.targetYear}</span>
+                  <h2 class="eb-ch-title">บันทึกเป้าหมาย &amp; ข้อคิดประจำปี พ.ศ. ${yrBe}</h2>
+                </div>
+                <span class="eb-ch-zh">随笔</span>
+              </div>
+              <div class="eb-notes-prompt">
+                <span><i class="fa-regular fa-compass"></i> ตั้งเจตนาหลักประจำปี</span>
+                <span><i class="fa-regular fa-calendar-check"></i> บันทึกเหตุการณ์สำคัญในวันฤกษ์ดี</span>
+                <span><i class="fa-regular fa-lightbulb"></i> ทบทวนบทเรียนทุกไตรมาส</span>
+              </div>
+              <div class="eb-notes-ruled">${linesHtml}</div>
+            `
+          };
+        };
+
+        // Determine target total page count (including Back Cover):
+        // - booklet-print (saddle-stitch): multiple of 4 (e.g. 16, 20, 24, 28)
+        // - booklet-spread (2-up reading): even number (multiple of 2)
+        const minWithBack = pages.length + 1;
+        const targetTotal = this.layoutMode === 'booklet-print'
+          ? Math.ceil(minWithBack / 4) * 4
+          : Math.ceil(minWithBack / 2) * 2;
+        const padCount = Math.max(0, targetTotal - minWithBack);
+
+        for (let p = 1; p <= padCount; p++) {
+          pages.push(buildNotesPage(p));
+        }
+
+        // Append Luxury Midnight-Navy Back Cover (Final Page N)
+        const favSummary = (chart.favorableElements || []).map(k => EL_TH[k] || k).join(' · ') || '-';
+        const dmLabel = `${pDy.stem.zh}${pDy.branch.zh} (${pDy.stem.th || ''})`;
+        pages.push({
+          id: 'ebPageBackCover',
+          extraClass: 'eb-back-cover-page',
+          isBackCover: true,
+          body: `
+            <div class="eb-back-frame">
+              <div class="eb-back-top">
+                <div class="eb-back-kicker">BUMJI METAPHYSICAL ADVISORY</div>
+                <div class="eb-back-prism"></div>
+              </div>
+
+              <div class="eb-back-center">
+                <img src="assets/bumji-logo.jpg" alt="BUMJI" class="eb-back-logo">
+                <div class="eb-back-wordmark">BUMJI</div>
+                <div class="eb-back-tagline">KNOWLEDGE • INTUITION • CREATION</div>
+                <blockquote class="eb-back-quote">
+                  “เข้าใจจังหวะฟ้า รู้ศักยภาพในตน<br>
+                  และวางก้าวเดินสำคัญในเวลาที่ใช่”
+                </blockquote>
+                <div class="eb-back-quote-en">ALIGNING CLASSICAL WISDOM WITH MODERN LIFE STRATEGY</div>
+              </div>
+
+              <div class="eb-back-colophon">
+                <div class="eb-back-meta-grid">
+                  <div><span>GUIDEBOOK</span><strong>PERSONAL ANNUAL GUIDEBOOK</strong></div>
+                  <div><span>YEAR</span><strong>${cfg.targetYear} (พ.ศ. ${yrBe})</strong></div>
+                  <div><span>PREPARED FOR</span><strong>${escapeHtml(cfg.name)}</strong></div>
+                  <div><span>DAY MASTER</span><strong>${escapeHtml(dmLabel)}</strong></div>
+                </div>
+                <div class="eb-back-fav">ธาตุส่งเสริมประจำดวงชะตา: ${escapeHtml(favSummary)}</div>
+                <div class="eb-back-foot-note">
+                  เอกสารฉบับนี้จัดทำขึ้นเฉพาะบุคคลจากหลักโหราศาสตร์จีนปาจื่อ (BaZi) · ปฏิทินฤกษ์ยามทงซู (Tong Shu) · และฉีเหมินตุ้นเจี่ย (QiMen Zhirun)<br>
+                  © ${cfg.targetYear} BUMJI STUDIO · ALL RIGHTS RESERVED
+                </div>
+              </div>
+            </div>
+          `
+        });
+
+        // Resolve EXACT rendered page numbers and populate Page 2 (Inside Front Cover & TOC)
+        const tocPageObj = pages.find(p => p.id === 'ebPageToc');
+        if (tocPageObj) {
+          const favNames = (chart.favorableElements || []).map(k => EL_TH[k] || k).join(', ') || '-';
+          const avoidNames = (chart.avoidElements || []).map(k => EL_TH[k] || k).join(', ') || '-';
+          const patName = (chart.chartPattern && chart.chartPattern.nameTh) ? chart.chartPattern.nameTh : (chart.strengthText || '-');
+          const chapterTocRows = tocEntries.filter(t => t.num !== '00').map(t => {
+            const idx = pages.findIndex(p => p.id === t.id);
+            const pNo = idx >= 0 ? String(idx + 1).padStart(2, '0') : '--';
+            return `
+              <a href="#${t.id}" class="eb-toc-book-row" data-toc-target="${t.id}">
+                <span class="eb-toc-book-ch">${t.num}</span>
+                <span class="eb-toc-book-title">${escapeHtml(t.label)}</span>
+                <span class="eb-toc-book-dots"></span>
+                <span class="eb-toc-book-pg">${pNo}</span>
+              </a>
+            `;
+          }).join('');
+
+          const notesIdx = pages.findIndex(p => p.id === 'ebPageNotes_1');
+          const notesRowHtml = notesIdx >= 0 ? `
+            <a href="#ebPageNotes_1" class="eb-toc-book-row is-minor" data-toc-target="ebPageNotes_1">
+              <span class="eb-toc-book-ch">NT</span>
+              <span class="eb-toc-book-title">บันทึกเป้าหมายและข้อคิดประจำปี (Personal Notes)</span>
+              <span class="eb-toc-book-dots"></span>
+              <span class="eb-toc-book-pg">${String(notesIdx + 1).padStart(2, '0')}</span>
+            </a>
+          ` : '';
+
+          const sheetCount = pages.length / 2;
+          const duplexSheets = Math.ceil(pages.length / 4);
+          tocPageObj.body = `
+            <div class="eb-toc-inside-wrap">
+              <div class="eb-toc-kicker-bar">
+                <span>EX-LIBRIS &amp; TABLE OF CONTENTS</span>
+                <span>A5 BOOKLET · ${pages.length} PAGES</span>
+              </div>
+
+              <div class="eb-exlibris-card">
+                <div class="eb-exlibris-eyebrow">THIS PERSONAL GUIDEBOOK BELONGS TO</div>
+                <div class="eb-exlibris-name">${escapeHtml(cfg.name)}</div>
+                <div class="eb-exlibris-sub">
+                  จัดทำเฉพาะบุคคลสำหรับปี พ.ศ. ${yrBe} (${cfg.targetYear} · ปี${annualGz}) ·
+                  วันเกิด ${formatThaiBirthDate(cfg.birthDate)}
+                  ${cfg.isUnknownTime ? '(คำนวณ 3 เสาหลัก)' : `เวลา ${String(cfg.birthHour).padStart(2, '0')}:${String(cfg.birthMinute).padStart(2, '0')} น.`}
+                </div>
+              </div>
+
+              <div class="eb-toc-snapshot">
+                <div class="eb-toc-snap-item">
+                  <span>ดิถีธาตุ (Day Master)</span>
+                  <strong>${pDy.stem.zh} · ${escapeHtml(pDy.stem.th || '')}</strong>
+                </div>
+                <div class="eb-toc-snap-item">
+                  <span>โครงสร้างดวง</span>
+                  <strong>${escapeHtml(patName)}</strong>
+                </div>
+                <div class="eb-toc-snap-item">
+                  <span>ธาตุให้คุณ (喜用神)</span>
+                  <strong style="color:#065f46;">${escapeHtml(favNames)}</strong>
+                </div>
+                <div class="eb-toc-snap-item">
+                  <span>ธาตุควรคุม (忌神)</span>
+                  <strong style="color:#991b1b;">${escapeHtml(avoidNames)}</strong>
+                </div>
+              </div>
+
+              <div class="eb-toc-book-head">
+                <h2>สารบัญคู่มือประจำปี</h2>
+                <span>CONTENTS · PAGE</span>
+              </div>
+
+              <div class="eb-toc-book-list">
+                ${chapterTocRows}
+                ${notesRowHtml}
+              </div>
+
+              <div class="eb-toc-colophon">
+                <div><strong>วิธีคำนวณ:</strong> ปาจื่อสำนักลิ้มแชเล้ง (BaZi) · ปฏิทินฤกษ์ยามทงซู (Tong Shu) · ฉีเหมินตุ้นเจี่ยระบบจื้อรุ่น (QiMen Zhirun)</div>
+                <div><strong>รูปเล่ม:</strong> ขนาด A5 Booklet (${pages.length} หน้า · ${sheetCount} หน้าคู่ A4 แนวนอน · พิมพ์เย็บเล่มใช้กระดาษ A4 เพียง ${duplexSheets} แผ่นหน้า–หลัง)</div>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      // Render Output Stage (Booklet Spread / Booklet Saddle-Stitch Print / A4 Portrait)
+      const totalPages = pages.length;
+
+      if (!isBooklet) {
+        this.el.stage.innerHTML = pages.map((pg, idx) => `
+          <article class="eb-page ${pg.extraClass || ''}" id="${pg.id}">
+            <div class="eb-page-body">${pg.body}</div>
+            ${pageFooter(idx + 1, totalPages, 'single', false)}
+          </article>
         `).join('');
+      } else {
+        // Build spread pairs: each spread is [leftIndex, rightIndex] on one A4 Landscape sheet (297mm x 210mm)
+        const spreads = [];
+        if (this.layoutMode === 'booklet-print') {
+          // Exact Saddle-Stitch Duplex Imposition (A4 Landscape, Flip on Short Edge, Fold in Half)
+          // Sheet s (0..N/4-1):
+          //   Front: [N - 2s, 2s + 1]   (0-based: [N - 1 - 2s, 2s])
+          //   Back:  [2s + 2, N - 2s - 1] (0-based: [2s + 1, N - 2 - 2s])
+          const physicalSheets = totalPages / 4;
+          for (let s = 0; s < physicalSheets; s++) {
+            const frontL = totalPages - 1 - (2 * s);
+            const frontR = 2 * s;
+            const backL = (2 * s) + 1;
+            const backR = totalPages - 2 - (2 * s);
+            spreads.push({
+              leftIdx: frontL,
+              rightIdx: frontR,
+              sheetLabel: `แผ่นที่ ${s + 1}/${physicalSheets} · ด้านหน้า (Front)`,
+              sideTag: `หน้า ${frontL + 1}${frontL === totalPages - 1 ? ' ปกหลัง' : ''}  |  หน้า ${frontR + 1}${frontR === 0 ? ' ปกหน้า' : ''}`
+            });
+            spreads.push({
+              leftIdx: backL,
+              rightIdx: backR,
+              sheetLabel: `แผ่นที่ ${s + 1}/${physicalSheets} · ด้านหลัง (Back)`,
+              sideTag: `หน้า ${backL + 1}  |  หน้า ${backR + 1}`
+            });
+          }
+        } else {
+          // Reading Spread Mode: sequential pairs [1|2], [3|4], ..., [N-1|N]
+          for (let i = 0; i < totalPages; i += 2) {
+            const l = i;
+            const r = i + 1;
+            let spName = `คู่หน้าที่ ${(i / 2) + 1}`;
+            if (i === 0) spName = 'คู่หน้าเปิดเล่ม · ปกหน้า & สารบัญ';
+            else if (r === totalPages - 1) spName = 'คู่หน้าปิดเล่ม · บันทึก & ปกหลัง';
+            spreads.push({
+              leftIdx: l,
+              rightIdx: r,
+              sheetLabel: spName,
+              sideTag: `หน้า ${String(l + 1).padStart(2, '0')} – ${String(r + 1).padStart(2, '0')} / ${String(totalPages).padStart(2, '0')}`
+            });
+          }
+        }
+
+        const renderA5Slot = (pageIdx, side) => {
+          const pg = pages[pageIdx];
+          if (!pg) return `<div class="eb-a5-slot-wrap"><div class="eb-a5-slot eb-a5-${side} eb-a5-blank"></div></div>`;
+          const isSpecial = !!(pg.isCover || pg.isBackCover);
+          const isNoGutter = !!(pg.isCover || pg.isBackCover);
+          return `
+            <div class="eb-a5-slot-wrap">
+              <div class="eb-a5-slot eb-a5-${side} ${isNoGutter ? 'eb-a5-fullbleed' : ''}">
+                <article class="eb-page ${pg.extraClass || ''}" id="${pg.id}" data-page-no="${pageIdx + 1}">
+                  ${runningHeader(pg, side)}
+                  <div class="eb-page-body">${pg.body}</div>
+                  ${pageFooter(pageIdx + 1, totalPages, side, isSpecial)}
+                </article>
+              </div>
+            </div>
+          `;
+        };
+
+        const physicalSheets = Math.ceil(totalPages / 4);
+        const bannerHtml = this.layoutMode === 'booklet-print'
+          ? `
+            <div class="eb-booklet-banner is-print-mode">
+              <div class="eb-bb-left">
+                <span class="eb-bb-pill"><i class="fa-solid fa-print"></i> โหมดพร้อมพิมพ์เย็บมุงหลังคา (Saddle-Stitch A5)</span>
+                <span class="eb-bb-desc">
+                  จัดลำดับหน้าพิมพ์หน้า–หลังอัตโนมัติครบ <strong>${totalPages} หน้า A5</strong> (กระดาษ A4 แนวนอน <strong>${physicalSheets} แผ่น</strong> · ${spreads.length} ด้าน) —
+                  ตอนสั่งพิมพ์ให้เลือก <strong>A4 แนวนอน (Landscape)</strong> · <strong>พิมพ์ 2 หน้า พลิกด้านสั้น (Flip on Short Edge)</strong> · ขอบกระดาษ <strong>None</strong> แล้วพับครึ่งตรงกลางเย็บเล่มได้เลยค่ะ
+                </span>
+              </div>
+            </div>
+          `
+          : `
+            <div class="eb-booklet-banner">
+              <div class="eb-bb-left">
+                <span class="eb-bb-pill"><i class="fa-solid fa-book-open"></i> A5 BOOKLET · A4 แนวนอน (ซ้าย–ขวา)</span>
+                <span class="eb-bb-desc">
+                  รูปเล่มหนังสือ <strong>${totalPages} หน้า A5</strong> (${spreads.length} หน้าคู่ A4 แนวนอน) พร้อมปกหน้า · ปกในสารบัญเลขหน้าจริง · ปกหลัง —
+                  ต้องการพิมพ์เย็บเล่มพับครึ่ง สลับเป็น <strong>“พร้อมพิมพ์เย็บเล่ม”</strong> ที่แถบด้านบนได้ทันทีค่ะ
+                </span>
+              </div>
+            </div>
+          `;
+
+        this.el.stage.innerHTML = bannerHtml + spreads.map((sp, spIdx) => `
+          <section class="eb-spread-wrap" data-spread-index="${spIdx + 1}">
+            <div class="eb-spread-meta">
+              <span class="eb-spread-title">${escapeHtml(sp.sheetLabel)}</span>
+              <span class="eb-spread-pages">${escapeHtml(sp.sideTag)}</span>
+            </div>
+            <div class="eb-spread-canvas">
+              <div class="eb-spread-sheet ${this.layoutMode === 'booklet-print' ? 'is-imposition' : ''}">
+                ${renderA5Slot(sp.leftIdx, 'left')}
+                ${renderA5Slot(sp.rightIdx, 'right')}
+              </div>
+            </div>
+          </section>
+        `).join('');
+
+        // Wire internal Page-2 TOC links to smooth-scroll cleanly to the spread containing the target page
+        this.el.stage.querySelectorAll('.eb-toc-book-row[data-toc-target]').forEach(link => {
+          link.addEventListener('click', (e) => {
+            e.preventDefault();
+            const targetId = link.getAttribute('data-toc-target');
+            const targetEl = document.getElementById(targetId);
+            if (targetEl) {
+              const wrap = targetEl.closest('.eb-spread-wrap') || targetEl;
+              wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          });
+        });
+
+        requestAnimationFrame(() => this.fitBookletStage());
+      }
+
+      // Populate Mode B Floating TOC Sidebar (with smooth spread scroll in Booklet modes)
+      if (this.el.readerTocNav) {
+        this.el.readerTocNav.innerHTML = tocEntries.map((t, i) => {
+          const pIdx = pages.findIndex(p => p.id === t.id);
+          const pBadge = (isBooklet && pIdx >= 0) ? `<span class="eb-toc-pg-pill">p.${String(pIdx + 1).padStart(2, '0')}</span>` : '';
+          return `
+            <a href="#${t.id}" class="eb-toc-link ${i === 0 ? 'active' : ''}" data-toc-id="${t.id}">
+              <span style="font-family:'Outfit',sans-serif;font-weight:600;font-size:11px;">${t.num}</span>
+              <span style="flex:1;">${escapeHtml(t.label)}</span>
+              ${pBadge}
+            </a>
+          `;
+        }).join('');
         this.el.readerTocNav.querySelectorAll('.eb-toc-link').forEach(a => {
-          a.addEventListener('click', () => {
+          a.addEventListener('click', (e) => {
             this.el.readerTocNav.querySelectorAll('.eb-toc-link').forEach(x => x.classList.remove('active'));
             a.classList.add('active');
+            if (isBooklet) {
+              const targetId = a.getAttribute('data-toc-id');
+              const targetEl = document.getElementById(targetId);
+              if (targetEl) {
+                e.preventDefault();
+                const wrap = targetEl.closest('.eb-spread-wrap') || targetEl;
+                wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }
+            }
           });
         });
       }

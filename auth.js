@@ -22,7 +22,7 @@
   };
 
   // Main tabs requiring Admin login:
-  const LOCKED_TABS = ['personality', 'bazi', 'qimen', 'tongshu', 'adminbookings'];
+  const LOCKED_TABS = ['personality', 'bazi', 'qimen', 'tongshu', 'flyingstar', 'adminbookings'];
 
   const AuthManager = {
     currentUser: null,
@@ -276,7 +276,7 @@
 
       // 2. Update Nav Lock Badges on Non-Public Tabs
       LOCKED_TABS.forEach(tab => {
-        const btnId = tab === 'tongshu' ? 'tabTongShuBtn' : tab === 'qimen' ? 'tabQiMenBtn' : tab === 'bazi' ? 'tabBaziBtn' : tab === 'personality' ? 'tabPersonalityBtn' : null;
+        const btnId = tab === 'tongshu' ? 'tabTongShuBtn' : tab === 'flyingstar' ? 'tabFlyingStarBtn' : tab === 'qimen' ? 'tabQiMenBtn' : tab === 'bazi' ? 'tabBaziBtn' : tab === 'personality' ? 'tabPersonalityBtn' : null;
         if (!btnId) return;
         const btn = document.getElementById(btnId);
         if (!btn) return;
@@ -319,6 +319,9 @@
       }
       if (window.TongShuApp && typeof window.TongShuApp.onAuthStateChange === 'function') {
         window.TongShuApp.onAuthStateChange(this.isAdmin(), this.currentUser);
+      }
+      if (window.FlyingStarApp && typeof window.FlyingStarApp.onAuthStateChange === 'function') {
+        window.FlyingStarApp.onAuthStateChange(this.isAdmin(), this.currentUser);
       }
       if (window.QiMenApp && typeof window.QiMenApp.updateLockBadges === 'function') {
         window.QiMenApp.updateLockBadges();

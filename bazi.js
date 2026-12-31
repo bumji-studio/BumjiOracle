@@ -92,6 +92,26 @@
     return TEN_GODS_MAP['same_same'];
   }
 
+  // Display Hidden Stems in Joey Yap order (Main Qi centered for 3-stem branches)
+  // 3 stems [Main, Secondary, Residual] -> [Residual, Main, Secondary] (e.g. 辰: 癸·戊·乙, 申: 戊·庚·壬)
+  // 2 stems [Main, Secondary] -> [Secondary, Main] (e.g. 午: 己·丁, 亥: 甲·壬)
+  function orderHiddenStemsForDisplay(hiddenArr) {
+    if (!Array.isArray(hiddenArr) || hiddenArr.length <= 1) {
+      return (hiddenArr || []).map((h, i) => ({ ...h, isMainQi: i === 0 }));
+    }
+    if (hiddenArr.length === 2) {
+      return [
+        { ...hiddenArr[1], isMainQi: false },
+        { ...hiddenArr[0], isMainQi: true }
+      ];
+    }
+    return [
+      { ...hiddenArr[2], isMainQi: false },
+      { ...hiddenArr[0], isMainQi: true },
+      { ...hiddenArr[1], isMainQi: false }
+    ];
+  }
+
   // 5. 60 NaYin (六十甲子納音)
   const NAYIN_TABLE = [
     '海中金 (ทองในมหาสมุทร)', '海中金 (ทองในมหาสมุทร)', '爐中火 (ไฟในเตาหลอม)', '爐中火 (ไฟในเตาหลอม)',
@@ -304,22 +324,26 @@
       const mStemIdx = (mTigerStart + mOffsetFromYin) % 10;
       const monthStem = STEMS[mStemIdx];
 
-      // 3. Day Pillar (Julian Days from Epoch — Classical Late Zi 晚子时 >= 23:00 advances to next BaZi day)
+      // 3. Day Pillar (Julian Days from Epoch)
+      // Classical Night Zi / Wan Zi Shi (晚子時 · 23:00–23:59 — Joey Yap & Standard BaZi Rule):
+      // Day Pillar stays on the current calendar day until 00:00 (midnight),
+      // while the Hour Stem for 23:00–23:59 uses the NEXT day's stem (五鼠遁).
       const isLateZi = !isUnknownTime && effHour >= 23;
       const baseUTC = Date.UTC(2000, 0, 1);
       const targetUTC = Date.UTC(year, month, day);
-      const diffDays = Math.round((targetUTC - baseUTC) / 86400000) + (isLateZi ? 1 : 0);
+      const diffDays = Math.round((targetUTC - baseUTC) / 86400000);
       const dayCycle = ((54 + diffDays) % 60 + 60) % 60;
       const dayStemIdx = dayCycle % 10;
       const dayBranchIdx = dayCycle % 12;
       const dayStem = STEMS[dayStemIdx]; // Day Master (日主)
       const dayBranch = BRANCHES[dayBranchIdx];
 
-      // 4. Hour Pillar
+      // 4. Hour Pillar (for Night Zi 23:00–23:59, use next day's stem index for 五鼠遁)
       const hBranchIdx = Math.floor((effHour + 1) % 24 / 2);
       const hourBranch = BRANCHES[hBranchIdx];
 
-      const hRatStart = (dayStemIdx % 5) * 2;
+      const hourBaseDayStemIdx = isLateZi ? ((dayStemIdx + 1) % 10) : dayStemIdx;
+      const hRatStart = (hourBaseDayStemIdx % 5) * 2;
       const hStemIdx = (hRatStart + hBranchIdx) % 10;
       const hourStem = STEMS[hStemIdx];
 
@@ -356,6 +380,44 @@
         month: buildPillar(monthStem, monthBranch, mStemIdx, mBranchIdx, 'เสาเดือน (Month)', 'การงาน ธุรกิจ พ่อแม่ วัยสร้างตัว (17-32 ปี) สภาพแวดล้อม'),
         year: buildPillar(yearStem, yearBranch, yrStemIdx, yrBranchIdx, 'เสาปี (Year)', 'บรรพบุรุษ สังคมภายนอก วัยเด็ก (0-16 ปี) ภาพลักษณ์แรกพบ')
       };
+
+      // 4.5 Conception Pillar (胎元) & Life Palace (命宮) — Supplementary Pillars (excluded from 4-pillar strength scoring)
+      const xkDb = (typeof window !== 'undefined' && window.BaziXuanKongDaGuaDB) ? window.BaziXuanKongDaGuaDB : null;
+      const concIdx = xkDb
+        ? xkDb.calcConceptionPillarIndices(mStemIdx, mBranchIdx)
+        : { stemIdx: (mStemIdx + 1) % 10, branchIdx: (mBranchIdx + 3) % 12 };
+      const conceptionPillar = buildPillar(
+        STEMS[concIdx.stemIdx],
+        BRANCHES[concIdx.branchIdx],
+        concIdx.stemIdx,
+        concIdx.branchIdx,
+        'เสาปฏิสนธิ (Conception)',
+        'พลังพื้นฐานตั้งแต่ปฏิสนธิ (胎元) · สุขภาพรากฐานและวาสนาติดตัว'
+      );
+
+      let lifePalace = null;
+      if (!isUnknownTime) {
+        const lpIdx = xkDb
+          ? xkDb.calcLifePalaceIndices(yrStemIdx, mBranchIdx, hBranchIdx, birthUtcDate)
+          : (() => {
+              const b2n = (b) => ((b - 2 + 12) % 12) + 1;
+              const sum = b2n(mBranchIdx) + b2n(hBranchIdx);
+              const ln = sum <= 14 ? (14 - sum) : (26 - sum);
+              const bIdx = (ln + 1) % 12;
+              const sIdx = (((yrStemIdx % 5) * 2 + 2) + ((bIdx - 2 + 12) % 12)) % 10;
+              return { stemIdx: sIdx, branchIdx: bIdx };
+            })();
+        lifePalace = buildPillar(
+          STEMS[lpIdx.stemIdx],
+          BRANCHES[lpIdx.branchIdx],
+          lpIdx.stemIdx,
+          lpIdx.branchIdx,
+          'วังชะตา (Life Palace)',
+          'ศูนย์รวมทิศทางชีวิต (命宮) · แรงขับเคลื่อนจิตใจและโชคชะตาหลัก'
+        );
+      } else {
+        lifePalace = Object.assign(buildPillar(STEMS[0], BRANCHES[0], 0, 0, 'วังชะตา (Life Palace)', 'ต้องใช้เวลาเกิดในการคำนวณ (命宮)'), { isUnknown: true });
+      }
 
       // 5. Five Elements Calculation — สูตรชั่งน้ำหนักดวงแบบละเอียด (สำนักลิ้มแชเล้ง · การชั่งน้ำหนักดวง.pdf + ทฤษฎีที่ 01/04)
       // กฎสำนักลิ้มแชเล้งที่ถูกต้อง:
@@ -818,6 +880,8 @@
       daYunPillars.push(birthPillar);
 
       // Columns 1 to 10: 10-Year Luck Pillars (大運)
+      const firstLPYear = firstLPDateObj.getUTCFullYear();
+      const lpMonthStr = String(firstLPDateObj.getUTCMonth() + 1).padStart(2, '0');
       for (let i = 1; i <= 10; i++) {
         const offset = isForward ? i : -i;
         const dyStemIdx = (mStemIdx + offset + 100) % 10;
@@ -826,10 +890,9 @@
         const dyBranch = BRANCHES[dyBranchIdx];
         const ageFrom = startAge + (i - 1) * 10;
         const ageTo = ageFrom + 9;
-        const yearFrom = year + ageFrom;
+        const yearFrom = firstLPYear + (i - 1) * 10;
         const yearTo = yearFrom + 9;
         const isCurrent = currentAge >= ageFrom && currentAge <= ageTo;
-        const lpMonthStr = String(firstLPDateObj.getMonth() + 1).padStart(2, '0');
         const headerTitle = `${lpMonthStr}/${yearFrom}+ (${ageFrom})`;
 
         daYunPillars.push({
@@ -947,6 +1010,8 @@
         dayMaster: dayStem,
         dayBranch: dayBranch,
         pillars,
+        conceptionPillar,
+        lifePalace,
         elementScores,
         elementMultipliers,
         supportingScore,
@@ -4580,12 +4645,12 @@
         return `
                   <td>
                     <div class="bazi-hhs-row">
-                      ${b.hidden.map(h => {
+                      ${orderHiddenStemsForDisplay(b.hidden).map(h => {
           const sObj = STEMS.find(s => s.zh === h.stem) || STEMS[0];
           const tg = getTenGod(chart.dayMaster, sObj);
           const abbr = tgAbbrMap[tg.zh] || 'F';
           return `
-                          <div class="bazi-hhs-badge stem-bg-${sObj.element}" title="${tg.th} (${sObj.zh})">
+                          <div class="bazi-hhs-badge stem-bg-${sObj.element} ${h.isMainQi ? 'is-main-qi' : ''}" title="${tg.th} (${sObj.zh})${h.isMainQi ? ' · พลังหลัก (Main Qi)' : ''}">
                             <span style="font-size: 10px; opacity: 0.85;">${sObj.py}</span>
                             <span style="font-size: 14px; font-weight: 800;">${sObj.zh}</span>
                             <span style="font-size: 10px; font-weight: 700;">${abbr}</span>
@@ -5883,8 +5948,11 @@
         { key: 'hour', title: 'เสายาม', subTitle: isUnknown ? 'ไม่ระบุเวลา' : (c.birthTimeString || '12:00'), pillar: c.pillars.hour, isUnknown },
         { key: 'day', title: 'เสาวัน', subTitle: String(new Date(c.birthDateString).getDate() || 1), pillar: c.pillars.day, isDM: true },
         { key: 'month', title: 'เสาเดือน', subTitle: String(new Date(c.birthDateString).getMonth() + 1 || 1), pillar: c.pillars.month },
-        { key: 'year', title: 'เสาปี', subTitle: String(new Date(c.birthDateString).getFullYear() || 2026), pillar: c.pillars.year }
+        { key: 'year', title: 'เสาปี', subTitle: String(new Date(c.birthDateString).getFullYear() || 2026), pillar: c.pillars.year },
+        ...(c.conceptionPillar ? [{ key: 'conception', title: 'เสาปฏิสนธิ', subTitle: 'Conception · 胎元', pillar: c.conceptionPillar, isAux: true }] : []),
+        ...(c.lifePalace ? [{ key: 'life', title: 'วังชะตา', subTitle: 'Life Palace · 命宮', pillar: c.lifePalace, isAux: true, isUnknown: !!c.lifePalace.isUnknown }] : [])
       ];
+      const xkDb = window.BaziXuanKongDaGuaDB || null;
 
       const tgAbbrMap = {
         '比肩': 'Fr', '劫財': 'RW', '食神': 'EG', '傷官': 'HO',
@@ -5898,9 +5966,9 @@
             <tr>
               <th class="row-header-col">เสาชะตา</th>
               ${columns.map(col => `
-                <th class="col-header ${col.isDM ? 'th-day-master' : ''}">
-                  <div style="font-size: 13.5px; font-weight: 700; color: #0f172a;">${col.title}</div>
-                  <div style="font-size: 11px; color: #64748b; font-weight: 500;">${col.subTitle}</div>
+                <th class="col-header ${col.isDM ? 'th-day-master' : ''} ${col.isAux ? 'th-aux-pillar' : ''}">
+                  <div style="font-size: 13px; font-weight: 500; color: #0f172a;">${col.title}</div>
+                  <div style="font-size: 10.5px; color: #64748b; font-weight: 400;">${col.subTitle}</div>
                 </th>
               `).join('')}
             </tr>
@@ -5914,8 +5982,8 @@
         const s = col.pillar.stem;
         const tg = col.isDM ? { zh: '日主', py: 'Day master', en: 'Self' } : (col.pillar.tenGod || { zh: '比肩', py: 'Friend', en: 'Friend' });
         return `
-                  <td>
-                    <div class="bazi-stem-card stem-bg-${s.element}">
+                  <td class="${col.isAux ? 'td-aux-pillar' : ''}">
+                    <div class="bazi-stem-card ${col.isAux ? `aux-stem-card aux-el-${s.element}` : `stem-bg-${s.element}`}">
                       <div class="bazi-card-pinyin">${s.py}</div>
                       <div class="bazi-card-char">${s.zh}</div>
                       <div class="bazi-card-polarity">${s.element.charAt(0).toUpperCase() + s.element.slice(1)} ${s.polarity === 'yang' ? '+' : '-'}</div>
@@ -5935,8 +6003,8 @@
         const dh = this.getDominantHiddenStem(b.zh);
         const bTg = getTenGod(c.dayMaster, dh);
         return `
-                  <td>
-                    <div class="bazi-branch-card branch-bg-${b.element}">
+                  <td class="${col.isAux ? 'td-aux-pillar' : ''}">
+                    <div class="bazi-branch-card ${col.isAux ? `aux-branch-card aux-el-${b.element}` : `branch-bg-${b.element}`}">
                       <div class="bazi-card-pinyin">${b.py}</div>
                       <div class="bazi-card-char">${b.zh}</div>
                       <div class="bazi-card-polarity">${b.zodiac ? b.zodiac.split(' ')[0] : b.animal}</div>
@@ -5956,12 +6024,12 @@
         return `
                   <td>
                     <div class="bazi-hhs-row">
-                      ${b.hidden.map(h => {
+                      ${orderHiddenStemsForDisplay(b.hidden).map(h => {
           const sObj = STEMS.find(s => s.zh === h.stem) || STEMS[0];
           const tg = getTenGod(c.dayMaster, sObj);
           const abbr = tgAbbrMap[tg.zh] || 'Fr';
           return `
-                          <div class="bazi-hhs-badge stem-bg-${sObj.element}">
+                          <div class="bazi-hhs-badge stem-bg-${sObj.element} ${h.isMainQi ? 'is-main-qi' : ''}" title="${tg.th} (${sObj.zh})${h.isMainQi ? ' · พลังหลัก (Main Qi)' : ''}">
                             <span style="font-size: 10px;">${sObj.py}</span>
                             <span style="font-size: 13px; font-weight: 700;">${sObj.zh}</span>
                             <span style="font-size: 9.5px; opacity: 0.85;">${abbr}</span>
@@ -6075,7 +6143,7 @@
         if (col.isUnknown) return `<td><div class="basic-unknown-hour">-</div></td>`;
         const inter = this.computeDetailedInteractions(col.pillar, natalCols, null, null, 'natal');
         return `
-                  <td class="bazi-interactions-cell">
+                  <td class="bazi-interactions-cell ${col.isAux ? 'td-aux-pillar' : ''}">
                     ${inter.primary.length > 0 ? inter.primary.map(it => {
           const cls = this.getInteractionClass(it);
           const st = this.getInteractionStyle(it);
@@ -6088,6 +6156,48 @@
                 `;
       }).join('')}
             </tr>
+
+            <!-- 10. Hexagram (64 กั้ว / 玄空大卦) -->
+            ${xkDb ? `
+            <tr class="xk-row-hexagram">
+              <td class="row-header-col">Hexagram<br><small style="font-size:10px; color:#94a3b8;">64 กั้ว · 玄空大卦</small></td>
+              ${columns.map(col => {
+        if (col.isUnknown) return `<td><div class="basic-unknown-hour">-</div></td>`;
+        const dg = xkDb.getDaGuaForPillar(col.pillar.stem.zh, col.pillar.branch.zh);
+        return `<td class="xk-td ${col.isAux ? 'td-aux-pillar' : ''}">${xkDb.renderHexagramGraphicHtml(dg)}</td>`;
+      }).join('')}
+            </tr>
+
+            <!-- 11. Group (กลุ่มกั้ว / 八宮所屬) -->
+            <tr class="xk-row-meta">
+              <td class="row-header-col">Group<br><small style="font-size:10px; color:#94a3b8;">กลุ่มกั้ว · 八宮</small></td>
+              ${columns.map(col => {
+        if (col.isUnknown) return `<td><div class="basic-unknown-hour">-</div></td>`;
+        const dg = xkDb.getDaGuaForPillar(col.pillar.stem.zh, col.pillar.branch.zh);
+        return `<td class="xk-meta-td ${col.isAux ? 'td-aux-pillar' : ''}"><strong>${dg ? dg.group : '-'}</strong> ${dg ? `<span class="xk-meta-zh">(${dg.groupZh})</span>` : ''}</td>`;
+      }).join('')}
+            </tr>
+
+            <!-- 12. Out of Gua (ออกนอกกั้ว / 出卦) -->
+            <tr class="xk-row-meta">
+              <td class="row-header-col">Out of Gua<br><small style="font-size:10px; color:#94a3b8;">ออกนอกกั้ว · 出卦</small></td>
+              ${columns.map(col => {
+        if (col.isUnknown) return `<td><div class="basic-unknown-hour">-</div></td>`;
+        const dg = xkDb.getDaGuaForPillar(col.pillar.stem.zh, col.pillar.branch.zh);
+        return `<td class="xk-meta-td xk-oog-td ${col.isAux ? 'td-aux-pillar' : ''}">${dg ? dg.outOfGua.join(' ') : '-'}</td>`;
+      }).join('')}
+            </tr>
+
+            <!-- 13. Family (ตระกูลกั้ว / 父母卦家) -->
+            <tr class="xk-row-meta">
+              <td class="row-header-col">Family<br><small style="font-size:10px; color:#94a3b8;">ตระกูลกั้ว · 卦家</small></td>
+              ${columns.map(col => {
+        if (col.isUnknown) return `<td><div class="basic-unknown-hour">-</div></td>`;
+        const dg = xkDb.getDaGuaForPillar(col.pillar.stem.zh, col.pillar.branch.zh);
+        return `<td class="xk-meta-td xk-family-td ${col.isAux ? 'td-aux-pillar' : ''}">${dg ? dg.families.map(f => `<div>${f}</div>`).join('') : '-'}</td>`;
+      }).join('')}
+            </tr>
+            ` : ''}
           </tbody>
         </table>
       `;
@@ -6185,12 +6295,12 @@
         return `
                     <td class="bazi-hhs-cell">
                       <div class="bazi-hhs-flex-wrap">
-                        ${b.hidden.map(h => {
+                        ${orderHiddenStemsForDisplay(b.hidden).map(h => {
           const sObj = STEMS.find(s => s.zh === h.stem) || STEMS[0];
           const tg = getTenGod(c.dayMaster, sObj);
           const abbr = this.TG_ABBR[tg.zh] || 'Fr';
           return `
-                            <div class="bazi-hhs-mini-block elem-bg-${sObj.element}" title="${sObj.py} ${sObj.zh} - ${tg.zh}">
+                            <div class="bazi-hhs-mini-block elem-bg-${sObj.element} ${h.isMainQi ? 'is-main-qi' : ''}" title="${sObj.py} ${sObj.zh} - ${tg.zh}${h.isMainQi ? ' (Main Qi)' : ''}">
                               <div class="hhs-stem-py">${sObj.py}</div>
                               <div class="hhs-stem-zh">${sObj.zh}</div>
                               <div class="hhs-stem-tg">${abbr}</div>
@@ -6459,12 +6569,12 @@
         return `
                     <td class="bazi-hhs-cell">
                       <div class="bazi-hhs-flex-wrap">
-                        ${b.hidden.map(h => {
+                        ${orderHiddenStemsForDisplay(b.hidden).map(h => {
           const sObj = STEMS.find(s => s.zh === h.stem) || STEMS[0];
           const tg = getTenGod(c.dayMaster, sObj);
           const abbr = this.TG_ABBR[tg.zh] || 'Fr';
           return `
-                            <div class="bazi-hhs-mini-block elem-bg-${sObj.element}" title="${sObj.py} ${sObj.zh} - ${tg.zh}">
+                            <div class="bazi-hhs-mini-block elem-bg-${sObj.element} ${h.isMainQi ? 'is-main-qi' : ''}" title="${sObj.py} ${sObj.zh} - ${tg.zh}${h.isMainQi ? ' (Main Qi)' : ''}">
                               <div class="hhs-stem-py">${sObj.py}</div>
                               <div class="hhs-stem-zh">${sObj.zh}</div>
                               <div class="hhs-stem-tg">${abbr}</div>
@@ -7453,13 +7563,17 @@
       let birthHour = 12;
       let birthMinute = 0;
       if (!isUnknownTime) {
-        if (hourSel) {
-          birthHour = parseInt(hourSel.value, 10) || 12;
-          birthMinute = minSel ? (parseInt(minSel.value, 10) || 0) : 0;
+        if (hourSel && hourSel.value !== '') {
+          const parsedH = parseInt(hourSel.value, 10);
+          birthHour = isNaN(parsedH) ? 12 : parsedH;
+          const parsedM = minSel ? parseInt(minSel.value, 10) : 0;
+          birthMinute = isNaN(parsedM) ? 0 : parsedM;
         } else if (hourInput && hourInput.value) {
           const parts = hourInput.value.split(':');
-          birthHour = parseInt(parts[0], 10) || 12;
-          birthMinute = parseInt(parts[1], 10) || 0;
+          const parsedH = parseInt(parts[0], 10);
+          const parsedM = parseInt(parts[1], 10);
+          birthHour = isNaN(parsedH) ? 12 : parsedH;
+          birthMinute = isNaN(parsedM) ? 0 : parsedM;
         }
       }
 
@@ -9984,75 +10098,106 @@
       const yb = (typeof yearBranch === 'object' && yearBranch) ? yearBranch.zh : (yearBranch || '');
       const mb = (typeof monthBranch === 'object' && monthBranch) ? monthBranch.zh : (monthBranch || '');
 
-      // 1. Day Master Derived Stars (DM:)
-      const wenChangMap = { '甲': '巳', '乙': '午', '丙': '申', '丁': '酉', '戊': '申', '己': '酉', '庚': '亥', '辛': '子', '壬': '寅', '癸': '卯' };
-      if (wenChangMap[ds] === tb) dmStars.push('academic star / WenChang / 文昌');
+      const pushUnique = (arr, item) => { if (item && !arr.includes(item)) arr.push(item); };
+      const bOrder = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+      const stemPyMap = { '甲': 'Jia', '乙': 'Yi', '丙': 'Bing', '丁': 'Ding', '戊': 'Wu', '己': 'Ji', '庚': 'Geng', '辛': 'Xin', '壬': 'Ren', '癸': 'Gui' };
+      const ybIdx = bOrder.indexOf(yb);
+      const dbIdx = bOrder.indexOf(db);
+      const tbIdx = bOrder.indexOf(tb);
 
-      const xueTangMap = { '甲': '亥', '乙': '午', '丙': '寅', '丁': '酉', '戊': '寅', '己': '酉', '庚': '巳', '辛': '子', '壬': '申', '癸': '卯' };
-      if (xueTangMap[ds] === tb) dmStars.push('literacy star / XueTang / 学堂');
-
-      // Hong Yan Sha: 丙戊见寅, 丁己见未
-      const hongYanMap = { '甲': '午', '乙': '午', '丙': '寅', '丁': '未', '戊': '寅', '己': '未', '庚': '戌', '辛': '酉', '壬': '子', '癸': '申' };
-      if (hongYanMap[ds] === tb) dmStars.push('red peach blossom / HongYanSha / 红艳桃花');
-
-      const tianGanTaoMap = { '甲': { s: '己', b: '酉' }, '乙': { s: '庚', b: '巳' }, '丙': { s: '辛', b: '卯' }, '丁': { s: '壬', b: '亥' }, '戊': { s: '癸', b: '卯' }, '己': { s: '甲', b: '子' }, '庚': { s: '乙', b: '午' }, '辛': { s: '丙', b: '寅' }, '壬': { s: '丁', b: '酉' }, '癸': { s: '戊', b: '午' } };
-      if (tianGanTaoMap[ds] && tianGanTaoMap[ds].s === ts && tianGanTaoMap[ds].b === tb) {
-        dmStars.push('flower of romance / TianGanTaoHua / 天干桃花*');
-      }
-
-      const tianChuMap = { '甲': '巳', '乙': '午', '丙': '子', '丁': '巳', '戊': '巳', '己': '申', '庚': '寅', '辛': '午', '壬': '酉', '癸': '亥' };
-      if (tianChuMap[ds] === tb) dmStars.push('culinary / TianChuGuiRen / 天厨*');
-
-      if (ds === '戊' && tb === '巳') {
-        dmStars.push('career / TianFuGuiRen / 天赋*');
-        dmStars.push('right measure / JieDuGuiRen / 节度*');
-      }
-
-      // Heavenly Noble (TianYi)
+      // =====================================================================
+      // 1. DAY MASTER DERIVED STARS (DM:) — Complete Classical Shen Sha
+      // =====================================================================
+      // 天乙貴人 (Heavenly Nobleman — 甲戊庚牛羊, 乙己鼠猴鄉, 丙丁豬雞位, 壬癸兔蛇藏, 辛逢馬虎)
       const tianYiMap = {
-        '甲': ['丑', '未'], '戊': ['丑', '亥'], '庚': ['丑', '未'],
+        '甲': ['丑', '未'], '戊': ['丑', '未'], '庚': ['丑', '未'],
         '乙': ['子', '申'], '己': ['子', '申'],
         '丙': ['亥', '酉'], '丁': ['亥', '酉'],
         '壬': ['卯', '巳'], '癸': ['卯', '巳'],
         '辛': ['午', '寅']
       };
       if (tianYiMap[ds] && tianYiMap[ds].includes(tb)) {
-        dmStars.push('heavenly noble / TianYiGuiRen / 天乙贵人');
+        pushUnique(dmStars, 'heavenly noble / TianYiGuiRen / 天乙贵人');
       }
 
+      // 太極貴人 (Tai Ji Nobleman — 甲乙生人子午中, 丙丁雞兔定亨通, 戊己兩干臨四季, 庚辛寅亥祿豐隆, 壬癸巳申偏喜美)
+      const taiJiMap = {
+        '甲': ['子', '午'], '乙': ['子', '午'],
+        '丙': ['卯', '酉'], '丁': ['卯', '酉'],
+        '戊': ['辰', '戌', '丑', '未'], '己': ['辰', '戌', '丑', '未'],
+        '庚': ['寅', '亥'], '辛': ['寅', '亥'],
+        '壬': ['巳', '申'], '癸': ['巳', '申']
+      };
+      if (taiJiMap[ds] && taiJiMap[ds].includes(tb)) {
+        pushUnique(dmStars, 'Tai Ji nobleman / TaiJiGuiRen / 太极贵人');
+      }
+
+      // 文昌貴人 (Academic Star)
+      const wenChangMap = { '甲': '巳', '乙': '午', '丙': '申', '丁': '酉', '戊': '申', '己': '酉', '庚': '亥', '辛': '子', '壬': '寅', '癸': '卯' };
+      if (wenChangMap[ds] === tb) pushUnique(dmStars, 'academic star / WenChang / 文昌');
+
+      // 學堂 (Literacy Star)
+      const xueTangMap = { '甲': '亥', '乙': '午', '丙': '寅', '丁': '酉', '戊': '寅', '己': '酉', '庚': '巳', '辛': '子', '壬': '申', '癸': '卯' };
+      if (xueTangMap[ds] === tb) pushUnique(dmStars, 'literacy star / XueTang / 学堂');
+
+      // 國印貴人 (National Seal — 甲戌乙亥丙丑丁寅戊丑己寅庚辰辛巳壬未癸申)
+      const guoYinMap = { '甲': '戌', '乙': '亥', '丙': '丑', '丁': '寅', '戊': '丑', '己': '寅', '庚': '辰', '辛': '巳', '壬': '未', '癸': '申' };
+      if (guoYinMap[ds] === tb) pushUnique(dmStars, 'national seal / GuoYinGuiRen / 国印贵人');
+
+      // 天官貴人 (Heavenly Administration — full 10 Day Stems)
+      const tianGuanMap = {
+        '甲': ['未'], '乙': ['辰'], '丙': ['巳'], '丁': ['酉', '寅'], '戊': ['戌', '卯'],
+        '己': ['卯', '酉'], '庚': ['亥'], '辛': ['申'], '壬': ['寅', '戌'], '癸': ['午', '酉', '辰']
+      };
+      if (tianGuanMap[ds] && tianGuanMap[ds].includes(tb)) {
+        pushUnique(dmStars, 'heavenly administration / TianGuanGuiRen / 天官贵人');
+      }
+
+      // 福星貴人 (Beneficiary / Fortune Star)
       const fuXingMap = {
         '甲': ['寅', '子'], '乙': ['卯', '丑'], '丙': ['寅', '子'], '丁': ['亥', '酉'],
-        '戊': ['申', '戌', '子'], '己': ['未', '酉'], '庚': ['午', '申'], '辛': ['巳', '未'],
+        '戊': ['申', '戌'], '己': ['未', '酉'], '庚': ['午', '申'], '辛': ['巳', '未'],
         '壬': ['辰', '寅'], '癸': ['卯', '丑']
       };
       if (fuXingMap[ds] && fuXingMap[ds].includes(tb)) {
-        dmStars.push('beneficiary / FuXingGuiRen / 福星*');
+        pushUnique(dmStars, 'beneficiary / FuXingGuiRen / 福星贵人');
       }
 
-      const yangRenMap = { '甲': '卯', '乙': '辰', '丙': '午', '丁': '未', '戊': '午', '己': '未', '庚': '酉', '辛': '戌', '壬': '子', '癸': '丑' };
-      if (yangRenMap[ds] === tb) dmStars.push('sword star / YangRen / 羊刃');
+      // 天廚貴人 (Culinary / Abundance Star)
+      const tianChuMap = { '甲': '巳', '乙': '午', '丙': '子', '丁': '巳', '戊': '巳', '己': '申', '庚': '寅', '辛': '午', '壬': '酉', '癸': '亥' };
+      if (tianChuMap[ds] === tb) pushUnique(dmStars, 'culinary / TianChuGuiRen / 天厨贵人');
 
-      const feiRenMap = { '甲': '酉', '乙': '戌', '丙': '子', '丁': '丑', '戊': '子', '己': '丑', '庚': '卯', '辛': '辰', '壬': '午', '癸': '未' };
-      if (feiRenMap[ds] === tb) dmStars.push('flying knife / FeiRen / 飞刃*');
-
-      if (ds === '戊' && (tb === '巳' || tb === '未')) {
-        if (tb === '未') dmStars.push('red clouds / LiuXia / 流霞*');
-      } else {
-        const liuXiaMap = { '甲': '酉', '乙': '戌', '丙': '未', '丁': '申', '戊': '巳', '己': '午', '庚': '辰', '辛': '卯', '壬': '亥', '癸': '寅' };
-        if (liuXiaMap[ds] === tb) dmStars.push('red clouds / LiuXia / 流霞*');
-      }
-
+      // 祿神 (Prosperity / Thriving Star)
       const luMap = { '甲': '寅', '乙': '卯', '丙': '巳', '丁': '午', '戊': '巳', '己': '午', '庚': '申', '辛': '酉', '壬': '亥', '癸': '子' };
-      if (luMap[ds] === tb) dmStars.push('prosperity / LuShen / 禄神');
+      if (luMap[ds] === tb) pushUnique(dmStars, 'prosperity / LuShen / 禄神');
 
+      // 金輿 (Golden Carriage)
       const jinYuMap = { '甲': '辰', '乙': '巳', '丙': '未', '丁': '申', '戊': '未', '己': '申', '庚': '戌', '辛': '亥', '壬': '丑', '癸': '寅' };
-      if (jinYuMap[ds] === tb) dmStars.push('golden carriage / JinYu / 金舆');
+      if (jinYuMap[ds] === tb) pushUnique(dmStars, 'golden carriage / JinYu / 金舆');
 
-      if (ds === '戊' && tb === '子') {
-        dmStars.push('heavenly administration / TianGuanGuiRen / 天官*');
-      }
+      // 羊刃 (Sword / Goat Blade)
+      const yangRenMap = { '甲': '卯', '乙': '辰', '丙': '午', '丁': '未', '戊': '午', '己': '未', '庚': '酉', '辛': '戌', '壬': '子', '癸': '丑' };
+      if (yangRenMap[ds] === tb) pushUnique(dmStars, 'sword star / YangRen / 羊刃');
 
-      // 2. Year Branch, Day Branch & Month Derived Stars (Other:)
+      // 飛刃 (Flying Knife / Flying Blade)
+      const feiRenMap = { '甲': '酉', '乙': '戌', '丙': '子', '丁': '丑', '戊': '子', '己': '丑', '庚': '卯', '辛': '辰', '壬': '午', '癸': '未' };
+      if (feiRenMap[ds] === tb) pushUnique(dmStars, 'flying knife / FeiRen / 飞刃');
+
+      // 紅艷桃花 (Red Peach Blossom / Red Chamber)
+      const hongYanMap = { '甲': '午', '乙': '午', '丙': '寅', '丁': '未', '戊': '辰', '己': '辰', '庚': '戌', '辛': '酉', '壬': '子', '癸': '申' };
+      if (hongYanMap[ds] === tb) pushUnique(dmStars, 'red peach blossom / HongYanSha / 红艳桃花');
+
+      // 天干桃花 (Flower of Romance)
+      const tianGanTaoMap = { '甲': '子', '乙': '巳', '丙': '卯', '丁': '亥', '戊': '卯', '己': '子', '庚': '午', '辛': '寅', '壬': '酉', '癸': '酉' };
+      if (tianGanTaoMap[ds] === tb) pushUnique(dmStars, 'flower of romance / TianGanTaoHua / 天干桃花');
+
+      // 流霞 (Red Clouds)
+      const liuXiaMap = { '甲': '酉', '乙': '戌', '丙': '未', '丁': '申', '戊': '巳', '己': '午', '庚': '辰', '辛': '卯', '壬': '亥', '癸': '寅' };
+      if (liuXiaMap[ds] === tb) pushUnique(dmStars, 'red clouds / LiuXia / 流霞');
+
+      // =====================================================================
+      // 2. YEAR, DAY & MONTH BRANCH DERIVED STARS (Other:)
+      // =====================================================================
       const groupMap = {
         '寅': { hua: '戌', jiang: '午', ma: '申', tao: '卯', jie: '亥', wang: '巳' },
         '午': { hua: '戌', jiang: '午', ma: '申', tao: '卯', jie: '亥', wang: '巳' },
@@ -10070,40 +10215,45 @@
       const yGroup = groupMap[yb];
       const dGroup = groupMap[db];
 
-      // 咸池桃花
-      if (dGroup && dGroup.tao === tb) otherStars.push('peach blossom by the pool / XianChiTaoHua / 咸池桃花');
-      else if (yGroup && yGroup.tao === tb) otherStars.push('peach blossom by the pool / XianChiTaoHua / 咸池桃花*(YP)/(年柱)');
+      // 咸池桃花 (Peach Blossom / Salty Pool)
+      if (dGroup && dGroup.tao === tb) pushUnique(otherStars, 'peach blossom / XianChiTaoHua / 咸池桃花');
+      else if (yGroup && yGroup.tao === tb) pushUnique(otherStars, 'peach blossom / XianChiTaoHua / 咸池桃花 (年柱)');
 
-      // 驿马
-      if (yGroup && yGroup.ma === tb) otherStars.push('travelling horse / YiMa / 驿马*(YP)/(年柱)');
-      else if (dGroup && dGroup.ma === tb) otherStars.push('travelling horse / YiMa / 驿马');
+      // 驛馬 (Travelling Horse)
+      if (yGroup && yGroup.ma === tb) pushUnique(otherStars, 'travelling horse / YiMa / 驿马 (年柱)');
+      else if (dGroup && dGroup.ma === tb) pushUnique(otherStars, 'travelling horse / YiMa / 驿马');
 
-      // 华盖
-      if (yGroup && yGroup.hua === tb) otherStars.push('star of arts / HuaGai / 华盖*(YP)/(年柱)');
-      else if (dGroup && dGroup.hua === tb) otherStars.push('star of arts / HuaGai / 华盖');
+      // 華蓋 (Elegant Seal / Star of Arts)
+      if (yGroup && yGroup.hua === tb) pushUnique(otherStars, 'star of arts / HuaGai / 华盖 (年柱)');
+      else if (dGroup && dGroup.hua === tb) pushUnique(otherStars, 'star of arts / HuaGai / 华盖');
 
-      // 将星
-      if (dGroup && dGroup.jiang === tb) otherStars.push('general star / JiangXing / 将星');
-      else if (yGroup && yGroup.jiang === tb) otherStars.push('general star / JiangXing / 将星*(YP)/(年柱)');
+      // 將星 (General Star)
+      if (dGroup && dGroup.jiang === tb) pushUnique(otherStars, 'general star / JiangXing / 将星');
+      else if (yGroup && yGroup.jiang === tb) pushUnique(otherStars, 'general star / JiangXing / 将星 (年柱)');
 
-      // 亡神 & 劫煞 (from Day Branch)
-      if (dGroup && dGroup.wang === tb) otherStars.push('death star / WangShen / 亡神');
-      if (dGroup && dGroup.jie === tb) otherStars.push('robbing star / JieSha / 劫煞');
+      // 亡神 & 劫煞 (Death God & Robbing Star — check both Day & Year)
+      if ((dGroup && dGroup.wang === tb) || (yGroup && yGroup.wang === tb)) {
+        pushUnique(otherStars, 'death god / WangShen / 亡神');
+      }
+      if ((dGroup && dGroup.jie === tb) || (yGroup && yGroup.jie === tb)) {
+        pushUnique(otherStars, 'robbing star / JieSha / 劫煞');
+      }
 
-      // 红鸾 & 天喜
+      // 紅鸞 & 天喜 (Matchmaker & Sky Happiness — authentic 12-branch reverse map)
       const hongLuanMap = {
-        '子': '卯', '丑': '寅', '寅': '丑', '卯': '子', '辰': '巳', '巳': '辰',
-        '午': '卯', '未': '寅', '申': '丑', '酉': '子', '戌': '亥', '亥': '戌'
-      };
-      const tianXiMap = {
-        '子': '酉', '丑': '申', '寅': '未', '卯': '午', '辰': '亥', '巳': '戌',
+        '子': '卯', '丑': '寅', '寅': '丑', '卯': '子', '辰': '亥', '巳': '戌',
         '午': '酉', '未': '申', '申': '未', '酉': '午', '戌': '巳', '亥': '辰'
       };
-      if (hongLuanMap[yb] === tb) otherStars.push('matchmaker / hongLuanTaoHua / 红鸾桃花*');
-      if (tianXiMap[yb] === tb) otherStars.push('promotion / HongLuan / 红鸾*');
-      if (yb === '辰' && tb === '巳') otherStars.push('star of happiness / TianXi / 天喜*');
+      const tianXiMap = {
+        '子': '酉', '丑': '申', '寅': '未', '卯': '午', '辰': '巳', '巳': '辰',
+        '午': '卯', '未': '寅', '申': '丑', '酉': '子', '戌': '亥', '亥': '戌'
+      };
+      if (hongLuanMap[yb] === tb) pushUnique(otherStars, 'matchmaker / HongLuan / 红鸾 (年柱)');
+      else if (hongLuanMap[db] === tb) pushUnique(otherStars, 'matchmaker / HongLuan / 红鸾');
+      if (tianXiMap[yb] === tb) pushUnique(otherStars, 'sky happiness / TianXi / 天喜 (年柱)');
+      else if (tianXiMap[db] === tb) pushUnique(otherStars, 'sky happiness / TianXi / 天喜');
 
-      // 孤辰 & 寡宿
+      // 孤辰 & 寡宿 (Solitary & Forlorn Star — Year & Day)
       const guGuaMap = {
         '亥': { gu: '寅', gua: '戌' }, '子': { gu: '寅', gua: '戌' }, '丑': { gu: '寅', gua: '戌' },
         '寅': { gu: '巳', gua: '丑' }, '卯': { gu: '巳', gua: '丑' }, '辰': { gu: '巳', gua: '丑' },
@@ -10111,46 +10261,70 @@
         '申': { gu: '亥', gua: '未' }, '酉': { gu: '亥', gua: '未' }, '戌': { gu: '亥', gua: '未' }
       };
       if (guGuaMap[yb]) {
-        if (guGuaMap[yb].gu === tb) otherStars.push('solitary star / GuChen / 孤辰*(YP)/(年柱)');
-        if (guGuaMap[yb].gua === tb) otherStars.push('forlorn star / GuaSu / 寡宿*(YP)/(年柱)');
+        if (guGuaMap[yb].gu === tb) pushUnique(otherStars, 'solitary star / GuChen / 孤辰 (年柱)');
+        if (guGuaMap[yb].gua === tb) pushUnique(otherStars, 'forlorn star / GuaSu / 寡宿 (年柱)');
       }
-      if (tb === '未' && yb === '辰') otherStars.push('forlorn star / GuaSu / 寡宿*');
-      if (tb === '亥' && yb === '辰') otherStars.push('solitary star / GuChen / 孤辰');
+      if (guGuaMap[db]) {
+        if (guGuaMap[db].gu === tb) pushUnique(otherStars, 'solitary star / GuChen / 孤辰');
+        if (guGuaMap[db].gua === tb) pushUnique(otherStars, 'forlorn star / GuaSu / 寡宿');
+      }
 
-      // 天罗
-      if (yb === '辰' && tb === '巳') otherStars.push('heaven net / TianLuo / 天罗*');
+      // 太歲十二神 (12 Annual Auxiliary Stars from Year Branch — complete for all 12 branches!)
+      if (ybIdx !== -1 && tbIdx !== -1) {
+        const diffY = (tbIdx - ybIdx + 12) % 12;
+        if (diffY === 0) pushUnique(otherStars, 'grand duke / TaiSui / 太岁');
+        if (diffY === 1) pushUnique(otherStars, 'sun star / TaiYang / 太阳');
+        if (diffY === 2) pushUnique(otherStars, 'funeral gate / SangMen / 丧门');
+        if (diffY === 3) pushUnique(otherStars, 'moon star / TaiYin / 太阴');
+        if (diffY === 4) {
+          pushUnique(otherStars, 'five ghost / WuGui / 五鬼');
+          pushUnique(otherStars, 'litigation / GuanFu / 官符');
+        }
+        if (diffY === 6) pushUnique(otherStars, 'year breaker / SuiPo / 岁破');
+        if (diffY === 7) pushUnique(otherStars, 'dragon virtue / LongDe / 龙德');
+        if (diffY === 8) pushUnique(otherStars, 'white tiger / BaiHu / 白虎');
+        if (diffY === 10) pushUnique(otherStars, 'crying star / DiaoKe / 吊客');
+        if (diffY === 11) pushUnique(otherStars, 'sickness charm / BingFu / 病符');
+      }
+      // 吊客 / 勾絞 from Day Branch as well
+      if (dbIdx !== -1 && tbIdx !== -1) {
+        const diffD = (tbIdx - dbIdx + 12) % 12;
+        if (diffD === 10) pushUnique(otherStars, 'crying star / DiaoKe / 吊客');
+        if (diffD === 3 || diffD === 9) pushUnique(otherStars, 'hook / GouJiao / 勾绞');
+      }
 
-      // 吊客 & 丧门
-      if (yb === '辰' && (tb === '寅' || tb === '申')) otherStars.push('crying star / DiaoKeSha / 吊客');
-      if (yb === '辰' && (tb === '午' || tb === '子')) otherStars.push('funeral gate / SangMenSha / 丧门*');
+      // 天羅地網 (Heaven Net 戌亥 · Earth Web 辰巳)
+      if ((yb === '辰' && tb === '巳') || (yb === '巳' && tb === '辰') || (db === '辰' && tb === '巳') || (db === '巳' && tb === '辰')) {
+        pushUnique(otherStars, 'earth web / DiWang / 地网');
+      }
+      if ((yb === '戌' && tb === '亥') || (yb === '亥' && tb === '戌') || (db === '戌' && tb === '亥') || (db === '亥' && tb === '戌')) {
+        pushUnique(otherStars, 'heaven net / TianLuo / 天罗');
+      }
 
-      // 岁破
-      if (tb === '戌' && yb === '辰') otherStars.push('monetary losses / SuiPo / 岁破*');
+      // 血刃 (Bloody Knife — true 12-Month-Branch table)
+      const xueRenMap = { '寅': '丑', '卯': '未', '辰': '寅', '巳': '申', '午': '卯', '未': '酉', '申': '辰', '酉': '戌', '戌': '巳', '亥': '亥', '子': '午', '丑': '子' };
+      if (xueRenMap[mb] === tb) pushUnique(otherStars, 'bloody knife / XueRen / 血刃');
 
-      // 血刃
-      if (tb === '午' || tb === '戌' || tb === '子') otherStars.push('bloody knife / XueRen / 血刃*');
-
-      // 勾绞
-      if (tb === '未' && yb === '辰') otherStars.push('disputes / GouJiao / 勾绞*');
-
-      // 天医
+      // 天醫 (Heavenly Doctor — Month Branch - 1)
       const tianYiDocMap = {
         '子': '亥', '丑': '子', '寅': '丑', '卯': '寅', '辰': '卯', '巳': '辰',
         '午': '巳', '未': '午', '申': '未', '酉': '申', '戌': '酉', '亥': '戌'
       };
-      if (tianYiDocMap[mb] === tb) otherStars.push('heavenly doctor / TianYi / 天医*');
+      if (tianYiDocMap[mb] === tb) pushUnique(otherStars, 'heavenly doctor / TianYi / 天医');
 
-      // 天德
+      // 天德貴人 (Heavenly Virtue — Month Branch)
       const tianDeMap = { '寅': '丁', '卯': '申', '辰': '壬', '巳': '辛', '午': '亥', '未': '甲', '申': '癸', '酉': '寅', '戌': '丙', '亥': '乙', '子': '巳', '丑': '庚' };
-      if (tianDeMap[mb] === tb || tianDeMap[mb] === ts) otherStars.push('heavenly virtue / TianDeGuiRen / 天德贵人');
+      if (tianDeMap[mb] === tb || tianDeMap[mb] === ts) {
+        const tdLabel = stemPyMap[tianDeMap[mb]] || tianDeMap[mb];
+        pushUnique(otherStars, `heavenly virtue / TianDeGuiRen / 天德贵人 (${tdLabel})`);
+      }
 
-      // 月德
+      // 月德貴人 (Monthly Virtue — Month Branch, dynamic stem label!)
       const yueDeMap = { '寅': '丙', '午': '丙', '戌': '丙', '申': '壬', '子': '壬', '辰': '壬', '亥': '甲', '卯': '甲', '未': '甲', '巳': '庚', '酉': '庚', '丑': '庚' };
-      if (yueDeMap[mb] === ts) otherStars.push('monthly virtue / YueDeGuiRen / 月德贵人 (Geng)');
-
-      // 龙德
-      const longDeMap = { '子': '未', '丑': '申', '寅': '酉', '卯': '戌', '辰': '亥', '巳': '子', '午': '丑', '未': '寅', '申': '卯', '酉': '辰', '戌': '巳', '亥': '午' };
-      if (longDeMap[yb] === tb) otherStars.push('mentor / LongDe / 龙德*');
+      if (yueDeMap[mb] === ts) {
+        const ydLabel = stemPyMap[yueDeMap[mb]] || yueDeMap[mb];
+        pushUnique(otherStars, `monthly virtue / YueDeGuiRen / 月德贵人 (${ydLabel})`);
+      }
 
       return { dmStars, otherStars };
     },
@@ -10922,8 +11096,14 @@
       const dayCol = allCols.find(c => c.label && c.label.includes('วัน')) || allCols[1];
 
       if (colType === 'natal') {
-        // 1. Primary: Compare against other 3 natal pillars
-        const otherNatals = allCols.filter(c => c !== col);
+        // 1. Primary: Compare against other 3 natal pillars (exclude self by reference OR label prefix)
+        const colBaseLabel = (col && col.label) ? String(col.label).split(' ')[0] : '';
+        const otherNatals = allCols.filter(c => {
+          if (!c || c === col) return false;
+          const cBaseLabel = c.label ? String(c.label).split(' ')[0] : '';
+          if (colBaseLabel && cBaseLabel && colBaseLabel === cBaseLabel) return false;
+          return true;
+        });
         comparePillars(col, otherNatals, primaryInteractions);
         const natalBranches = allCols.map(c => c.branch.zh);
         checkSanXing(b, natalBranches, primaryInteractions);
@@ -11099,8 +11279,8 @@
         const s = col.pillar.stem;
         const tg = col.isDM ? { zh: '日主', py: 'Day master', en: 'Self' } : (col.pillar.tenGod || { zh: '比肩', py: 'Friend', en: 'Friend' });
         return `
-                  <td>
-                    <div class="bazi-stem-card stem-bg-${s.element}">
+                  <td class="${col.isAux ? 'td-aux-pillar' : ''}">
+                    <div class="bazi-stem-card ${col.isAux ? `aux-stem-card aux-el-${s.element}` : `stem-bg-${s.element}`}">
                       <div class="bazi-card-pinyin">${s.py}</div>
                       <div class="bazi-card-char">${s.zh}</div>
                       <div class="bazi-card-polarity">${s.element.charAt(0).toUpperCase() + s.element.slice(1)} ${s.polarity === 'yang' ? '+' : '-'}</div>
@@ -11119,8 +11299,8 @@
         const dh = this.getDominantHiddenStem(b.zh);
         const bTg = col.isDM ? getTenGod(c.dayMaster, dh) : getTenGod(c.dayMaster, dh);
         return `
-                  <td>
-                    <div class="bazi-branch-card branch-bg-${b.element}">
+                  <td class="${col.isAux ? 'td-aux-pillar' : ''}">
+                    <div class="bazi-branch-card ${col.isAux ? `aux-branch-card aux-el-${b.element}` : `branch-bg-${b.element}`}">
                       <div class="bazi-card-pinyin">${b.py}</div>
                       <div class="bazi-card-char">${b.zh}</div>
                       <div class="bazi-card-polarity">${b.zodiac ? b.zodiac.split(' ')[0] : b.animal}</div>

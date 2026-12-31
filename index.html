@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport"
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>BUMJI • BaZi · Oracle · Tarot · Qi Men · Tong Shu</title>
+  <title>BUMJI • BaZi · Oracle · Qi Men · Tong Shu · Flying Star</title>
 
   <!-- Google Fonts for premium Thai, English & Simplified Chinese typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -45,8 +45,8 @@
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
-  <link rel="stylesheet" href="styles.css?v=20261205_v11">
-  <link rel="stylesheet" href="bumji-pro-theme.css?v=20261209_v13">
+  <link rel="stylesheet" href="styles.css?v=20261214_v12">
+  <link rel="stylesheet" href="bumji-pro-theme.css?v=20261214_v17">
 
   <!-- Strict Mobile Fit Shield (Zero Horizontal Overflow Guarantee) -->
   <style id="strict-mobile-fit">
@@ -63,6 +63,7 @@
       .view-container.hidden,
       #readingAppView.hidden,
       #tongShuAppView.hidden,
+      #flyingStarAppView.hidden,
       #qiMenAppView.hidden,
       #baziAppView.hidden,
       #personalityAppView.hidden,
@@ -596,6 +597,9 @@
       <button class="nav-tab" id="tabTongShuBtn" title="ปฏิทินและฤกษ์ยามมงคล TongShu">
         <i class="fa-solid fa-calendar-days"></i> <span>ฤกษ์ยาม TongShu</span>
       </button>
+      <button class="nav-tab" id="tabFlyingStarBtn" title="ฮวงจุ้ยดาว 9 ยุค Flying Star (玄空飛星)">
+        <i class="fa-solid fa-star-of-life"></i> <span>Flying Star ดาว 9 ยุค</span>
+      </button>
       <button class="nav-tab" id="tabBookingBtn" title="จองคิวดูดวงส่วนตัวกับ BUMJI">
         <i class="fa-solid fa-calendar-check"></i> <span>จองคิวดูดวง</span>
       </button>
@@ -1097,8 +1101,7 @@
                     <span class="bazi-section-title-text">ตาราง 4 เสาชะตาฉบับเจาะลึก</span>
                     <span class="bazi-section-en-badge">(Four Pillars Master Matrix)</span>
                   </div>
-                  <p class="bazi-section-desc-text">แจกแจง 9 มิติวิชาการ: ราศีบน, กิ่งดิน, กิ่งแฝง, นัยอิม, DM Qi,
-                    Pillar Qi, สิบเทพ, ดาวชะตา, และปฏิสัมพันธ์</p>
+                  <p class="bazi-section-desc-text">แจกแจงครบ 6 เสา (ยาม·วัน·เดือน·ปี·เสาปฏิสนธิ 胎元·วังชะตา 命宮) พร้อมราศีแฝง, นัยอิม, 12 ชีพจร, ดาวชะตา, ปฏิกิริยา และ Xuan Kong Da Gua (Hexagram · Group · Out of Gua · Family)</p>
                 </div>
               </div>
               <span class="bazi-mode-tag advance-tag"><i class="fa-solid fa-gem"></i> Advance Master Matrix</span>
@@ -2502,6 +2505,11 @@
   </div>
 
   <!-- ========================================================================== -->
+  <!-- VIEW 3B: XUAN KONG FLYING STARS (玄空飛星 · ดาว 9 ยุค)                      -->
+  <!-- ========================================================================== -->
+  <div id="flyingStarAppView" class="view-container hidden"></div>
+
+  <!-- ========================================================================== -->
   <!-- VIEW 4: QI MEN DUN JIA (奇门遁甲) IMPERIAL STRATEGIC DIVINATION VIEW       -->
   <!-- ========================================================================== -->
   <div id="qiMenAppView" class="view-container hidden">
@@ -3833,13 +3841,14 @@
   <!-- Unified Site-Wide [วัน][เดือน][ปี พ.ศ. (ค.ศ.)] Date Selector -->
   <script src="bumji-date-select.js?v=20261209_v1"></script>
   <!-- Load App scripts -->
-  <script src="auth.js?v=20261115_v5_0618"></script>
+  <script src="auth.js?v=20261213_v1"></script>
   <script src="booking.js?v=20261209_v2"></script>
-  <script src="app.js?v=20261209_v2"></script>
+  <script src="app.js?v=20261213_v1"></script>
   <!-- Load TongShu Almanac Engine & Controller -->
   <!-- Load 12 Day Officers Database (Jian Chu 12 Shen) -->
   <script src="data/12-day-officers.js?v=20261209_v2"></script>
   <script src="tongshu.js?v=20261210_v12"></script>
+  <script src="flyingstar.js?v=20261213_v1"></script>
   <script src="qimen.js?v=20261209_v5"></script>
   <!-- Master BaZi Lineage Knowledge Database (คลังฐานข้อมูลโหราศาสตร์จีนปาจื่อ) -->
   <script src="data/bazi-knowledge/bazi-ten-gods-db.js?v=20261115_v5_0618"></script>
@@ -3853,8 +3862,9 @@
   <script src="data/bazi-knowledge/bazi-marriage-db.js?v=20261115_v5_0618"></script>
   <script src="data/bazi-knowledge/bazi-chart-patterns-db.js?v=20261115_v5_0618"></script>
   <script src="data/bazi-knowledge/bazi-annual-db.js?v=20261115_v5_0618"></script>
+  <script src="data/bazi-knowledge/bazi-xkdg-db.js?v=20261214_v1"></script>
   <script src="data/bazi-knowledge/index.js?v=20261115_v5_0618"></script>
-  <script src="bazi.js?v=20261210_v17"></script>
+  <script src="bazi.js?v=20261214_v23"></script>
   <!-- Load 60 Jia Zi Personality Archetypes & 10 Cat Profiles Mapping -->
   <script src="data/jiazi-profiles.js?v=20261012_jiazi_v1"></script>
   <script src="data/cat-profiles.js?v=20261012_cat_composite_v4"></script>

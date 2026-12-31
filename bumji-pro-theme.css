@@ -29,7 +29,8 @@
    ========================================================================== */
 #baziAppView,
 #qiMenAppView,
-#tongShuAppView {
+#tongShuAppView,
+#flyingStarAppView {
   background: var(--bj-bg) !important;
   color: var(--bj-ink) !important;
   font-family: 'Prompt', 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -37,7 +38,8 @@
 
 #baziAppView *,
 #qiMenAppView *,
-#tongShuAppView * {
+#tongShuAppView *,
+#flyingStarAppView * {
   border-radius: 0 !important;
 }
 
@@ -4035,6 +4037,1445 @@ p,
   .bj-dmy-year {
     min-width: 0;
     flex: 1 1 auto;
+  }
+}
+
+/* ==========================================================================
+   18. XUAN KONG FLYING STARS (#flyingStarAppView · ดาว 9 ยุค)
+   ========================================================================== */
+#flyingStarAppView {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: calc(100vh - 64px);
+  padding: 14px 20px 64px 20px;
+  box-sizing: border-box;
+}
+
+.fs-app-container {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Sub-Navigation Bar */
+.fs-sub-nav-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--bj-surface);
+  border: 1px solid var(--bj-border);
+}
+
+.fs-sub-tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 18px;
+  background: transparent;
+  border: none;
+  border-right: 1px solid var(--bj-border);
+  text-align: left;
+  cursor: pointer;
+  color: var(--bj-ink-soft);
+  font-family: 'Prompt', sans-serif;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.fs-sub-tab:last-child {
+  border-right: none;
+}
+
+.fs-sub-tab:hover {
+  background: var(--bj-surface-alt);
+  color: var(--bj-ink);
+}
+
+.fs-sub-tab.active {
+  background: #ffffff;
+  color: var(--bj-ink);
+}
+
+.fs-sub-tab.active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  background: var(--bj-prism);
+}
+
+.fs-sub-tab i {
+  font-size: 16px;
+  color: var(--bj-muted);
+  flex-shrink: 0;
+}
+
+.fs-sub-tab.active i {
+  color: var(--bj-ink);
+}
+
+.fs-sub-tab-title {
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.fs-sub-tab-desc {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--bj-muted);
+  margin-top: 2px;
+}
+
+.fs-tab-panel.hidden {
+  display: none !important;
+}
+
+/* Controls Card */
+.fs-controls-card,
+.fs-card {
+  position: relative;
+  background: var(--bj-surface);
+  border: 1px solid var(--bj-border);
+  padding: 16px 18px;
+  box-sizing: border-box;
+}
+
+.fs-controls-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--bj-prism);
+}
+
+.fs-controls-row {
+  display: grid;
+  grid-template-columns: 1.1fr 1.15fr 1.35fr 0.7fr 1.15fr;
+  gap: 12px;
+  align-items: end;
+}
+
+.fs-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.fs-field label {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--bj-muted);
+  letter-spacing: 0.01em;
+}
+
+.fs-field input,
+.fs-field select,
+.fs-compact-select {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--bj-border-strong);
+  background: #ffffff;
+  color: var(--bj-ink);
+  font-family: 'Prompt', sans-serif;
+  font-size: 12.5px;
+  font-weight: 400;
+  outline: none;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.fs-field input:focus,
+.fs-field select:focus,
+.fs-compact-select:focus {
+  border-color: var(--bj-ink);
+}
+
+.fs-deg-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.fs-deg-input-wrap input {
+  padding-right: 26px;
+}
+
+.fs-deg-unit {
+  position: absolute;
+  right: 9px;
+  font-size: 13px;
+  color: var(--bj-muted);
+  pointer-events: none;
+}
+
+.fs-toolbar-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--bj-border);
+}
+
+.fs-toolbar-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fs-toolbar-group .fs-compact-select {
+  width: auto;
+  min-width: 140px;
+  height: 34px;
+  font-size: 12px;
+}
+
+.fs-inline-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--bj-ink-soft);
+}
+
+.fs-check-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--bj-border);
+  background: var(--bj-surface-alt);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--bj-ink-soft);
+  cursor: pointer;
+}
+
+.fs-check-pill input {
+  accent-color: var(--bj-ink);
+  cursor: pointer;
+}
+
+.fs-btn-primary,
+.fs-btn-outline,
+.fs-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px;
+  font-family: 'Prompt', sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.fs-btn-primary {
+  background: var(--bj-ink);
+  color: #ffffff;
+  border: 1px solid var(--bj-ink);
+}
+
+.fs-btn-primary:hover {
+  background: #1e293b;
+}
+
+.fs-btn-outline,
+.fs-btn-icon {
+  background: #ffffff;
+  color: var(--bj-ink);
+  border: 1px solid var(--bj-border-strong);
+}
+
+.fs-btn-icon {
+  width: 34px;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+}
+
+/* Keep top header nav tabs cleanly fitted with the new Flying Star tab */
+@media (min-width: 1024px) {
+  .header-nav-tabs .nav-tab {
+    padding: 7px 11px !important;
+    font-size: 12.5px !important;
+    gap: 5px !important;
+  }
+}
+
+/* Subtle highlight for Center Main Qi Hidden Stem (Joey Yap order) */
+#baziAppView .bazi-hhs-badge.is-main-qi,
+#baziAppView .bazi-hhs-mini-block.is-main-qi {
+  box-shadow: inset 0 -2px 0 0 #0b1026 !important;
+  border-color: #64748b !important;
+}
+
+/* Remove thick outer colored left stripes on Star & Interaction container boxes */
+#baziAppView .luck-section-box.star-section-box {
+  border-left: 1px solid #f3e8c8 !important;
+  box-shadow: none !important;
+}
+#baziAppView .luck-section-box.inter-section-box {
+  border-left: 1px solid #e2e8f0 !important;
+  box-shadow: none !important;
+}
+
+/* ==========================================================================
+   19. BAZI ADVANCE 6-PILLAR MATRIX: CONCEPTION, LIFE PALACE & XUAN KONG DA GUA
+   ========================================================================== */
+#baziAppView .bazi-advance-pillars-row {
+  display: flex !important;
+  align-items: stretch;
+  gap: 14px;
+}
+
+#baziAppView #baziAdvanceMasterTableWrap {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+#baziAppView #baziAdvanceElementsPieCard {
+  flex: 0 0 275px;
+  min-width: 260px;
+}
+
+#baziAppView .th-aux-pillar {
+  background: #f8fafc !important;
+  border-left: 1px solid #cbd5e1 !important;
+}
+
+#baziAppView .td-aux-pillar {
+  background: #fcfcfd !important;
+}
+
+#baziAppView .aux-stem-card,
+#baziAppView .aux-branch-card {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0b1026 !important;
+}
+
+#baziAppView .aux-el-wood .bazi-card-char,
+#baziAppView .aux-el-wood .bazi-card-pinyin { color: #15803d !important; }
+#baziAppView .aux-el-fire .bazi-card-char,
+#baziAppView .aux-el-fire .bazi-card-pinyin { color: #dc2626 !important; }
+#baziAppView .aux-el-earth .bazi-card-char,
+#baziAppView .aux-el-earth .bazi-card-pinyin { color: #b45309 !important; }
+#baziAppView .aux-el-metal .bazi-card-char,
+#baziAppView .aux-el-metal .bazi-card-pinyin { color: #475569 !important; }
+#baziAppView .aux-el-water .bazi-card-char,
+#baziAppView .aux-el-water .bazi-card-pinyin { color: #1d4ed8 !important; }
+
+/* Xuan Kong Da Gua Hexagram Cell */
+#baziAppView .xk-td {
+  padding: 10px 6px !important;
+  vertical-align: top;
+  text-align: center;
+}
+
+#baziAppView .xk-hex-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+#baziAppView .xk-hex-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  position: relative;
+}
+
+#baziAppView .xk-hex-elem {
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+#baziAppView .xk-hex-elem small {
+  font-weight: 400;
+  opacity: 0.78;
+}
+
+#baziAppView .xk-el-water { color: #0284c7; }
+#baziAppView .xk-el-fire  { color: #dc2626; }
+#baziAppView .xk-el-wood  { color: #15803d; }
+#baziAppView .xk-el-metal { color: #475569; }
+
+#baziAppView .xk-twin-badge {
+  position: absolute;
+  right: 2px;
+  top: -2px;
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #e2e8f0;
+  color: #0b1026;
+  font-family: 'Outfit', sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  border-radius: 50% !important;
+}
+
+#baziAppView .xk-hex-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 2px 0;
+}
+
+#baziAppView .xk-trigram-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+#baziAppView .xk-trigram-bars {
+  width: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+#baziAppView .xk-line {
+  height: 4.5px;
+  width: 100%;
+}
+
+#baziAppView .xk-yin {
+  display: flex;
+  justify-content: space-between;
+  background: transparent !important;
+}
+
+#baziAppView .xk-yin span {
+  display: block;
+  width: 42%;
+  height: 100%;
+}
+
+#baziAppView .xk-num {
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: #0b1026;
+  min-width: 14px;
+  text-align: left;
+}
+
+#baziAppView .xk-hex-name {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #0b1026;
+  line-height: 1.3;
+}
+
+#baziAppView .xk-hex-zh {
+  font-size: 10.5px;
+  font-weight: 400;
+  color: #64748b;
+  line-height: 1.25;
+}
+
+#baziAppView .xk-meta-td {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 400;
+  color: #0b1026;
+  padding: 7px 6px !important;
+  line-height: 1.45;
+}
+
+#baziAppView .xk-meta-td strong {
+  font-weight: 500;
+}
+
+#baziAppView .xk-meta-zh {
+  font-size: 11px;
+  color: #64748b;
+}
+
+#baziAppView .xk-oog-td {
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+#baziAppView .xk-family-td {
+  font-size: 11.5px;
+  color: #334155;
+}
+
+@media (max-width: 1180px) {
+  #baziAppView .bazi-advance-pillars-row {
+    flex-direction: column !important;
+  }
+  #baziAppView #baziAdvanceElementsPieCard {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+}
+
+.fs-btn-outline:hover,
+.fs-btn-icon:hover {
+  border-color: var(--bj-ink);
+  background: var(--bj-surface-alt);
+}
+
+/* KPI Summary Strip */
+.fs-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.fs-kpi-box {
+  background: var(--bj-surface);
+  border: 1px solid var(--bj-border);
+  padding: 12px 14px;
+}
+
+.fs-kpi-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--bj-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.fs-kpi-val {
+  font-size: 15.5px;
+  font-weight: 500;
+  color: var(--bj-ink);
+  margin-top: 4px;
+}
+
+.fs-kpi-sub {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--bj-muted);
+}
+
+.fs-kpi-note {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--bj-ink-soft);
+  margin-top: 3px;
+}
+
+.fs-kpi-super {
+  border-left: 3px solid #7e22ce;
+}
+.fs-kpi-good {
+  border-left: 3px solid #059669;
+}
+.fs-kpi-warn {
+  border-left: 3px solid #d97706;
+}
+
+/* Formations / Boundary Banner */
+.fs-formations-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.fs-badge-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--bj-surface);
+  border: 1px solid var(--bj-border);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.fs-badge-tag {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  background: var(--bj-ink);
+  color: #ffffff;
+}
+
+.fs-badge-text {
+  color: var(--bj-ink-soft);
+  font-weight: 400;
+}
+
+.fs-sev-ok .fs-badge-tag { background: #0f766e; }
+.fs-sev-super .fs-badge-tag { background: #6b21a8; }
+.fs-sev-good .fs-badge-tag { background: #065f46; }
+.fs-sev-warn { border-color: #fde68a; background: #fffbeb; }
+.fs-sev-warn .fs-badge-tag { background: #b45309; }
+.fs-sev-danger { border-color: #fecdd3; background: #fff1f2; }
+.fs-sev-danger .fs-badge-tag { background: #be123c; }
+
+/* Main Workspace: 9-Palace Grid + Right Inspector */
+.fs-workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(340px, 0.95fr);
+  gap: 14px;
+  margin-top: 12px;
+  align-items: start;
+}
+
+.fs-board-column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fs-board-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 8px 12px;
+  background: var(--bj-surface);
+  border: 1px solid var(--bj-border);
+  font-size: 11.5px;
+  color: var(--bj-ink-soft);
+}
+
+.fs-board-legend strong {
+  font-weight: 500;
+  color: var(--bj-ink);
+}
+
+.fs-leg-swatch {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+.fs-leg-m { background: #0f766e; }
+.fs-leg-f { background: #1d4ed8; }
+.fs-leg-p { background: #475569; }
+.fs-leg-a { background: #7e22ce; }
+
+/* 3x3 Lo Shu Grid */
+.fs-loshu-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.fs-palace-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 186px;
+  padding: 11px 12px;
+  background: var(--bj-surface);
+  border: 1px solid var(--bj-border-strong);
+  text-align: left;
+  cursor: pointer;
+  font-family: 'Prompt', sans-serif;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.fs-palace-cell:hover {
+  border-color: var(--bj-ink);
+  background: #fcfcfd;
+}
+
+.fs-palace-cell.selected {
+  border: 2px solid var(--bj-ink) !important;
+  background: #ffffff;
+}
+
+.fs-palace-cell.is-facing {
+  border-top: 3px solid #1d4ed8;
+}
+
+.fs-palace-cell.is-sitting {
+  border-top: 3px solid #0f766e;
+}
+
+.fs-cell-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.fs-cell-dir {
+  display: flex;
+  flex-direction: column;
+}
+
+.fs-dir-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--bj-ink);
+}
+
+.fs-dir-gua {
+  font-size: 10.5px;
+  font-weight: 400;
+  color: var(--bj-muted);
+}
+
+.fs-cell-flags {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.fs-role-badge {
+  font-size: 10px;
+  font-weight: 500;
+  padding: 1px 6px;
+  color: #ffffff;
+}
+
+.fs-role-facing { background: #1d4ed8; }
+.fs-role-sitting { background: #0f766e; }
+
+.fs-kua-pill {
+  font-size: 10px;
+  font-weight: 500;
+  padding: 1px 5px;
+  border: 1px solid;
+}
+
+.fs-kua-good { background: #f0fdf4; color: #065f46; border-color: #bbf7d0; }
+.fs-kua-bad { background: #fff1f2; color: #9f1239; border-color: #fecdd3; }
+
+/* Stars Stage inside Palace */
+.fs-stars-stage {
+  margin: 8px 0 6px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.fs-star-mf-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.fs-star-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5px 4px;
+  border: 1px solid var(--bj-border);
+  background: var(--bj-surface-alt);
+}
+
+.fs-star-mini-lbl {
+  font-size: 9.5px;
+  font-weight: 500;
+  color: var(--bj-muted);
+  letter-spacing: 0.02em;
+}
+
+.fs-star-num {
+  font-family: 'Outfit', 'Prompt', sans-serif;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.fs-star-period-center {
+  margin-top: -4px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bj-surface);
+  border: 1px solid var(--bj-border-strong);
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--bj-ink-soft);
+}
+
+/* Star Tone Coloring (Subtle Editorial Accents) */
+.fs-tone-super { color: #7e22ce !important; background: #faf5ff !important; border-color: #e9d5ff !important; }
+.fs-tone-good  { color: #1d4ed8 !important; background: #eff6ff !important; border-color: #bfdbfe !important; }
+.fs-tone-neutral { color: #475569 !important; background: #f8fafc !important; border-color: #e2e8f0 !important; }
+.fs-tone-bad   { color: #b45309 !important; background: #fffbeb !important; border-color: #fde68a !important; }
+.fs-tone-danger { color: #be123c !important; background: #fff1f2 !important; border-color: #fecdd3 !important; }
+
+.fs-cell-combo-label {
+  font-size: 11px;
+  font-weight: 500;
+  text-align: center;
+  padding: 3px 6px;
+  margin-bottom: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fs-combo-tone-super { background: #faf5ff; color: #6b21a8; border-left: 2.5px solid #7e22ce; }
+.fs-combo-tone-good  { background: #f0fdf4; color: #065f46; border-left: 2.5px solid #059669; }
+.fs-combo-tone-neutral { background: #f8fafc; color: #334155; border-left: 2.5px solid #94a3b8; }
+.fs-combo-tone-bad   { background: #fffbeb; color: #92400e; border-left: 2.5px solid #d97706; }
+.fs-combo-tone-danger { background: #fff1f2; color: #9f1239; border-left: 2.5px solid #be123c; }
+
+.fs-cell-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--bj-border);
+}
+
+.fs-time-stars {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.fs-ts-pill {
+  font-size: 10.5px;
+  font-weight: 400;
+  padding: 1px 6px;
+  border: 1px solid;
+}
+
+.fs-ts-pill strong {
+  font-weight: 600;
+}
+
+.fs-aff-tags {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+
+.fs-aff-pill {
+  font-size: 10px;
+  font-weight: 500;
+  padding: 1px 5px;
+  background: #fff1f2;
+  color: #be123c;
+  border: 1px solid #fecdd3;
+}
+
+/* Right-Side Deep Palace Inspector */
+.fs-inspector-panel {
+  background: var(--bj-surface);
+  border: 1px solid var(--bj-border);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fs-insp-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--bj-border);
+}
+
+.fs-insp-kicker {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--bj-muted);
+  letter-spacing: 0.08em;
+}
+
+.fs-insp-title {
+  margin: 3px 0 2px 0;
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--bj-ink);
+}
+
+.fs-insp-sub {
+  font-size: 11.5px;
+  color: var(--bj-muted);
+}
+
+.fs-insp-pair-badge {
+  font-family: 'Outfit', sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border: 1px solid var(--bj-border);
+  flex-shrink: 0;
+}
+
+.fs-insp-sec-title {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--bj-muted);
+  margin-bottom: 6px;
+}
+
+.fs-insp-combo-card {
+  padding: 10px 12px;
+  border: 1px solid var(--bj-border);
+}
+
+.fs-insp-combo-title {
+  font-size: 13.5px;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+.fs-insp-combo-desc {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.6;
+  color: var(--bj-ink-soft);
+}
+
+.fs-insp-star-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.fs-insp-star-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  background: var(--bj-surface-alt);
+  border: 1px solid var(--bj-border);
+}
+
+.fs-insp-star-dot {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  border: 1px solid;
+  flex-shrink: 0;
+}
+
+.fs-insp-star-name {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--bj-ink);
+}
+
+.fs-insp-star-note {
+  font-size: 11px;
+  color: var(--bj-muted);
+}
+
+.fs-insp-time-box,
+.fs-insp-advice-box {
+  padding: 10px 12px;
+  background: var(--bj-surface-alt);
+  border: 1px solid var(--bj-border);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--bj-ink-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fs-insp-time-box strong,
+.fs-insp-advice-box strong {
+  font-weight: 500;
+  color: var(--bj-ink);
+}
+
+.fs-insp-advice-box p {
+  margin: 0;
+}
+
+.fs-insp-aff-warn {
+  margin-top: 4px;
+  padding: 7px 9px;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #9f1239;
+  font-size: 11.5px;
+}
+
+.fs-insp-kua-box {
+  padding: 9px 12px;
+  font-size: 12px;
+  line-height: 1.55;
+  border: 1px solid;
+}
+
+.fs-insp-kua-box.good {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #065f46;
+}
+
+.fs-insp-kua-box.bad {
+  background: #fff1f2;
+  border-color: #fecdd3;
+  color: #9f1239;
+}
+
+/* Tab 2: Annual & Monthly Boards + Afflictions + Matrix */
+.fs-afflictions-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.fs-aff-card {
+  background: var(--bj-surface);
+  border: 1px solid var(--bj-border);
+  padding: 12px 13px;
+}
+
+.fs-aff-card-warn { border-top: 2.5px solid #d97706; }
+.fs-aff-card-danger { border-top: 2.5px solid #be123c; background: #fffafa; }
+.fs-aff-card-bad { border-top: 2.5px solid #92400e; }
+
+.fs-aff-kicker {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--bj-muted);
+  letter-spacing: 0.05em;
+}
+
+.fs-aff-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--bj-ink);
+  margin-top: 3px;
+}
+
+.fs-aff-dir {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #be123c;
+  margin: 4px 0;
+}
+
+.fs-aff-desc {
+  font-size: 11.5px;
+  color: var(--bj-ink-soft);
+  line-height: 1.45;
+}
+
+.fs-annual-boards-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.fs-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--bj-border);
+}
+
+.fs-card-head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--bj-ink);
+}
+
+.fs-card-head p {
+  margin: 3px 0 0 0;
+  font-size: 12px;
+  color: var(--bj-muted);
+}
+
+.fs-loshu-compact .fs-simple-cell {
+  min-height: 138px;
+  cursor: default;
+  align-items: center;
+  text-align: center;
+}
+
+.fs-loshu-compact .fs-cell-top {
+  width: 100%;
+}
+
+.fs-simple-star-num {
+  font-family: 'Outfit', sans-serif;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.05;
+  margin: 6px 0 2px 0;
+}
+
+.fs-simple-star-name {
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.fs-simple-star-el {
+  font-size: 10.5px;
+  color: var(--bj-muted);
+}
+
+.fs-simple-combo-note {
+  margin-top: 6px;
+  font-size: 10.5px;
+  padding: 2px 6px;
+  width: 100%;
+  box-sizing: border-box;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 12-Month Matrix Table */
+.fs-matrix-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.fs-matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.fs-matrix-table th,
+.fs-matrix-table td {
+  border: 1px solid var(--bj-border);
+  padding: 7px 6px;
+  text-align: center;
+}
+
+.fs-matrix-table th {
+  background: var(--bj-surface-alt);
+  font-weight: 500;
+  color: var(--bj-ink);
+}
+
+.fs-matrix-table th small {
+  font-weight: 400;
+  color: var(--bj-muted);
+}
+
+.fs-matrix-month-col {
+  text-align: left !important;
+  padding-left: 10px !important;
+  min-width: 185px;
+  background: #ffffff;
+}
+
+.fs-matrix-month-col strong {
+  font-weight: 500;
+  color: var(--bj-ink);
+}
+
+.fs-matrix-approx {
+  font-size: 10.5px;
+  color: var(--bj-muted);
+}
+
+.fs-matrix-active-row .fs-matrix-month-col {
+  border-left: 3px solid var(--bj-ink);
+  background: #f8fafc;
+}
+
+.fs-mx-num {
+  display: block;
+  font-family: 'Outfit', sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.fs-mx-zh {
+  font-size: 10px;
+  opacity: 0.85;
+}
+
+/* Tab 3: Reference Encyclopedia */
+.fs-ref-stars-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.fs-ref-star-card {
+  padding: 14px;
+  border: 1px solid var(--bj-border);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.fs-ref-star-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fs-ref-star-badge {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Outfit', sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  background: var(--bj-ink);
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.fs-ref-star-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--bj-ink);
+}
+
+.fs-ref-star-meta {
+  font-size: 11px;
+  color: var(--bj-muted);
+}
+
+.fs-ref-status-pill {
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 4px 8px;
+  background: #ffffff;
+  border: 1px solid currentColor;
+}
+
+.fs-ref-p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--bj-ink-soft);
+}
+
+.fs-ref-p strong,
+.fs-ref-tip strong,
+.fs-ref-remedy strong {
+  font-weight: 500;
+  color: var(--bj-ink);
+}
+
+.fs-ref-tip,
+.fs-ref-remedy {
+  font-size: 11.5px;
+  line-height: 1.5;
+  padding: 6px 8px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid var(--bj-border);
+  color: var(--bj-ink-soft);
+}
+
+/* 81 Combinations Lookup */
+.fs-ref-combo-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fs-ref-combo-controls .fs-compact-select {
+  width: auto;
+  min-width: 205px;
+}
+
+.fs-combo-x {
+  font-size: 15px;
+  color: var(--bj-muted);
+}
+
+.fs-spotlight-box {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--bj-border);
+  margin-bottom: 12px;
+}
+
+.fs-spotlight-nums {
+  font-family: 'Outfit', sans-serif;
+  font-size: 26px;
+  font-weight: 600;
+  padding: 10px 16px;
+  background: #ffffff;
+  border: 1px solid var(--bj-border-strong);
+  flex-shrink: 0;
+}
+
+.fs-spotlight-body h4 {
+  margin: 0 0 4px 0;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.fs-spotlight-body p {
+  margin: 0 0 6px 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--bj-ink-soft);
+}
+
+.fs-spotlight-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--bj-muted);
+}
+
+.fs-ref-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.fs-filter-chip {
+  padding: 5px 12px;
+  background: var(--bj-surface-alt);
+  border: 1px solid var(--bj-border-strong);
+  color: var(--bj-ink-soft);
+  font-family: 'Prompt', sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.fs-filter-chip.active {
+  background: var(--bj-ink);
+  color: #ffffff;
+  border-color: var(--bj-ink);
+}
+
+.fs-combo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fs-combo-item {
+  padding: 10px 12px;
+  border: 1px solid var(--bj-border);
+}
+
+.fs-combo-item-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.fs-combo-key {
+  font-family: 'Outfit', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 1px 7px;
+  background: var(--bj-ink);
+  color: #ffffff;
+}
+
+.fs-combo-item-title {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.fs-combo-item-desc {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--bj-ink-soft);
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1180px) {
+  .fs-controls-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fs-workspace-grid {
+    grid-template-columns: 1fr;
+  }
+  .fs-afflictions-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fs-annual-boards-row,
+  .fs-ref-stars-grid,
+  .fs-combo-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  #flyingStarAppView {
+    padding: 10px 8px 60px 8px;
+  }
+  .fs-sub-nav-bar {
+    grid-template-columns: 1fr;
+  }
+  .fs-sub-tab {
+    border-right: none;
+    border-bottom: 1px solid var(--bj-border);
+  }
+  .fs-controls-row,
+  .fs-summary-strip,
+  .fs-afflictions-grid {
+    grid-template-columns: 1fr;
+  }
+  .fs-palace-cell {
+    min-height: 158px;
+    padding: 8px 7px;
+  }
+  .fs-star-num {
+    font-size: 20px;
+  }
+  .fs-spotlight-box {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 

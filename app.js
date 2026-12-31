@@ -868,12 +868,14 @@ function initMainApp() {
   const tabReadingBtn = document.getElementById('tabReadingBtn');
   const tabTongShuBtn = document.getElementById('tabTongShuBtn');
   const tabQiMenBtn = document.getElementById('tabQiMenBtn');
+  const tabFlyingStarBtn = document.getElementById('tabFlyingStarBtn');
   const tabBaziBtn = document.getElementById('tabBaziBtn');
   const tabPersonalityBtn = document.getElementById('tabPersonalityBtn');
   const tabBookingBtn = document.getElementById('tabBookingBtn');
   const tabAdminBookingsBtn = document.getElementById('tabAdminBookingsBtn');
   const readingAppView = document.getElementById('readingAppView');
   const tongShuAppView = document.getElementById('tongShuAppView');
+  const flyingStarAppView = document.getElementById('flyingStarAppView');
   const qiMenAppView = document.getElementById('qiMenAppView');
   const baziAppView = document.getElementById('baziAppView');
   const personalityAppView = document.getElementById('personalityAppView');
@@ -1047,6 +1049,7 @@ function initMainApp() {
     // Nav tab active state
     if (tabReadingBtn) tabReadingBtn.classList.toggle('active', mode === 'reading');
     if (tabTongShuBtn) tabTongShuBtn.classList.toggle('active', mode === 'tongshu');
+    if (tabFlyingStarBtn) tabFlyingStarBtn.classList.toggle('active', mode === 'flyingstar');
     if (tabQiMenBtn) tabQiMenBtn.classList.toggle('active', mode === 'qimen');
     if (tabBaziBtn) tabBaziBtn.classList.toggle('active', mode === 'bazi');
     if (tabPersonalityBtn) tabPersonalityBtn.classList.toggle('active', mode === 'personality');
@@ -1057,6 +1060,7 @@ function initMainApp() {
     const views = [
       { el: readingAppView, modeKey: 'reading' },
       { el: tongShuAppView, modeKey: 'tongshu' },
+      { el: flyingStarAppView, modeKey: 'flyingstar' },
       { el: qiMenAppView, modeKey: 'qimen' },
       { el: baziAppView, modeKey: 'bazi' },
       { el: personalityAppView, modeKey: 'personality' },
@@ -1083,6 +1087,10 @@ function initMainApp() {
     // Trigger TongShu live update when activated
     if (mode === 'tongshu' && window.TongShuApp) {
       window.TongShuApp.onTabShow();
+    }
+    // Trigger Flying Star live update when activated
+    if (mode === 'flyingstar' && window.FlyingStarApp) {
+      window.FlyingStarApp.onTabShow();
     }
     // Trigger Qi Men Dun Jia live update when activated
     if (mode === 'qimen' && window.QiMenApp) {
@@ -1139,6 +1147,9 @@ function initMainApp() {
 if (tabTongShuBtn) {
     tabTongShuBtn.addEventListener('click', () => setActiveAppMode('tongshu'));
   }
+  if (tabFlyingStarBtn) {
+    tabFlyingStarBtn.addEventListener('click', () => setActiveAppMode('flyingstar'));
+  }
   if (tabQiMenBtn) {
     tabQiMenBtn.addEventListener('click', () => setActiveAppMode('qimen'));
   }
@@ -1166,6 +1177,12 @@ if (tabTongShuBtn) {
     'tongshu': 'tongshu',
     'calendar': 'tongshu',
     'almanac': 'tongshu',
+    'flyingstar': 'flyingstar',
+    'flyingstars': 'flyingstar',
+    'xuankong': 'flyingstar',
+    'fengshui': 'flyingstar',
+    'star9': 'flyingstar',
+    '9star': 'flyingstar',
     'qimen': 'qimen',
     'qimendunjia': 'qimen',
     'dunjia': 'qimen',
