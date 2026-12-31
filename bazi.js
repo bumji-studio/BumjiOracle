@@ -3418,8 +3418,9 @@
       this.daYunOrderRTL = !this.daYunOrderRTL;
       if (this.currentChart) {
         const activeDy = this.getActiveAdvanceDaYun(this.currentChart);
+        const activeAnn = this.getActiveAdvanceAnnualPillar(this.currentChart);
         this.renderAdvanceMasterPillars(this.currentChart);
-        this.renderBasicElementsPieChart(this.currentChart, 'baziAdvanceElementsPieCard', activeDy);
+        this.renderBasicElementsPieChart(this.currentChart, 'baziAdvanceElementsPieCard', activeDy, activeAnn);
         this.renderAdvanceDaYunMasterTable(this.currentChart);
         this.renderAdvanceAnnualMasterTable(this.currentChart, this.selectedYear);
         this.renderAdvanceMonthlyMasterTable(this.currentChart, this.selectedYear);
@@ -4742,7 +4743,27 @@
       return chart.daYunPillars.find(d => d.isCurrent) || chart.daYunPillars[1] || chart.daYunPillars[0];
     },
 
-    computeDynamicElementsWithLuck: function (chart, luckPillar) {
+    getActiveAdvanceAnnualPillar: function (chart) {
+      if (!chart) return null;
+      const curYear = new Date().getFullYear();
+      const yr = parseInt(this.selectedYear, 10) || curYear;
+      const birthYear = chart.birthDateString ? parseInt(chart.birthDateString.split('-')[0], 10) : curYear;
+      const sIdx = ((yr - 4) % 10 + 10) % 10;
+      const bIdx = ((yr - 4) % 12 + 12) % 12;
+      const stem = STEMS[sIdx];
+      const branch = BRANCHES[bIdx];
+      return {
+        year: yr,
+        age: Math.max(0, yr - birthYear),
+        stem,
+        branch,
+        tenGod: getTenGod(chart.dayMaster, stem),
+        naYin: getNaYin(sIdx, bIdx),
+        isCurrentYear: yr === curYear
+      };
+    },
+
+    computeDynamicElementsWithLuck: function (chart, luckPillar, annualPillar) {
       const elemKeys = ['earth', 'fire', 'metal', 'wood', 'water'];
       const mults = (chart && chart.elementMultipliers) || { wood: 1, fire: 1, earth: 1, metal: 1, water: 1 };
       const dm = chart.dayMaster || (chart.pillars && chart.pillars.day ? chart.pillars.day.stem : null) || { element: 'fire', polarity: 'yin', zh: '丁' };
@@ -4762,25 +4783,25 @@
         .map(k => chart.pillars && chart.pillars[k])
         .filter(p => p && !p.isUnknown);
 
-      const addPillar = (p, isLuck) => {
+      const addPillar = (p, isDynamic) => {
         if (!p || !p.stem || !p.branch) return;
         const s = p.stem;
-        const sW = isLuck ? 1.0 * (mults[s.element] || 1) : 1.0;
+        const sW = isDynamic ? 1.0 * (mults[s.element] || 1) : 1.0;
         if (splits[s.element]) {
           splits[s.element].total += sW;
           splits[s.element][s.polarity] += sW;
         }
-        if (isLuck && scores[s.element] !== undefined) {
+        if (isDynamic && scores[s.element] !== undefined) {
           scores[s.element] += sW;
         }
         if (p.branch && Array.isArray(p.branch.hidden)) {
           p.branch.hidden.forEach(h => {
             const sObj = STEMS.find(x => x.zh === h.stem);
             if (!sObj || !splits[sObj.element]) return;
-            const hW = isLuck ? (h.weight * (mults[sObj.element] || 1)) : (h.weight * 1.5);
+            const hW = isDynamic ? (h.weight * (mults[sObj.element] || 1)) : (h.weight * 1.5);
             splits[sObj.element].total += hW;
             splits[sObj.element][sObj.polarity] += hW;
-            if (isLuck && scores[sObj.element] !== undefined) {
+            if (isDynamic && scores[sObj.element] !== undefined) {
               scores[sObj.element] += hW;
             }
           });
@@ -4793,16 +4814,26 @@
       natalPillars.forEach(p => addPillar(p, false));
 
       const interactionNotes = [];
-      if (luckPillar && luckPillar.stem && luckPillar.branch) {
-        addPillar(luckPillar, true);
+      const seenNotes = new Set();
+      const pushNote = (type, text) => {
+        if (!seenNotes.has(text)) {
+          seenNotes.add(text);
+          interactionNotes.push({ type, text });
+        }
+      };
 
-        const lS = luckPillar.stem.zh;
-        const lB = luckPillar.branch.zh;
+      const dynamicPillars = [];
+      if (luckPillar && luckPillar.stem && luckPillar.branch) dynamicPillars.push({ p: luckPillar, tag: 'วัยจร' });
+      if (annualPillar && annualPillar.stem && annualPillar.branch) dynamicPillars.push({ p: annualPillar, tag: `ปี ${annualPillar.year}` });
+
+      if (dynamicPillars.length > 0) {
+        dynamicPillars.forEach(d => addPillar(d.p, true));
+
         const natalStems = natalPillars.map(p => p.stem.zh);
         const natalBranches = natalPillars.map(p => p.branch.zh);
-        const allBranches = [...natalBranches, lB];
+        const allStems = [...natalStems, ...dynamicPillars.map(d => d.p.stem.zh)];
+        const allBranches = [...natalBranches, ...dynamicPillars.map(d => d.p.branch.zh)];
 
-        // 1. Stem Combinations (五合化氣)
         const stemComboTarget = {
           '甲己': { el: 'earth', label: '甲己合土' }, '己甲': { el: 'earth', label: '甲己合土' },
           '乙庚': { el: 'metal', label: '乙庚合金' }, '庚乙': { el: 'metal', label: '乙庚合金' },
@@ -4810,31 +4841,7 @@
           '丁壬': { el: 'wood',  label: '丁壬合木' }, '壬丁': { el: 'wood',  label: '丁壬合木' },
           '戊癸': { el: 'fire',  label: '戊癸合火' }, '癸戊': { el: 'fire',  label: '戊癸合火' }
         };
-        const seenStemCombo = new Set();
-        natalStems.forEach(ns => {
-          const hit = stemComboTarget[lS + ns];
-          if (hit && !seenStemCombo.has(hit.label)) {
-            seenStemCombo.add(hit.label);
-            scores[hit.el] += 0.6;
-            splits[hit.el].total += 0.6;
-            splits[hit.el][luckPillar.stem.polarity] += 0.6;
-            interactionNotes.push({ type: 'combo', text: `${hit.label} (+เสริม${ELEMENTS_META[hit.el].th})` });
-          }
-        });
-
-        // 2. Stem Conflict (天克)
         const stemClashMap = { '甲': '庚', '庚': '甲', '乙': '辛', '辛': '乙', '丙': '壬', '壬': '丙', '丁': '癸', '癸': '丁' };
-        if (stemClashMap[lS] && natalStems.includes(stemClashMap[lS])) {
-          const otherStemObj = STEMS.find(x => x.zh === stemClashMap[lS]);
-          if (otherStemObj) {
-            const weakerEl = ELEMENTS_META[luckPillar.stem.element].controls === otherStemObj.element
-              ? otherStemObj.element : luckPillar.stem.element;
-            scores[weakerEl] = Math.max(0.05, scores[weakerEl] - 0.35);
-            interactionNotes.push({ type: 'clash', text: `${lS}${otherStemObj.zh}天克 (ลดพลัง${ELEMENTS_META[weakerEl].th})` });
-          }
-        }
-
-        // 3. Six Combinations (六合)
         const sixHeTarget = {
           '子丑': { el: 'earth', label: '子丑合土' }, '丑子': { el: 'earth', label: '子丑合土' },
           '寅亥': { el: 'wood',  label: '寅亥合木' }, '亥寅': { el: 'wood',  label: '寅亥合木' },
@@ -4843,70 +4850,122 @@
           '巳申': { el: 'water', label: '巳申合水' }, '申巳': { el: 'water', label: '巳申合水' },
           '午未': { el: 'fire',  label: '午未合火' }, '未午': { el: 'fire',  label: '午未合火' }
         };
+        const sixClashMap = { '子': '午', '午': '子', '丑': '未', '未': '丑', '寅': '申', '申': '寅', '卯': '酉', '酉': '卯', '辰': '戌', '戌': '辰', '巳': '亥', '亥': '巳' };
+
+        const seenStemCombo = new Set();
+        const seenStemClash = new Set();
         const seenSixHe = new Set();
-        natalBranches.forEach(nb => {
-          const hit = sixHeTarget[lB + nb];
-          if (hit && !seenSixHe.has(hit.label)) {
-            seenSixHe.add(hit.label);
-            scores[hit.el] += 0.7;
-            splits[hit.el].total += 0.7;
-            splits[hit.el][luckPillar.branch.polarity] += 0.7;
-            interactionNotes.push({ type: 'combo', text: `${hit.label} (+เสริม${ELEMENTS_META[hit.el].th})` });
-          }
-        });
+        const seenSixClash = new Set();
+        const seenSanHui = new Set();
+        const seenSanHe = new Set();
 
-        // 4. San Hui (三會) & San He / Ban San He (三合 / 半三合)
-        const sanHuiList = [
-          { br: ['寅', '卯', '辰'], el: 'wood',  label: '寅卯辰三會木' },
-          { br: ['巳', '午', '未'], el: 'fire',  label: '巳午未三會火' },
-          { br: ['申', '酉', '戌'], el: 'metal', label: '申酉戌三會金' },
-          { br: ['亥', '子', '丑'], el: 'water', label: '亥子丑三會水' }
-        ];
-        sanHuiList.forEach(g => {
-          if (g.br.includes(lB) && g.br.every(x => allBranches.includes(x))) {
-            scores[g.el] += 1.4;
-            splits[g.el].total += 1.4;
-            splits[g.el].yang += 0.7;
-            splits[g.el].yin += 0.7;
-            interactionNotes.push({ type: 'combo', text: `${g.label} (+เสริม${ELEMENTS_META[g.el].th}แรง)` });
-          }
-        });
+        dynamicPillars.forEach(({ p: dp }) => {
+          const lS = dp.stem.zh;
+          const lB = dp.branch.zh;
+          const otherStems = allStems.filter((x, idx) => idx < natalStems.length || x !== lS);
+          const otherBranches = allBranches.filter((x, idx) => idx < natalBranches.length || x !== lB);
 
-        const sanHeList = [
-          { br: ['申', '子', '辰'], cardinal: '子', el: 'water', label: '申子辰三合水' },
-          { br: ['亥', '卯', '未'], cardinal: '卯', el: 'wood',  label: '亥卯未三合木' },
-          { br: ['寅', '午', '戌'], cardinal: '午', el: 'fire',  label: '寅午戌三合火' },
-          { br: ['巳', '酉', '丑'], cardinal: '酉', el: 'metal', label: '巳酉丑三合金' }
-        ];
-        sanHeList.forEach(g => {
-          if (!g.br.includes(lB)) return;
-          const hasAll3 = g.br.every(x => allBranches.includes(x));
-          if (hasAll3) {
-            scores[g.el] += 1.2;
-            splits[g.el].total += 1.2;
-            splits[g.el].yang += 0.6;
-            splits[g.el].yin += 0.6;
-            interactionNotes.push({ type: 'combo', text: `${g.label} (+เสริม${ELEMENTS_META[g.el].th})` });
-          } else {
-            const partner = g.br.find(x => x !== lB && natalBranches.includes(x) && (lB === g.cardinal || x === g.cardinal));
-            if (partner) {
-              scores[g.el] += 0.65;
-              splits[g.el].total += 0.65;
-              splits[g.el][luckPillar.branch.polarity] += 0.65;
-              interactionNotes.push({ type: 'combo', text: `${lB}${partner}半合 (+เสริม${ELEMENTS_META[g.el].th})` });
+          // 1. Stem Combinations (五合化氣)
+          otherStems.forEach(ns => {
+            const hit = stemComboTarget[lS + ns];
+            if (hit && !seenStemCombo.has(hit.label)) {
+              seenStemCombo.add(hit.label);
+              scores[hit.el] += 0.6;
+              splits[hit.el].total += 0.6;
+              splits[hit.el][dp.stem.polarity] += 0.6;
+              pushNote('combo', `${hit.label} (+เสริม${ELEMENTS_META[hit.el].th})`);
+            }
+          });
+
+          // 2. Stem Conflict (天克)
+          if (stemClashMap[lS] && otherStems.includes(stemClashMap[lS])) {
+            const pairKey = [lS, stemClashMap[lS]].sort().join('');
+            if (!seenStemClash.has(pairKey)) {
+              seenStemClash.add(pairKey);
+              const otherStemObj = STEMS.find(x => x.zh === stemClashMap[lS]);
+              if (otherStemObj) {
+                const weakerEl = ELEMENTS_META[dp.stem.element].controls === otherStemObj.element
+                  ? otherStemObj.element : dp.stem.element;
+                scores[weakerEl] = Math.max(0.05, scores[weakerEl] - 0.35);
+                pushNote('clash', `${lS}${otherStemObj.zh}天克 (ลดพลัง${ELEMENTS_META[weakerEl].th})`);
+              }
+            }
+          }
+
+          // 3. Six Combinations (六合)
+          otherBranches.forEach(nb => {
+            const hit = sixHeTarget[lB + nb];
+            if (hit && !seenSixHe.has(hit.label)) {
+              seenSixHe.add(hit.label);
+              scores[hit.el] += 0.7;
+              splits[hit.el].total += 0.7;
+              splits[hit.el][dp.branch.polarity] += 0.7;
+              pushNote('combo', `${hit.label} (+เสริม${ELEMENTS_META[hit.el].th})`);
+            }
+          });
+
+          // 4. San Hui (三會) & San He / Ban San He (三合 / 半三合)
+          const sanHuiList = [
+            { br: ['寅', '卯', '辰'], el: 'wood',  label: '寅卯辰三會木' },
+            { br: ['巳', '午', '未'], el: 'fire',  label: '巳午未三會火' },
+            { br: ['申', '酉', '戌'], el: 'metal', label: '申酉戌三會金' },
+            { br: ['亥', '子', '丑'], el: 'water', label: '亥子丑三會水' }
+          ];
+          sanHuiList.forEach(g => {
+            if (!seenSanHui.has(g.label) && g.br.includes(lB) && g.br.every(x => allBranches.includes(x))) {
+              seenSanHui.add(g.label);
+              scores[g.el] += 1.4;
+              splits[g.el].total += 1.4;
+              splits[g.el].yang += 0.7;
+              splits[g.el].yin += 0.7;
+              pushNote('combo', `${g.label} (+เสริม${ELEMENTS_META[g.el].th}แรง)`);
+            }
+          });
+
+          const sanHeList = [
+            { br: ['申', '子', '辰'], cardinal: '子', el: 'water', label: '申子辰三合水' },
+            { br: ['亥', '卯', '未'], cardinal: '卯', el: 'wood',  label: '亥卯未三合木' },
+            { br: ['寅', '午', '戌'], cardinal: '午', el: 'fire',  label: '寅午戌三合火' },
+            { br: ['巳', '酉', '丑'], cardinal: '酉', el: 'metal', label: '巳酉丑三合金' }
+          ];
+          sanHeList.forEach(g => {
+            if (!g.br.includes(lB)) return;
+            const hasAll3 = g.br.every(x => allBranches.includes(x));
+            if (hasAll3 && !seenSanHe.has(g.label)) {
+              seenSanHe.add(g.label);
+              scores[g.el] += 1.2;
+              splits[g.el].total += 1.2;
+              splits[g.el].yang += 0.6;
+              splits[g.el].yin += 0.6;
+              pushNote('combo', `${g.label} (+เสริม${ELEMENTS_META[g.el].th})`);
+            } else if (!hasAll3) {
+              const partner = g.br.find(x => x !== lB && otherBranches.includes(x) && (lB === g.cardinal || x === g.cardinal));
+              if (partner) {
+                const halfKey = [lB, partner].sort().join('');
+                if (!seenSanHe.has(halfKey)) {
+                  seenSanHe.add(halfKey);
+                  scores[g.el] += 0.65;
+                  splits[g.el].total += 0.65;
+                  splits[g.el][dp.branch.polarity] += 0.65;
+                  pushNote('combo', `${lB}${partner}半合 (+เสริม${ELEMENTS_META[g.el].th})`);
+                }
+              }
+            }
+          });
+
+          // 5. Six Clashes (六沖)
+          if (sixClashMap[lB] && otherBranches.includes(sixClashMap[lB])) {
+            const pairKey = [lB, sixClashMap[lB]].sort().join('');
+            if (!seenSixClash.has(pairKey)) {
+              seenSixClash.add(pairKey);
+              const otherBrObj = BRANCHES.find(x => x.zh === sixClashMap[lB]);
+              if (otherBrObj) {
+                scores[otherBrObj.element] = Math.max(0.05, scores[otherBrObj.element] - 0.45);
+                pushNote('clash', `${lB}${otherBrObj.zh}六沖 (ปะทะลดพลัง${ELEMENTS_META[otherBrObj.element].th})`);
+              }
             }
           }
         });
-
-        // 5. Six Clashes (六沖)
-        const sixClashMap = { '子': '午', '午': '子', '丑': '未', '未': '丑', '寅': '申', '申': '寅', '卯': '酉', '酉': '卯', '辰': '戌', '戌': '辰', '巳': '亥', '亥': '巳' };
-        if (sixClashMap[lB] && natalBranches.includes(sixClashMap[lB])) {
-          const otherBrObj = BRANCHES.find(x => x.zh === sixClashMap[lB]);
-          if (otherBrObj) {
-            scores[otherBrObj.element] = Math.max(0.05, scores[otherBrObj.element] - 0.45);
-            interactionNotes.push({ type: 'clash', text: `${lB}${otherBrObj.zh}六沖 (ปะทะลดพลัง${ELEMENTS_META[otherBrObj.element].th})` });
-          }
-        }
       }
 
       const sumScores = elemKeys.reduce((acc, k) => acc + Math.max(0, scores[k]), 0) || 1;
@@ -4929,14 +4988,16 @@
       return { pcts, splits, isStrongDyn, supportPct, interactionNotes };
     },
 
-    renderBasicElementsPieChart: function (chart, targetContainerId, activeLuckPillar) {
+    renderBasicElementsPieChart: function (chart, targetContainerId, activeLuckPillar, activeAnnualPillar) {
       if (!chart) return;
       const targetIds = targetContainerId ? [targetContainerId] : ['baziElementsPieCard', 'baziAdvanceElementsPieCard'];
       const containers = targetIds.map(id => document.getElementById(id)).filter(Boolean);
       if (containers.length === 0) return;
 
-      const isAdvanceWithLuck = !!(activeLuckPillar && activeLuckPillar.stem && activeLuckPillar.branch);
-      const dynData = isAdvanceWithLuck ? this.computeDynamicElementsWithLuck(chart, activeLuckPillar) : null;
+      const hasLuck = !!(activeLuckPillar && activeLuckPillar.stem && activeLuckPillar.branch);
+      const hasAnnual = !!(activeAnnualPillar && activeAnnualPillar.stem && activeAnnualPillar.branch);
+      const isAdvanceWithLuck = hasLuck || hasAnnual;
+      const dynData = isAdvanceWithLuck ? this.computeDynamicElementsWithLuck(chart, activeLuckPillar, activeAnnualPillar) : null;
 
       const elemKeys = ['earth', 'fire', 'metal', 'wood', 'water'];
       const favList = chart.favorableElements || [];
@@ -5169,13 +5230,16 @@
       const effStrong = dynData ? dynData.isStrongDyn : !!chart.isStrong;
       const dmStrengthLabel = effStrong ? 'DM : Strong' : 'DM : Weak';
       const dmStrengthClass = effStrong ? 'badge-dm-strong' : 'badge-dm-weak';
+      const luckPillParts = [];
+      if (hasLuck) luckPillParts.push(`วัยจร <strong>${activeLuckPillar.stem.zh}${activeLuckPillar.branch.zh}</strong>`);
+      if (hasAnnual) luckPillParts.push(`ปีจร <strong>${activeAnnualPillar.year} ${activeAnnualPillar.stem.zh}${activeAnnualPillar.branch.zh}</strong>`);
       const luckPillBadge = isAdvanceWithLuck
-        ? `<div class="bazi-pie-luck-banner">รวมวัยจร <strong>${activeLuckPillar.stem.zh}${activeLuckPillar.branch.zh}</strong> (${activeLuckPillar.isBirthPillar ? 'แรกเกิด' : (activeLuckPillar.headerTitle || activeLuckPillar.ageRange)})</div>`
+        ? `<div class="bazi-pie-luck-banner">รวม ${luckPillParts.join(' + ')}</div>`
         : '';
       const luckNotesHtml = (dynData && dynData.interactionNotes.length > 0)
         ? `
           <div class="bazi-pie-luck-notes">
-            <div class="bazi-pie-luck-notes-hdr">⚡ ผลปฏิกิริยาธาตุจากวัยจร ${activeLuckPillar.stem.zh}${activeLuckPillar.branch.zh}:</div>
+            <div class="bazi-pie-luck-notes-hdr">⚡ ผลปฏิกิริยาธาตุ (${luckPillParts.join(' · ')}):</div>
             <div class="bazi-pie-luck-notes-list">
               ${dynData.interactionNotes.map(n => `<span class="bazi-pie-note-chip ${n.type === 'clash' ? 'is-clash' : 'is-combo'}">${n.text}</span>`).join('')}
             </div>
@@ -6140,7 +6204,7 @@
     renderAdvanceSuite: function (chart) {
       if (!chart) return;
       this.renderAdvanceMasterPillars(chart);
-      this.renderBasicElementsPieChart(chart, 'baziAdvanceElementsPieCard', this.getActiveAdvanceDaYun(chart));
+      this.renderBasicElementsPieChart(chart, 'baziAdvanceElementsPieCard', this.getActiveAdvanceDaYun(chart), this.getActiveAdvanceAnnualPillar(chart));
       this.renderBasicAgeCallout(chart);
       this.updateAdvanceYearBadges(this.selectedYear);
       this.renderStructuresAndProfiles(chart, this.selectedYear);
@@ -6184,8 +6248,12 @@
       const monthBranch = c.pillars.month.branch;
 
       const activeDaYun = this.getActiveAdvanceDaYun(c);
+      const activeAnnual = this.getActiveAdvanceAnnualPillar(c);
       const luckColObj = activeDaYun
         ? { ...activeDaYun, pillarKey: 'luck', label: 'เสาวัยจร', palace: `เสาวัยจร (${activeDaYun.isBirthPillar ? 'แรกเกิด' : (activeDaYun.headerTitle || activeDaYun.ageRange)})` }
+        : null;
+      const annualColObj = activeAnnual
+        ? { ...activeAnnual, pillarKey: 'annual', label: 'เสาปีจร', palace: `เสาปีจร (${activeAnnual.year} ${activeAnnual.stem.zh}${activeAnnual.branch.zh})` }
         : null;
 
       const columns = [
@@ -6195,7 +6263,8 @@
         { key: 'year', title: 'เสาปี', subTitle: String(new Date(c.birthDateString).getFullYear() || 2026), pillar: c.pillars.year },
         ...(c.conceptionPillar ? [{ key: 'conception', title: 'เสาปฏิสนธิ', subTitle: 'Conception · 胎元', pillar: c.conceptionPillar, isAux: true }] : []),
         ...(c.lifePalace ? [{ key: 'life', title: 'วังชะตา', subTitle: 'Life Palace · 命宮', pillar: c.lifePalace, isAux: true, isUnknown: !!c.lifePalace.isUnknown }] : []),
-        ...(activeDaYun ? [{ key: 'dayun', title: 'เสาวัยจร', subTitle: `${activeDaYun.headerTitle || activeDaYun.ageRange} · 大運`, pillar: activeDaYun, isLuck: true }] : [])
+        ...(activeDaYun ? [{ key: 'dayun', title: 'เสาวัยจร', subTitle: `${activeDaYun.headerTitle || activeDaYun.ageRange} · 大運`, pillar: activeDaYun, isLuck: true }] : []),
+        ...(activeAnnual ? [{ key: 'annual', title: 'เสาปีจร', subTitle: `${activeAnnual.year} · 流年`, pillar: activeAnnual, isAnnual: true }] : [])
       ];
       const xkDb = window.BaziXuanKongDaGuaDB || null;
 
@@ -6223,17 +6292,41 @@
         `;
       };
 
+      const buildAnnualHeaderControl = () => {
+        if (!activeAnnual) return '';
+        const curY = new Date().getFullYear();
+        const birthY = c.birthDateString ? parseInt(c.birthDateString.split('-')[0], 10) : curY - 30;
+        const minY = Math.max(1930, Math.min(birthY, activeAnnual.year - 5));
+        const maxY = Math.max(curY + 20, birthY + 90, activeAnnual.year + 5);
+        let opts = '';
+        for (let y = minY; y <= maxY; y++) {
+          const sZh = STEMS[((y - 4) % 10 + 10) % 10].zh;
+          const bZh = BRANCHES[((y - 4) % 12 + 12) % 12].zh;
+          const sel = y === activeAnnual.year ? 'selected' : '';
+          const curStar = y === curY ? ' ★' : '';
+          opts += `<option value="${y}" ${sel}>${y} · ${sZh}${bZh}${curStar}</option>`;
+        }
+        return `
+          <div style="font-size: 13px; font-weight: 500; color: #0f172a; margin-bottom: 4px;">เสาปีจร <span style="font-size: 10.5px; color: #4f46e5;">流年</span></div>
+          <select class="bazi-adv-annual-select" onchange="window.BaziApp.selectAnnualYear(Number(this.value))" title="เลือกปีจรเพื่อจำลองปฏิสัมพันธ์ ดาว และธาตุ">
+            ${opts}
+          </select>
+        `;
+      };
+
+      const colTdCls = (col) => `${col.isAux ? 'td-aux-pillar' : ''} ${col.isLuck ? 'td-luck-pillar' : ''} ${col.isAnnual ? 'td-annual-pillar' : ''}`.trim();
+
       container.innerHTML = `
         <table class="bazi-master-grid-table">
           <thead>
             <tr>
               <th class="row-header-col">เสาชะตา</th>
               ${columns.map(col => `
-                <th class="col-header ${col.isDM ? 'th-day-master' : ''} ${col.isAux ? 'th-aux-pillar' : ''} ${col.isLuck ? 'th-luck-pillar' : ''}">
-                  ${col.isLuck ? buildDaYunHeaderControl() : `
+                <th class="col-header ${col.isDM ? 'th-day-master' : ''} ${col.isAux ? 'th-aux-pillar' : ''} ${col.isLuck ? 'th-luck-pillar' : ''} ${col.isAnnual ? 'th-annual-pillar' : ''}">
+                  ${col.isLuck ? buildDaYunHeaderControl() : (col.isAnnual ? buildAnnualHeaderControl() : `
                     <div style="font-size: 13px; font-weight: 500; color: #0f172a;">${col.title}</div>
                     <div style="font-size: 10.5px; color: #64748b; font-weight: 400;">${col.subTitle}</div>
-                  `}
+                  `)}
                 </th>
               `).join('')}
             </tr>
@@ -6247,7 +6340,7 @@
         const s = col.pillar.stem;
         const tg = col.isDM ? { zh: '日主', py: 'Day master', en: 'Self' } : (col.pillar.tenGod || { zh: '比肩', py: 'Friend', en: 'Friend' });
         return `
-                  <td class="${col.isAux ? 'td-aux-pillar' : ''} ${col.isLuck ? 'td-luck-pillar' : ''}">
+                  <td class="${colTdCls(col)}">
                     <div class="bazi-stem-card stem-bg-${s.element}">
                       <div class="bazi-card-pinyin">${s.py}</div>
                       <div class="bazi-card-char">${s.zh}</div>
@@ -6268,7 +6361,7 @@
         const dh = this.getDominantHiddenStem(b.zh);
         const bTg = getTenGod(c.dayMaster, dh);
         return `
-                  <td class="${col.isAux ? 'td-aux-pillar' : ''} ${col.isLuck ? 'td-luck-pillar' : ''}">
+                  <td class="${colTdCls(col)}">
                     <div class="bazi-branch-card branch-bg-${b.element}">
                       <div class="bazi-card-pinyin">${b.py}</div>
                       <div class="bazi-card-char">${b.zh}</div>
@@ -6287,7 +6380,7 @@
         if (col.isUnknown) return `<td><div class="basic-unknown-hour">-</div></td>`;
         const b = col.pillar.branch;
         return `
-                  <td class="${col.isLuck ? 'td-luck-pillar' : ''}">
+                  <td class="${colTdCls(col)}">
                     <div class="bazi-hhs-row">
                       ${orderHiddenStemsForDisplay(b.hidden).map(h => {
           const sObj = STEMS.find(s => s.zh === h.stem) || STEMS[0];
@@ -6316,7 +6409,7 @@
         const bIdx = BRANCHES.findIndex(b => b.zh === col.pillar.branch.zh);
         const ny = this.getNaYinDetail(sIdx, bIdx);
         return `
-                  <td class="${col.isLuck ? 'td-luck-pillar' : ''}">
+                  <td class="${colTdCls(col)}">
                     <div class="bazi-nayin-ribbon nayin-bg-${ny.element}" title="${ny.th}">
                       ${ny.en} (${ny.th})
                     </div>
@@ -6332,7 +6425,7 @@
         if (col.isUnknown) return `<td><div class="basic-unknown-hour">-</div></td>`;
         const p = this.get12LifeStage(c.dayMaster.zh, col.pillar.branch.zh);
         return `
-                  <td class="bazi-phase-cell ${col.isLuck ? 'td-luck-pillar' : ''}">
+                  <td class="bazi-phase-cell ${colTdCls(col)}">
                     <div><strong>${p.order}. ${p.en}</strong></div>
                     <div style="color: #64748b;">${p.py} / ${p.zh} ${p.symbol}</div>
                   </td>
@@ -6347,7 +6440,7 @@
         if (col.isUnknown) return `<td><div class="basic-unknown-hour">-</div></td>`;
         const p = this.get12LifeStage(col.pillar.stem.zh, col.pillar.branch.zh);
         return `
-                  <td class="bazi-phase-cell ${col.isLuck ? 'td-luck-pillar' : ''}">
+                  <td class="bazi-phase-cell ${colTdCls(col)}">
                     <div><strong>${p.order}. ${p.en}</strong></div>
                     <div style="color: #64748b;">${p.py} / ${p.zh} ${p.symbol}</div>
                   </td>
@@ -6362,7 +6455,7 @@
         if (col.isUnknown) return `<td><div class="basic-unknown-hour">-</div></td>`;
         const tg = col.isDM ? { zh: '日主', py: 'Day Master', th: 'ดิถีธาตุ (ตนเอง)' } : (col.pillar.tenGod || { zh: '比肩', py: 'Friend', th: 'สหาย' });
         return `
-                  <td class="${col.isLuck ? 'td-luck-pillar' : ''}" style="text-align: center; font-size: 12px; font-weight: 700; color: #475569;">
+                  <td class="${colTdCls(col)}" style="text-align: center; font-size: 12px; font-weight: 700; color: #475569;">
                     <div>${tg.zh} (${tg.py})</div>
                     <div style="font-size: 11px; color: #7c3aed; font-weight: 600;">${tg.th}</div>
                   </td>
@@ -6384,7 +6477,7 @@
           monthBranch
         );
         return `
-                  <td class="bazi-stars-cell ${col.isLuck ? 'td-luck-pillar' : ''}">
+                  <td class="bazi-stars-cell ${colTdCls(col)}">
                     ${stars.dmStars.length > 0 ? `
                       <div style="margin-bottom: 4px;">
                         <span style="color: #7c3aed; font-weight: 700;">★ DM:</span> ${stars.dmStars.join(', ')}
@@ -6406,7 +6499,10 @@
               <td class="row-header-col">Interactions<br><small style="font-size:10px; color:#94a3b8;">ภาคี/ชง/เฮ้ง/ไห่</small></td>
               ${columns.map(col => {
         if (col.isUnknown) return `<td><div class="basic-unknown-hour">-</div></td>`;
-        const inter = this.computeDetailedInteractions(col.pillar, natalCols, null, col.isLuck ? null : luckColObj, col.isLuck ? 'luck' : 'natal');
+        const colType = col.isLuck ? 'luck' : (col.isAnnual ? 'annual' : 'natal');
+        const passAnnual = col.isAnnual ? null : annualColObj;
+        const passLuck = col.isLuck ? null : luckColObj;
+        const inter = this.computeDetailedInteractions(col.pillar, natalCols, passAnnual, passLuck, colType);
         const renderItem = (it) => {
           const cls = this.getInteractionClass(it);
           const st = this.getInteractionStyle(it);
@@ -6415,19 +6511,30 @@
           const cleanIt = it.replace(/"/g, '&quot;');
           return `<div class="interaction-item ${cls}" style="${st}" data-interaction-text="${cleanIt}" title="${titleAttr}">${it}</div>`;
         };
-        const primarySet = new Set(inter.primary || []);
-        const luckExtras = (!col.isLuck && Array.isArray(inter.secondary))
-          ? inter.secondary.filter(it => !primarySet.has(it))
+        const primaryList = inter.primary || [];
+        const seen = new Set(primaryList);
+        const secList = (inter.secondary || []).filter(it => !seen.has(it));
+        secList.forEach(it => seen.add(it));
+        const annList = (colType === 'natal' && Array.isArray(inter.annual))
+          ? inter.annual.filter(it => !seen.has(it))
           : [];
-        const hasAny = (inter.primary && inter.primary.length > 0) || luckExtras.length > 0;
+        const hasAny = primaryList.length > 0 || secList.length > 0 || annList.length > 0;
+        const secLabel = col.isLuck
+          ? (activeAnnual ? `📅 กระทบปีจร (${activeAnnual.year} ${activeAnnual.stem.zh}${activeAnnual.branch.zh}):` : '')
+          : (activeDaYun ? `⚡ กระทบวัยจร (${activeDaYun.stem.zh}${activeDaYun.branch.zh}):` : '');
+        const secClass = col.isLuck ? 'bazi-annual-inter-sep' : 'bazi-luck-inter-sep';
         return `
-                  <td class="bazi-interactions-cell ${col.isAux ? 'td-aux-pillar' : ''} ${col.isLuck ? 'td-luck-pillar' : ''}">
-                    ${(inter.primary && inter.primary.length > 0) ? inter.primary.map(renderItem).join('') : ''}
-                    ${luckExtras.length > 0 ? `
-                      <div class="bazi-luck-inter-sep">⚡ กระทบวัยจร (${activeDaYun.stem.zh}${activeDaYun.branch.zh}):</div>
-                      ${luckExtras.map(renderItem).join('')}
+                  <td class="bazi-interactions-cell ${colTdCls(col)}">
+                    ${primaryList.length > 0 ? primaryList.map(renderItem).join('') : ''}
+                    ${secList.length > 0 ? `
+                      <div class="${secClass}">${secLabel}</div>
+                      ${secList.map(renderItem).join('')}
                     ` : ''}
-                    ${!hasAny ? `<div style="color: #94a3b8; font-size: 11px;">${col.isLuck ? '- ไม่มีจุดปะทะกับพื้นดวง -' : '- ไม่มีจุดปะทะในพื้นดวง -'}</div>` : ''}
+                    ${annList.length > 0 && activeAnnual ? `
+                      <div class="bazi-annual-inter-sep">📅 กระทบปีจร (${activeAnnual.year} ${activeAnnual.stem.zh}${activeAnnual.branch.zh}):</div>
+                      ${annList.map(renderItem).join('')}
+                    ` : ''}
+                    ${!hasAny ? `<div style="color: #94a3b8; font-size: 11px;">${(col.isLuck || col.isAnnual) ? '- ไม่มีจุดปะทะกับพื้นดวง -' : '- ไม่มีจุดปะทะในพื้นดวง -'}</div>` : ''}
                   </td>
                 `;
       }).join('')}
@@ -6440,7 +6547,7 @@
               ${columns.map(col => {
         if (col.isUnknown) return `<td><div class="basic-unknown-hour">-</div></td>`;
         const dg = xkDb.getDaGuaForPillar(col.pillar.stem.zh, col.pillar.branch.zh);
-        return `<td class="xk-td ${col.isAux ? 'td-aux-pillar' : ''} ${col.isLuck ? 'td-luck-pillar' : ''}">${xkDb.renderHexagramGraphicHtml(dg)}</td>`;
+        return `<td class="xk-td ${colTdCls(col)}">${xkDb.renderHexagramGraphicHtml(dg)}</td>`;
       }).join('')}
             </tr>
 
@@ -6450,7 +6557,7 @@
               ${columns.map(col => {
         if (col.isUnknown) return `<td><div class="basic-unknown-hour">-</div></td>`;
         const dg = xkDb.getDaGuaForPillar(col.pillar.stem.zh, col.pillar.branch.zh);
-        return `<td class="xk-meta-td ${col.isAux ? 'td-aux-pillar' : ''} ${col.isLuck ? 'td-luck-pillar' : ''}"><strong>${dg ? dg.group : '-'}</strong> ${dg ? `<span class="xk-meta-zh">(${dg.groupZh})</span>` : ''}</td>`;
+        return `<td class="xk-meta-td ${colTdCls(col)}"><strong>${dg ? dg.group : '-'}</strong> ${dg ? `<span class="xk-meta-zh">(${dg.groupZh})</span>` : ''}</td>`;
       }).join('')}
             </tr>
 
@@ -6460,7 +6567,7 @@
               ${columns.map(col => {
         if (col.isUnknown) return `<td><div class="basic-unknown-hour">-</div></td>`;
         const dg = xkDb.getDaGuaForPillar(col.pillar.stem.zh, col.pillar.branch.zh);
-        return `<td class="xk-meta-td xk-oog-td ${col.isAux ? 'td-aux-pillar' : ''} ${col.isLuck ? 'td-luck-pillar' : ''}">${dg ? dg.outOfGua.join(' ') : '-'}</td>`;
+        return `<td class="xk-meta-td xk-oog-td ${colTdCls(col)}">${dg ? dg.outOfGua.join(' ') : '-'}</td>`;
       }).join('')}
             </tr>
 
@@ -6470,7 +6577,7 @@
               ${columns.map(col => {
         if (col.isUnknown) return `<td><div class="basic-unknown-hour">-</div></td>`;
         const dg = xkDb.getDaGuaForPillar(col.pillar.stem.zh, col.pillar.branch.zh);
-        return `<td class="xk-meta-td xk-family-td ${col.isAux ? 'td-aux-pillar' : ''} ${col.isLuck ? 'td-luck-pillar' : ''}">${dg ? dg.families.map(f => `<div>${f}</div>`).join('') : '-'}</td>`;
+        return `<td class="xk-meta-td xk-family-td ${colTdCls(col)}">${dg ? dg.families.map(f => `<div>${f}</div>`).join('') : '-'}</td>`;
       }).join('')}
             </tr>
             ` : ''}
@@ -9020,13 +9127,20 @@
       if (this.currentChart && this.currentChart.daYunPillars && this.currentChart.daYunPillars[index]) {
         const dy = this.currentChart.daYunPillars[index];
         this.advanceAnnualStartYear = dy.yearFrom;
+        const curSelY = parseInt(this.selectedYear, 10) || new Date().getFullYear();
+        if (dy.yearFrom && dy.yearTo && (curSelY < dy.yearFrom || curSelY > dy.yearTo)) {
+          const nowY = new Date().getFullYear();
+          this.selectedYear = (dy.isCurrent && nowY >= dy.yearFrom && nowY <= dy.yearTo) ? nowY : dy.yearFrom;
+          this.updateAdvanceYearBadges(this.selectedYear);
+        }
       }
       this.renderDaYunCards();
       this.renderDaYunInterpretation();
       if (this.currentChart) {
         const activeDy = this.getActiveAdvanceDaYun(this.currentChart);
+        const activeAnn = this.getActiveAdvanceAnnualPillar(this.currentChart);
         this.renderAdvanceMasterPillars(this.currentChart);
-        this.renderBasicElementsPieChart(this.currentChart, 'baziAdvanceElementsPieCard', activeDy);
+        this.renderBasicElementsPieChart(this.currentChart, 'baziAdvanceElementsPieCard', activeDy, activeAnn);
         this.renderAdvanceDaYunMasterTable(this.currentChart);
         this.renderAdvanceAnnualMasterTable(this.currentChart, this.selectedYear);
         this.renderAdvanceMonthlyMasterTable(this.currentChart, this.selectedYear);
@@ -9111,8 +9225,9 @@
       this.renderStructuresAndProfiles(this.currentChart, this.selectedYear);
       if (this.currentChart) {
         const activeDy = this.getActiveAdvanceDaYun(this.currentChart);
+        const activeAnn = this.getActiveAdvanceAnnualPillar(this.currentChart);
         this.renderAdvanceMasterPillars(this.currentChart);
-        this.renderBasicElementsPieChart(this.currentChart, 'baziAdvanceElementsPieCard', activeDy);
+        this.renderBasicElementsPieChart(this.currentChart, 'baziAdvanceElementsPieCard', activeDy, activeAnn);
         this.renderAdvanceDaYunMasterTable(this.currentChart);
         this.renderAdvanceAnnualMasterTable(this.currentChart, this.selectedYear);
         this.renderAdvanceMonthlyMasterTable(this.currentChart, this.selectedYear);
@@ -11197,6 +11312,7 @@
     computeDetailedInteractions: function (col, allCols, annualCol, luckCol, colType = 'natal') {
       const primaryInteractions = [];
       const secondaryInteractions = [];
+      const annualInteractions = [];
       let secondaryHeading = 'Luck pillars / 大运:';
 
       const s = col.stem.zh;
@@ -11410,6 +11526,17 @@
           checkSanHui(b, luckNatalBranches, secondaryInteractions);
           checkFullTriad(b, luckNatalBranches, secondaryInteractions);
         }
+
+        // 3. Annual Year Interactions (流年)
+        if (annualCol) {
+          comparePillars(col, [annualCol], annualInteractions);
+          const fullBranches = luckCol
+            ? [...natalBranches, luckCol.branch.zh, annualCol.branch.zh]
+            : [...natalBranches, annualCol.branch.zh];
+          checkSanXing(b, fullBranches, annualInteractions);
+          checkSanHui(b, fullBranches, annualInteractions);
+          checkFullTriad(b, fullBranches, annualInteractions);
+        }
       } else if (colType === 'annual') {
         // 1. Primary: Compare Annual Year against all 4 natal pillars
         comparePillars(col, allCols, primaryInteractions);
@@ -11473,6 +11600,7 @@
       return {
         primary: cleanList(primaryInteractions),
         secondary: cleanList(secondaryInteractions),
+        annual: cleanList(annualInteractions),
         secondaryHeading,
         natalInteractions: cleanList(primaryInteractions),
         luckInteractions: cleanList(secondaryInteractions)
