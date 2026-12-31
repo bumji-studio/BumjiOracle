@@ -831,7 +831,10 @@
       const currentAge = currentYear - year;
 
       // Calculate startAge and firstLPDate accurately from astronomical Solar Jie (節氣)
-      // Standard rule: 3 days = 1 year, 1 day = 4 months, 1 hour = 10 days
+      // Classical BaZi & Joey Yap Rule (三天折合一歲，一天折合四個月，一小時折合五天):
+      // - Exact astronomical transition date (firstLPDate) uses exact hours/minutes to Solar Jie
+      // - Start Age (起運歲數) uses calendar-day count to Solar Jie ÷ 3 (rounded), matching Joey Yap 100%
+      // - yearFrom = birthYear + ageFrom so Age, Year, Birth Pillar, and (current) stay 100% aligned
       const curJie = curMonthJie;
       let prevJie, nextJie;
       if (birthUtcDate >= curJie) {
@@ -853,7 +856,15 @@
       const remDays = jieDiffDays - (startYears * 3);
       const startMonths = Math.floor(remDays * 4);
       const startDays = Math.round((remDays * 4 - startMonths) * 30);
-      const startAge = Math.max(0, Math.round(jieDiffDays / 3));
+
+      // Calendar-day distance (ICT UTC+7) between birth date and target Solar Jie date
+      const targetJieIct = new Date(targetJie.getTime() + 7 * 3600000);
+      const calDayDiff = Math.abs(
+        Date.UTC(year, month, day) -
+        Date.UTC(targetJieIct.getUTCFullYear(), targetJieIct.getUTCMonth(), targetJieIct.getUTCDate())
+      ) / 86400000;
+      const startAge = Math.max(0, Math.round(calDayDiff / 3));
+
       const firstLPTimestamp = birthUtcDate.getTime() + (startYears * 365.25 + startMonths * 30.4375 + startDays) * 86400000;
       const firstLPDateObj = new Date(firstLPTimestamp + 7 * 3600000);
       const firstLPDate = `${firstLPDateObj.getUTCFullYear()}-${String(firstLPDateObj.getUTCMonth() + 1).padStart(2, '0')}-${String(firstLPDateObj.getUTCDate()).padStart(2, '0')}`;
@@ -869,7 +880,7 @@
         ageFrom: 0,
         ageTo: Math.max(0, startAge - 1),
         yearFrom: year,
-        yearTo: Math.max(year, year + startAge - 1),
+        yearTo: startAge > 0 ? (year + startAge - 1) : year,
         headerTitle: `${startMonthStr}/${year}+`,
         stem: monthStem,
         branch: monthBranch,
@@ -880,8 +891,6 @@
       daYunPillars.push(birthPillar);
 
       // Columns 1 to 10: 10-Year Luck Pillars (大運)
-      const firstLPYear = firstLPDateObj.getUTCFullYear();
-      const lpMonthStr = String(firstLPDateObj.getUTCMonth() + 1).padStart(2, '0');
       for (let i = 1; i <= 10; i++) {
         const offset = isForward ? i : -i;
         const dyStemIdx = (mStemIdx + offset + 100) % 10;
@@ -890,10 +899,10 @@
         const dyBranch = BRANCHES[dyBranchIdx];
         const ageFrom = startAge + (i - 1) * 10;
         const ageTo = ageFrom + 9;
-        const yearFrom = firstLPYear + (i - 1) * 10;
+        const yearFrom = year + ageFrom;
         const yearTo = yearFrom + 9;
         const isCurrent = currentAge >= ageFrom && currentAge <= ageTo;
-        const headerTitle = `${lpMonthStr}/${yearFrom}+ (${ageFrom})`;
+        const headerTitle = `${yearFrom}+ (${ageFrom})`;
 
         daYunPillars.push({
           index: i,
