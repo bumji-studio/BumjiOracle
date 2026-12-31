@@ -3417,6 +3417,7 @@
     toggleDaYunOrder: function () {
       this.daYunOrderRTL = !this.daYunOrderRTL;
       if (this.currentChart) {
+        this.renderAdvanceMasterPillars(this.currentChart);
         this.renderAdvanceDaYunMasterTable(this.currentChart);
         this.renderAdvanceAnnualMasterTable(this.currentChart, this.selectedYear);
         this.renderAdvanceMonthlyMasterTable(this.currentChart, this.selectedYear);
@@ -5953,13 +5954,19 @@
       const yearBranch = c.pillars.year.branch;
       const monthBranch = c.pillars.month.branch;
 
+      const activeDaYun = (c.daYunPillars && c.daYunPillars[this.selectedDaYunIndex])
+        || (c.daYunPillars && c.daYunPillars.find(d => d.isCurrent))
+        || (c.daYunPillars && c.daYunPillars[1])
+        || null;
+
       const columns = [
         { key: 'hour', title: 'เสายาม', subTitle: isUnknown ? 'ไม่ระบุเวลา' : (c.birthTimeString || '12:00'), pillar: c.pillars.hour, isUnknown },
         { key: 'day', title: 'เสาวัน', subTitle: String(new Date(c.birthDateString).getDate() || 1), pillar: c.pillars.day, isDM: true },
         { key: 'month', title: 'เสาเดือน', subTitle: String(new Date(c.birthDateString).getMonth() + 1 || 1), pillar: c.pillars.month },
         { key: 'year', title: 'เสาปี', subTitle: String(new Date(c.birthDateString).getFullYear() || 2026), pillar: c.pillars.year },
         ...(c.conceptionPillar ? [{ key: 'conception', title: 'เสาปฏิสนธิ', subTitle: 'Conception · 胎元', pillar: c.conceptionPillar, isAux: true }] : []),
-        ...(c.lifePalace ? [{ key: 'life', title: 'วังชะตา', subTitle: 'Life Palace · 命宮', pillar: c.lifePalace, isAux: true, isUnknown: !!c.lifePalace.isUnknown }] : [])
+        ...(c.lifePalace ? [{ key: 'life', title: 'วังชะตา', subTitle: 'Life Palace · 命宮', pillar: c.lifePalace, isAux: true, isUnknown: !!c.lifePalace.isUnknown }] : []),
+        ...(activeDaYun ? [{ key: 'dayun', title: 'เสาวัยจร', subTitle: `${activeDaYun.headerTitle || activeDaYun.ageRange} · 大運`, pillar: activeDaYun, isLuck: true }] : [])
       ];
       const xkDb = window.BaziXuanKongDaGuaDB || null;
 
@@ -5975,7 +5982,7 @@
             <tr>
               <th class="row-header-col">เสาชะตา</th>
               ${columns.map(col => `
-                <th class="col-header ${col.isDM ? 'th-day-master' : ''} ${col.isAux ? 'th-aux-pillar' : ''}">
+                <th class="col-header ${col.isDM ? 'th-day-master' : ''} ${col.isAux ? 'th-aux-pillar' : ''} ${col.isLuck ? 'th-luck-pillar' : ''}">
                   <div style="font-size: 13px; font-weight: 500; color: #0f172a;">${col.title}</div>
                   <div style="font-size: 10.5px; color: #64748b; font-weight: 400;">${col.subTitle}</div>
                 </th>
@@ -5991,7 +5998,7 @@
         const s = col.pillar.stem;
         const tg = col.isDM ? { zh: '日主', py: 'Day master', en: 'Self' } : (col.pillar.tenGod || { zh: '比肩', py: 'Friend', en: 'Friend' });
         return `
-                  <td class="${col.isAux ? 'td-aux-pillar' : ''}">
+                  <td class="${col.isAux ? 'td-aux-pillar' : ''} ${col.isLuck ? 'td-luck-pillar' : ''}">
                     <div class="bazi-stem-card ${col.isAux ? `aux-stem-card aux-el-${s.element}` : `stem-bg-${s.element}`}">
                       <div class="bazi-card-pinyin">${s.py}</div>
                       <div class="bazi-card-char">${s.zh}</div>
@@ -6012,7 +6019,7 @@
         const dh = this.getDominantHiddenStem(b.zh);
         const bTg = getTenGod(c.dayMaster, dh);
         return `
-                  <td class="${col.isAux ? 'td-aux-pillar' : ''}">
+                  <td class="${col.isAux ? 'td-aux-pillar' : ''} ${col.isLuck ? 'td-luck-pillar' : ''}">
                     <div class="bazi-branch-card ${col.isAux ? `aux-branch-card aux-el-${b.element}` : `branch-bg-${b.element}`}">
                       <div class="bazi-card-pinyin">${b.py}</div>
                       <div class="bazi-card-char">${b.zh}</div>
@@ -6031,7 +6038,7 @@
         if (col.isUnknown) return `<td><div class="basic-unknown-hour">-</div></td>`;
         const b = col.pillar.branch;
         return `
-                  <td>
+                  <td class="${col.isLuck ? 'td-luck-pillar' : ''}">
                     <div class="bazi-hhs-row">
                       ${orderHiddenStemsForDisplay(b.hidden).map(h => {
           const sObj = STEMS.find(s => s.zh === h.stem) || STEMS[0];
@@ -6060,7 +6067,7 @@
         const bIdx = BRANCHES.findIndex(b => b.zh === col.pillar.branch.zh);
         const ny = this.getNaYinDetail(sIdx, bIdx);
         return `
-                  <td>
+                  <td class="${col.isLuck ? 'td-luck-pillar' : ''}">
                     <div class="bazi-nayin-ribbon nayin-bg-${ny.element}" title="${ny.th}">
                       ${ny.en} (${ny.th})
                     </div>
@@ -6076,7 +6083,7 @@
         if (col.isUnknown) return `<td><div class="basic-unknown-hour">-</div></td>`;
         const p = this.get12LifeStage(c.dayMaster.zh, col.pillar.branch.zh);
         return `
-                  <td class="bazi-phase-cell">
+                  <td class="bazi-phase-cell ${col.isLuck ? 'td-luck-pillar' : ''}">
                     <div><strong>${p.order}. ${p.en}</strong></div>
                     <div style="color: #64748b;">${p.py} / ${p.zh} ${p.symbol}</div>
                   </td>
@@ -6091,7 +6098,7 @@
         if (col.isUnknown) return `<td><div class="basic-unknown-hour">-</div></td>`;
         const p = this.get12LifeStage(col.pillar.stem.zh, col.pillar.branch.zh);
         return `
-                  <td class="bazi-phase-cell">
+                  <td class="bazi-phase-cell ${col.isLuck ? 'td-luck-pillar' : ''}">
                     <div><strong>${p.order}. ${p.en}</strong></div>
                     <div style="color: #64748b;">${p.py} / ${p.zh} ${p.symbol}</div>
                   </td>
@@ -6106,7 +6113,7 @@
         if (col.isUnknown) return `<td><div class="basic-unknown-hour">-</div></td>`;
         const tg = col.isDM ? { zh: '日主', py: 'Day Master', th: 'ดิถีธาตุ (ตนเอง)' } : (col.pillar.tenGod || { zh: '比肩', py: 'Friend', th: 'สหาย' });
         return `
-                  <td style="text-align: center; font-size: 12px; font-weight: 700; color: #475569;">
+                  <td class="${col.isLuck ? 'td-luck-pillar' : ''}" style="text-align: center; font-size: 12px; font-weight: 700; color: #475569;">
                     <div>${tg.zh} (${tg.py})</div>
                     <div style="font-size: 11px; color: #7c3aed; font-weight: 600;">${tg.th}</div>
                   </td>
@@ -6128,7 +6135,7 @@
           monthBranch
         );
         return `
-                  <td class="bazi-stars-cell">
+                  <td class="bazi-stars-cell ${col.isLuck ? 'td-luck-pillar' : ''}">
                     ${stars.dmStars.length > 0 ? `
                       <div style="margin-bottom: 4px;">
                         <span style="color: #7c3aed; font-weight: 700;">★ DM:</span> ${stars.dmStars.join(', ')}
@@ -6150,9 +6157,9 @@
               <td class="row-header-col">Interactions<br><small style="font-size:10px; color:#94a3b8;">ภาคี/ชง/เฮ้ง/ไห่</small></td>
               ${columns.map(col => {
         if (col.isUnknown) return `<td><div class="basic-unknown-hour">-</div></td>`;
-        const inter = this.computeDetailedInteractions(col.pillar, natalCols, null, null, 'natal');
+        const inter = this.computeDetailedInteractions(col.pillar, natalCols, null, null, col.isLuck ? 'luck' : 'natal');
         return `
-                  <td class="bazi-interactions-cell ${col.isAux ? 'td-aux-pillar' : ''}">
+                  <td class="bazi-interactions-cell ${col.isAux ? 'td-aux-pillar' : ''} ${col.isLuck ? 'td-luck-pillar' : ''}">
                     ${inter.primary.length > 0 ? inter.primary.map(it => {
           const cls = this.getInteractionClass(it);
           const st = this.getInteractionStyle(it);
@@ -6160,7 +6167,7 @@
           const titleAttr = info ? `${info.title} - ${info.meaning}`.replace(/"/g, '&quot;') : '';
           const cleanIt = it.replace(/"/g, '&quot;');
           return `<div class="interaction-item ${cls}" style="${st}" data-interaction-text="${cleanIt}" title="${titleAttr}">${it}</div>`;
-        }).join('') : '<div style="color: #94a3b8; font-size: 11px;">- ไม่มีจุดปะทะในพื้นดวง -</div>'}
+        }).join('') : `<div style="color: #94a3b8; font-size: 11px;">${col.isLuck ? '- ไม่มีจุดปะทะกับพื้นดวง -' : '- ไม่มีจุดปะทะในพื้นดวง -'}</div>`}
                   </td>
                 `;
       }).join('')}
@@ -6173,7 +6180,7 @@
               ${columns.map(col => {
         if (col.isUnknown) return `<td><div class="basic-unknown-hour">-</div></td>`;
         const dg = xkDb.getDaGuaForPillar(col.pillar.stem.zh, col.pillar.branch.zh);
-        return `<td class="xk-td ${col.isAux ? 'td-aux-pillar' : ''}">${xkDb.renderHexagramGraphicHtml(dg)}</td>`;
+        return `<td class="xk-td ${col.isAux ? 'td-aux-pillar' : ''} ${col.isLuck ? 'td-luck-pillar' : ''}">${xkDb.renderHexagramGraphicHtml(dg)}</td>`;
       }).join('')}
             </tr>
 
@@ -6183,7 +6190,7 @@
               ${columns.map(col => {
         if (col.isUnknown) return `<td><div class="basic-unknown-hour">-</div></td>`;
         const dg = xkDb.getDaGuaForPillar(col.pillar.stem.zh, col.pillar.branch.zh);
-        return `<td class="xk-meta-td ${col.isAux ? 'td-aux-pillar' : ''}"><strong>${dg ? dg.group : '-'}</strong> ${dg ? `<span class="xk-meta-zh">(${dg.groupZh})</span>` : ''}</td>`;
+        return `<td class="xk-meta-td ${col.isAux ? 'td-aux-pillar' : ''} ${col.isLuck ? 'td-luck-pillar' : ''}"><strong>${dg ? dg.group : '-'}</strong> ${dg ? `<span class="xk-meta-zh">(${dg.groupZh})</span>` : ''}</td>`;
       }).join('')}
             </tr>
 
@@ -6193,7 +6200,7 @@
               ${columns.map(col => {
         if (col.isUnknown) return `<td><div class="basic-unknown-hour">-</div></td>`;
         const dg = xkDb.getDaGuaForPillar(col.pillar.stem.zh, col.pillar.branch.zh);
-        return `<td class="xk-meta-td xk-oog-td ${col.isAux ? 'td-aux-pillar' : ''}">${dg ? dg.outOfGua.join(' ') : '-'}</td>`;
+        return `<td class="xk-meta-td xk-oog-td ${col.isAux ? 'td-aux-pillar' : ''} ${col.isLuck ? 'td-luck-pillar' : ''}">${dg ? dg.outOfGua.join(' ') : '-'}</td>`;
       }).join('')}
             </tr>
 
@@ -6203,7 +6210,7 @@
               ${columns.map(col => {
         if (col.isUnknown) return `<td><div class="basic-unknown-hour">-</div></td>`;
         const dg = xkDb.getDaGuaForPillar(col.pillar.stem.zh, col.pillar.branch.zh);
-        return `<td class="xk-meta-td xk-family-td ${col.isAux ? 'td-aux-pillar' : ''}">${dg ? dg.families.map(f => `<div>${f}</div>`).join('') : '-'}</td>`;
+        return `<td class="xk-meta-td xk-family-td ${col.isAux ? 'td-aux-pillar' : ''} ${col.isLuck ? 'td-luck-pillar' : ''}">${dg ? dg.families.map(f => `<div>${f}</div>`).join('') : '-'}</td>`;
       }).join('')}
             </tr>
             ` : ''}
@@ -8757,6 +8764,7 @@
       this.renderDaYunCards();
       this.renderDaYunInterpretation();
       if (this.currentChart) {
+        this.renderAdvanceMasterPillars(this.currentChart);
         this.renderAdvanceDaYunMasterTable(this.currentChart);
         this.renderAdvanceAnnualMasterTable(this.currentChart, this.selectedYear);
         this.renderAdvanceMonthlyMasterTable(this.currentChart, this.selectedYear);
@@ -8840,6 +8848,7 @@
       this.renderAnnualAndMonthlyFortune();
       this.renderStructuresAndProfiles(this.currentChart, this.selectedYear);
       if (this.currentChart) {
+        this.renderAdvanceMasterPillars(this.currentChart);
         this.renderAdvanceDaYunMasterTable(this.currentChart);
         this.renderAdvanceAnnualMasterTable(this.currentChart, this.selectedYear);
         this.renderAdvanceMonthlyMasterTable(this.currentChart, this.selectedYear);
@@ -10370,6 +10379,10 @@
       if (lower.includes('branch conflict') || lower.includes('liu chong') || text.includes('冲') || text.includes('沖')) {
         return 'it-branch-conflict';
       }
+      // 7B. Stem Conflict (Xiang Ke / 天克) -> แดง
+      if (lower.includes('stem conflict') || lower.includes('xiang ke') || text.includes('天克')) {
+        return 'it-stem-conflict';
+      }
       // 6. Crash / Clash -> แดง
       if (lower.includes('crash') || lower.includes('clash') || lower.includes('相冲')) {
         return 'it-clash';
@@ -10429,6 +10442,10 @@
       // 7. Branch Conflict (Liu Chong / 冲 / 沖) -> แดงอ่อน
       if (lower.includes('branch conflict') || lower.includes('liu chong') || text.includes('冲') || text.includes('沖')) {
         return 'color: #f87171 !important; background: #fff5f5 !important; border: 1px solid #fecaca !important; border-left: 3.5px solid #fca5a5 !important;';
+      }
+      // 7B. Stem Conflict (Xiang Ke / 天克) -> แดง
+      if (lower.includes('stem conflict') || lower.includes('xiang ke') || text.includes('天克')) {
+        return 'color: #dc2626 !important; background: #fef2f2 !important; border: 1px solid #fecaca !important; border-left: 3.5px solid #ef4444 !important;';
       }
       // 6. Crash / Clash -> แดง
       if (lower.includes('crash') || lower.includes('clash') || lower.includes('相冲')) {
@@ -11288,7 +11305,7 @@
         const s = col.pillar.stem;
         const tg = col.isDM ? { zh: '日主', py: 'Day master', en: 'Self' } : (col.pillar.tenGod || { zh: '比肩', py: 'Friend', en: 'Friend' });
         return `
-                  <td class="${col.isAux ? 'td-aux-pillar' : ''}">
+                  <td class="${col.isAux ? 'td-aux-pillar' : ''} ${col.isLuck ? 'td-luck-pillar' : ''}">
                     <div class="bazi-stem-card ${col.isAux ? `aux-stem-card aux-el-${s.element}` : `stem-bg-${s.element}`}">
                       <div class="bazi-card-pinyin">${s.py}</div>
                       <div class="bazi-card-char">${s.zh}</div>
@@ -11308,7 +11325,7 @@
         const dh = this.getDominantHiddenStem(b.zh);
         const bTg = col.isDM ? getTenGod(c.dayMaster, dh) : getTenGod(c.dayMaster, dh);
         return `
-                  <td class="${col.isAux ? 'td-aux-pillar' : ''}">
+                  <td class="${col.isAux ? 'td-aux-pillar' : ''} ${col.isLuck ? 'td-luck-pillar' : ''}">
                     <div class="bazi-branch-card ${col.isAux ? `aux-branch-card aux-el-${b.element}` : `branch-bg-${b.element}`}">
                       <div class="bazi-card-pinyin">${b.py}</div>
                       <div class="bazi-card-char">${b.zh}</div>
@@ -11326,7 +11343,7 @@
               ${columns.map(col => {
         const b = col.pillar.branch;
         return `
-                  <td>
+                  <td class="${col.isLuck ? 'td-luck-pillar' : ''}">
                     <div class="bazi-hhs-row">
                       ${b.hidden.map(h => {
           const sObj = STEMS.find(s => s.zh === h.stem) || STEMS[0];
@@ -11354,7 +11371,7 @@
         const bIdx = BRANCHES.findIndex(b => b.zh === col.pillar.branch.zh);
         const ny = this.getNaYinDetail(sIdx, bIdx);
         return `
-                  <td>
+                  <td class="${col.isLuck ? 'td-luck-pillar' : ''}">
                     <div class="bazi-nayin-ribbon nayin-bg-${ny.element}" title="${ny.th}">
                       ${ny.en}
                     </div>
@@ -11384,7 +11401,7 @@
               ${columns.map(col => {
         const p = this.get12LifeStage(c.dayMaster.zh, col.pillar.branch.zh);
         return `
-                  <td class="bazi-phase-cell">
+                  <td class="bazi-phase-cell ${col.isLuck ? 'td-luck-pillar' : ''}">
                     <div><strong>${p.order}. ${p.en}</strong></div>
                     <div style="color: #64748b;">/ ${p.py} / ${p.zh} ${p.symbol}</div>
                   </td>
@@ -11398,7 +11415,7 @@
               ${columns.map(col => {
         const p = this.get12LifeStage(col.pillar.stem.zh, col.pillar.branch.zh);
         return `
-                  <td class="bazi-phase-cell">
+                  <td class="bazi-phase-cell ${col.isLuck ? 'td-luck-pillar' : ''}">
                     <div><strong>${p.order}. ${p.en}</strong></div>
                     <div style="color: #64748b;">/ ${p.py} / ${p.zh} ${p.symbol}</div>
                   </td>
@@ -11415,7 +11432,7 @@
         const kw = this.getKongWang(sIdx, bIdx);
         const isDPVoid = col.isNatal && !col.isDM && c.pillars.day && (this.getKongWang(STEMS.findIndex(s => s.zh === c.pillars.day.stem.zh), BRANCHES.findIndex(b => b.zh === c.pillars.day.branch.zh))[0].includes(col.pillar.branch.py));
         return `
-                  <td class="bazi-phase-cell">
+                  <td class="bazi-phase-cell ${col.isLuck ? 'td-luck-pillar' : ''}">
                     <div>${kw[0]}</div>
                     ${isDPVoid ? '<div style="color: #dc2626; font-weight: 600; font-size: 10px;">★ ติดวันว่าง (Day Void)</div>' : ''}
                   </td>
@@ -11436,7 +11453,7 @@
           monthBranch
         );
         return `
-                  <td class="bazi-stars-cell">
+                  <td class="bazi-stars-cell ${col.isLuck ? 'td-luck-pillar' : ''}">
                     <div style="font-weight: 700; color: #475569; margin-bottom: 2px;">Symbolic stars / 神煞:</div>
                     ${stars.dmStars.length > 0 ? `
                       <div style="margin-bottom: 4px;">

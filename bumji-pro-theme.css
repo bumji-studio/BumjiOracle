@@ -4361,6 +4361,17 @@ p,
   background: #fcfcfd !important;
 }
 
+#baziAppView .th-luck-pillar {
+  background: #fffbeb !important;
+  border-left: 2px solid #d97706 !important;
+  border-top: 2px solid #d97706 !important;
+}
+
+#baziAppView .td-luck-pillar {
+  background: #fffdf7 !important;
+  border-left: 2px solid #fde68a !important;
+}
+
 #baziAppView .aux-stem-card,
 #baziAppView .aux-branch-card {
   background: #ffffff !important;
