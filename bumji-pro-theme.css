@@ -5024,14 +5024,35 @@ p,
 }
 
 .fs-ts-pill {
-  font-size: 10.5px;
-  font-weight: 400;
-  padding: 1px 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 2px 7px;
   border: 1px solid;
 }
 
 .fs-ts-pill strong {
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
   font-weight: 600;
+}
+
+.fs-ts-annual {
+  border-width: 1.5px;
+}
+
+.fs-insp-time-highlight {
+  border-left: 3px solid #0b1026 !important;
+  background: #fafbff !important;
+}
+
+.fs-insp-time-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
 }
 
 .fs-aff-tags {

@@ -1019,7 +1019,9 @@
               <div class="fs-toolbar-strip">
                 <div class="fs-toolbar-group">
                   <label class="fs-inline-label">ปีจร:</label>
+                  <button type="button" id="fsOverlayPrevYear" class="fs-btn-icon" title="ปีก่อนหน้า">‹</button>
                   <select id="fsOverlayYearSelect" class="fs-compact-select"></select>
+                  <button type="button" id="fsOverlayNextYear" class="fs-btn-icon" title="ปีถัดไป">›</button>
                   <label class="fs-inline-label">เดือนจร:</label>
                   <select id="fsOverlayMonthSelect" class="fs-compact-select">
                     ${SOLAR_MONTHS.map(m => `<option value="${m.idx}">${esc(m.nameTh)}</option>`).join('')}
@@ -1285,14 +1287,27 @@
       const overlayYear = document.getElementById('fsOverlayYearSelect');
       const annualYear = document.getElementById('fsAnnualYearSelect');
       const syncYear = (val) => {
-        this.state.solarYear = parseInt(val, 10) || 2026;
+        const parsed = parseInt(val, 10);
+        if (!isNaN(parsed)) {
+          this.state.solarYear = Math.max(1984, Math.min(2043, parsed));
+        }
         if (overlayYear) overlayYear.value = String(this.state.solarYear);
         if (annualYear) annualYear.value = String(this.state.solarYear);
         this.renderNatalTab();
         this.renderAnnualTab();
       };
-      if (overlayYear) overlayYear.addEventListener('change', e => syncYear(e.target.value));
-      if (annualYear) annualYear.addEventListener('change', e => syncYear(e.target.value));
+      if (overlayYear) {
+        overlayYear.addEventListener('change', e => syncYear(e.target.value));
+        overlayYear.addEventListener('input', e => syncYear(e.target.value));
+      }
+      if (annualYear) {
+        annualYear.addEventListener('change', e => syncYear(e.target.value));
+        annualYear.addEventListener('input', e => syncYear(e.target.value));
+      }
+      const ovPrevBtn = document.getElementById('fsOverlayPrevYear');
+      const ovNextBtn = document.getElementById('fsOverlayNextYear');
+      if (ovPrevBtn) ovPrevBtn.addEventListener('click', () => syncYear(this.state.solarYear - 1));
+      if (ovNextBtn) ovNextBtn.addEventListener('click', () => syncYear(this.state.solarYear + 1));
 
       const overlayMonth = document.getElementById('fsOverlayMonthSelect');
       const annualMonth = document.getElementById('fsAnnualMonthSelect');
@@ -1487,9 +1502,9 @@
             <div class="fs-kpi-note">${esc(PALACES[chart.facingMtn.palace].dirTh)} (${PALACES[chart.facingMtn.palace].gua}) · ดาวน้ำ ${chart.fCenter} ${chart.fDir > 0 ? 'เดินหน้า' : 'เดินถอย'}</div>
           </div>
           <div class="fs-kpi-box fs-kpi-${chart.pattern.tone}">
-            <div class="fs-kpi-label">รูปแบบผังหลัก (格局)</div>
+            <div class="fs-kpi-label">รูปแบบผังหลัก &amp; ปีจรที่เลือก</div>
             <div class="fs-kpi-val">${esc(chart.pattern.th)}</div>
-            <div class="fs-kpi-note">${clientKua ? `เจ้าบ้าน: ${esc(clientKua.clientName)} (${esc(clientKua.nameTh)})` : `ปีจร ${annual.gz.yearBE} (${annual.gz.zh}) · ดาว ${annual.center} กลางบ้าน`}</div>
+            <div class="fs-kpi-note">ปีจร <strong>${annual.gz.yearBE} (${annual.gz.zh})</strong> · ดาว <strong>${annual.center}</strong> กลางบ้าน · อู่หวง ${esc(annual.afflictions.fiveYellow.dirTh)}${clientKua ? ` · เจ้าบ้าน: ${esc(clientKua.clientName)} (กั้ว ${clientKua.kua})` : ''}</div>
           </div>
         `;
       }
@@ -1577,8 +1592,8 @@
 
               <div class="fs-cell-bottom">
                 <div class="fs-time-stars">
-                  ${this.state.showAnnualOverlay ? `<span class="fs-ts-pill fs-ts-annual ${this.getStarToneClass(aStar)}" title="ดาวจรประจำปี ${annual.gz.yearBE}">ปี <strong>${aStar}</strong></span>` : ''}
-                  ${this.state.showMonthlyOverlay ? `<span class="fs-ts-pill fs-ts-monthly ${this.getStarToneClass(mthStar)}" title="ดาวจร${monthly.monthMeta.nameTh}">เดือน <strong>${mthStar}</strong></span>` : ''}
+                  ${this.state.showAnnualOverlay ? `<span class="fs-ts-pill fs-ts-annual ${this.getStarToneClass(aStar)}" title="ดาวจรประจำปี พ.ศ. ${annual.gz.yearBE} (${annual.gz.zh}): ดาว ${aStar} ${STARS[aStar].nameTh}">ปี ${String(annual.gz.yearBE).slice(-2)}: <strong>${aStar}</strong></span>` : ''}
+                  ${this.state.showMonthlyOverlay ? `<span class="fs-ts-pill fs-ts-monthly ${this.getStarToneClass(mthStar)}" title="ดาวจร${monthly.monthMeta.nameTh}: ดาว ${mthStar} ${STARS[mthStar].nameTh}">เดือน: <strong>${mthStar}</strong></span>` : ''}
                 </div>
                 <div class="fs-aff-tags">
                   ${affs.map(af => `<span class="fs-aff-pill fs-aff-${af.code.toLowerCase()}">${af.zh}</span>`).join('')}
@@ -1646,6 +1661,10 @@
         }
       }
 
+      const annFacingCombo = COMBO_81[`${cell.facingStar}-${aStarNum}`] || null;
+      const annMtnCombo = COMBO_81[`${cell.mountainStar}-${aStarNum}`] || null;
+      const annMonCombo = COMBO_81[`${aStarNum}-${mthStarNum}`] || null;
+
       el.innerHTML = `
         <div class="fs-insp-header">
           <div>
@@ -1659,6 +1678,21 @@
         </div>
 
         <div class="fs-insp-section">
+          <div class="fs-insp-sec-title">ดาวจรที่เข้ามาในทิศนี้ · ปี พ.ศ. ${annual.gz.yearBE} (${annual.gz.zh}) · ${esc(monthly.monthMeta.nameTh)}</div>
+          <div class="fs-insp-time-box fs-insp-time-highlight">
+            <div class="fs-insp-time-badges">
+              <span class="fs-ts-pill fs-ts-annual ${this.getStarToneClass(aStarNum)}">ดาวปีจร ${annual.gz.yearBE}: <strong>${aStar.num} ${aStar.zh}</strong> (ธาตุ${aStar.element})</span>
+              <span class="fs-ts-pill fs-ts-monthly ${this.getStarToneClass(mthStarNum)}">ดาวเดือนจร: <strong>${mthStar.num} ${mthStar.zh}</strong></span>
+            </div>
+            <div><strong>สถานะดาวปีจร ${aStar.num}:</strong> ${esc(aStar.p9Status)}</div>
+            ${annFacingCombo ? `<div><strong>ดาวน้ำ (${cell.facingStar}) × ดาวปีจร (${aStarNum}):</strong> ${esc(annFacingCombo.title)} — ${esc(annFacingCombo.summary)}</div>` : ''}
+            ${annMtnCombo && cell.mountainStar !== cell.facingStar ? `<div><strong>ดาวภูเขา (${cell.mountainStar}) × ดาวปีจร (${aStarNum}):</strong> ${esc(annMtnCombo.title)}</div>` : ''}
+            ${annMonCombo ? `<div><strong>คู่ปี–เดือน (${aStarNum}×${mthStarNum}):</strong> ${esc(annMonCombo.title)}</div>` : ''}
+            ${affs.length ? `<div class="fs-insp-aff-warn"><i class="fa-solid fa-triangle-exclamation"></i> <strong>ทิศต้องห้ามปี ${annual.gz.yearBE}:</strong> ${affs.map(a => `${a.zh} ${a.th}`).join(' · ')} — ห้ามขุดเจาะ ตอกตะปู หรือรีโนเวท</div>` : ''}
+          </div>
+        </div>
+
+        <div class="fs-insp-section">
           <div class="fs-insp-sec-title">คำพยากรณ์คู่ดาวประจำบ้าน (ดาวภูเขา ${cell.mountainStar} × ดาวน้ำ ${cell.facingStar})</div>
           <div class="fs-insp-combo-card fs-combo-tone-${cell.combo.tone}">
             <div class="fs-insp-combo-title">${esc(cell.combo.title)}</div>
@@ -1667,7 +1701,7 @@
         </div>
 
         <div class="fs-insp-section">
-          <div class="fs-insp-sec-title">ความหมายแยกตามตำแหน่งดาวในทิศนี้</div>
+          <div class="fs-insp-sec-title">ความหมายแยกตามตำแหน่งดาวประจำบ้าน (ยุค ${chart.period})</div>
           <div class="fs-insp-star-list">
             <div class="fs-insp-star-item">
               <span class="fs-insp-star-dot ${this.getStarToneClass(mStar.num)}">${mStar.num}</span>
@@ -1690,15 +1724,6 @@
                 <div class="fs-insp-star-note">โครงสร้างพลังงานพื้นฐานประจำยุค ${chart.period}</div>
               </div>
             </div>
-          </div>
-        </div>
-
-        <div class="fs-insp-section">
-          <div class="fs-insp-sec-title">ดาวจรที่เข้ามาในทิศนี้ (ปี ${annual.gz.yearBE} · ${esc(monthly.monthMeta.nameTh)})</div>
-          <div class="fs-insp-time-box">
-            <div><strong>ดาวปีจร ${aStar.num} (${aStar.zh} · ธาตุ${aStar.element}):</strong> ${esc(aStar.p9Status)}</div>
-            <div><strong>ดาวเดือนจร ${mthStar.num} (${mthStar.zh} · ธาตุ${mthStar.element}):</strong> คู่ปี-เดือน (${aStarNum}-${mthStarNum}) → ${esc((COMBO_81[`${aStarNum}-${mthStarNum}`] || {}).title || '')}</div>
-            ${affs.length ? `<div class="fs-insp-aff-warn"><i class="fa-solid fa-triangle-exclamation"></i> <strong>ทิศต้องห้ามประจำปี:</strong> ${affs.map(a => `${a.zh} ${a.th}`).join(' · ')} — ห้ามขุดเจาะ ตอกตะปู หรือรีโนเวทในทิศนี้ในปี ${annual.gz.yearBE}</div>` : ''}
           </div>
         </div>
 
