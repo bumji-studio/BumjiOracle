@@ -869,8 +869,9 @@
       period: 9,
       facingDeg: 180, // Default: Facing 午 South (Sitting 子 North)
       orientation: 'south_top', // 'south_top' | 'north_top'
+      timeMode: 'annual_only', // 'annual_only' | 'annual_monthly'
       showAnnualOverlay: true,
-      showMonthlyOverlay: true,
+      showMonthlyOverlay: false,
       solarYear: 2026,
       solarMonthIdx: 11,
       selectedPalaceId: 9, // Default inspect Facing Palace
@@ -1018,22 +1019,20 @@
               <!-- Secondary Controls Bar -->
               <div class="fs-toolbar-strip">
                 <div class="fs-toolbar-group">
+                  <div class="fs-mode-segmented" role="group" aria-label="โหมดคำนวณดาวจร">
+                    <button type="button" class="fs-mode-pill ${this.state.timeMode === 'annual_only' ? 'active' : ''}" data-fs-time-mode="annual_only">เฉพาะปีจร</button>
+                    <button type="button" class="fs-mode-pill ${this.state.timeMode === 'annual_monthly' ? 'active' : ''}" data-fs-time-mode="annual_monthly">ปีจร + เดือนจร</button>
+                  </div>
                   <label class="fs-inline-label">ปีจร:</label>
                   <button type="button" id="fsOverlayPrevYear" class="fs-btn-icon" title="ปีก่อนหน้า">‹</button>
                   <select id="fsOverlayYearSelect" class="fs-compact-select"></select>
                   <button type="button" id="fsOverlayNextYear" class="fs-btn-icon" title="ปีถัดไป">›</button>
-                  <label class="fs-inline-label">เดือนจร:</label>
-                  <select id="fsOverlayMonthSelect" class="fs-compact-select">
-                    ${SOLAR_MONTHS.map(m => `<option value="${m.idx}">${esc(m.nameTh)}</option>`).join('')}
-                  </select>
-                  <label class="fs-check-pill">
-                    <input type="checkbox" id="fsToggleAnnual" ${this.state.showAnnualOverlay ? 'checked' : ''}>
-                    <span>แสดงดาวปีจร</span>
-                  </label>
-                  <label class="fs-check-pill">
-                    <input type="checkbox" id="fsToggleMonthly" ${this.state.showMonthlyOverlay ? 'checked' : ''}>
-                    <span>แสดงดาวเดือนจร</span>
-                  </label>
+                  <span class="fs-month-picker-wrap ${this.state.timeMode === 'annual_only' ? 'hidden' : ''}" id="fsOverlayMonthWrap">
+                    <label class="fs-inline-label">เดือนจร:</label>
+                    <select id="fsOverlayMonthSelect" class="fs-compact-select">
+                      ${SOLAR_MONTHS.map(m => `<option value="${m.idx}">${esc(m.nameTh)}</option>`).join('')}
+                    </select>
+                  </span>
                 </div>
 
                 <div class="fs-toolbar-group">
@@ -1075,18 +1074,24 @@
             <div class="fs-controls-card">
               <div class="fs-toolbar-strip" style="border-top:none; padding-top:0; margin-top:0;">
                 <div class="fs-toolbar-group">
-                  <label class="fs-inline-label">เลือกปีที่ต้องการดู:</label>
+                  <div class="fs-mode-segmented" role="group" aria-label="โหมดคำนวณดาวจร">
+                    <button type="button" class="fs-mode-pill ${this.state.timeMode === 'annual_only' ? 'active' : ''}" data-fs-time-mode="annual_only">เฉพาะปีจร</button>
+                    <button type="button" class="fs-mode-pill ${this.state.timeMode === 'annual_monthly' ? 'active' : ''}" data-fs-time-mode="annual_monthly">ปีจร + เดือนจร</button>
+                  </div>
+                  <label class="fs-inline-label">เลือกปีจร:</label>
                   <button type="button" id="fsAnnualPrevYear" class="fs-btn-icon" title="ปีก่อนหน้า">‹</button>
                   <select id="fsAnnualYearSelect" class="fs-compact-select"></select>
                   <button type="button" id="fsAnnualNextYear" class="fs-btn-icon" title="ปีถัดไป">›</button>
-                  <label class="fs-inline-label" style="margin-left:8px;">เดือนจีน (สารทฤดูกาล):</label>
-                  <select id="fsAnnualMonthSelect" class="fs-compact-select">
-                    ${SOLAR_MONTHS.map(m => `<option value="${m.idx}">${esc(m.nameTh)} · ${esc(m.approx)}</option>`).join('')}
-                  </select>
+                  <span class="fs-month-picker-wrap ${this.state.timeMode === 'annual_only' ? 'hidden' : ''}" id="fsAnnualMonthWrap">
+                    <label class="fs-inline-label" style="margin-left:6px;">เดือนจีน:</label>
+                    <select id="fsAnnualMonthSelect" class="fs-compact-select">
+                      ${SOLAR_MONTHS.map(m => `<option value="${m.idx}">${esc(m.nameTh)} · ${esc(m.approx)}</option>`).join('')}
+                    </select>
+                  </span>
                 </div>
                 <div class="fs-toolbar-group">
                   <button type="button" id="fsAnnualNowBtn" class="fs-btn-outline">
-                    <i class="fa-solid fa-rotate-right"></i> ปี-เดือนปัจจุบัน
+                    <i class="fa-solid fa-rotate-right"></i> ปีปัจจุบัน
                   </button>
                 </div>
               </div>
@@ -1094,7 +1099,7 @@
 
             <div id="fsAnnualAfflictionsCards" class="fs-afflictions-grid"></div>
 
-            <div class="fs-annual-boards-row">
+            <div id="fsAnnualBoardsRow" class="fs-annual-boards-row ${this.state.timeMode === 'annual_only' ? 'is-annual-only' : ''}">
               <div class="fs-card">
                 <div class="fs-card-head">
                   <div>
@@ -1105,7 +1110,7 @@
                 <div id="fsAnnualOnlyGrid" class="fs-loshu-grid fs-loshu-compact"></div>
               </div>
 
-              <div class="fs-card">
+              <div id="fsMonthlyBoardCard" class="fs-card ${this.state.timeMode === 'annual_only' ? 'hidden' : ''}">
                 <div class="fs-card-head">
                   <div>
                     <h3 id="fsMonthlyBoardTitle">ผังดาวจรประจำเดือน (流月飛星)</h3>
@@ -1318,24 +1323,40 @@
         this.renderNatalTab();
         this.renderAnnualTab();
       };
-      if (overlayMonth) overlayMonth.addEventListener('change', e => syncMonth(e.target.value));
-      if (annualMonth) annualMonth.addEventListener('change', e => syncMonth(e.target.value));
-
-      const toggleAnn = document.getElementById('fsToggleAnnual');
-      if (toggleAnn) {
-        toggleAnn.addEventListener('change', (e) => {
-          this.state.showAnnualOverlay = e.target.checked;
-          this.renderNatalTab();
-        });
+      if (overlayMonth) {
+        overlayMonth.addEventListener('change', e => syncMonth(e.target.value));
+        overlayMonth.addEventListener('input', e => syncMonth(e.target.value));
+      }
+      if (annualMonth) {
+        annualMonth.addEventListener('change', e => syncMonth(e.target.value));
+        annualMonth.addEventListener('input', e => syncMonth(e.target.value));
       }
 
-      const toggleMon = document.getElementById('fsToggleMonthly');
-      if (toggleMon) {
-        toggleMon.addEventListener('change', (e) => {
-          this.state.showMonthlyOverlay = e.target.checked;
-          this.renderNatalTab();
+      // Sync Annual-only vs Annual+Monthly calculation mode across Tab 1 & Tab 2
+      const setTimeMode = (mode) => {
+        const isWithMonth = mode === 'annual_monthly';
+        this.state.timeMode = isWithMonth ? 'annual_monthly' : 'annual_only';
+        this.state.showAnnualOverlay = true;
+        this.state.showMonthlyOverlay = isWithMonth;
+
+        root.querySelectorAll('.fs-mode-pill[data-fs-time-mode]').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-fs-time-mode') === this.state.timeMode);
         });
-      }
+        const ovMWrap = document.getElementById('fsOverlayMonthWrap');
+        const anMWrap = document.getElementById('fsAnnualMonthWrap');
+        const mCard = document.getElementById('fsMonthlyBoardCard');
+        const boardsRow = document.getElementById('fsAnnualBoardsRow');
+        if (ovMWrap) ovMWrap.classList.toggle('hidden', !isWithMonth);
+        if (anMWrap) anMWrap.classList.toggle('hidden', !isWithMonth);
+        if (mCard) mCard.classList.toggle('hidden', !isWithMonth);
+        if (boardsRow) boardsRow.classList.toggle('is-annual-only', !isWithMonth);
+
+        this.renderNatalTab();
+        this.renderAnnualTab();
+      };
+      root.querySelectorAll('.fs-mode-pill[data-fs-time-mode]').forEach(btn => {
+        btn.addEventListener('click', () => setTimeMode(btn.getAttribute('data-fs-time-mode')));
+      });
 
       const orientBtn = document.getElementById('fsOrientationToggleBtn');
       if (orientBtn) {
@@ -1661,9 +1682,10 @@
         }
       }
 
+      const showMonthly = this.state.timeMode === 'annual_monthly' && this.state.showMonthlyOverlay;
       const annFacingCombo = COMBO_81[`${cell.facingStar}-${aStarNum}`] || null;
       const annMtnCombo = COMBO_81[`${cell.mountainStar}-${aStarNum}`] || null;
-      const annMonCombo = COMBO_81[`${aStarNum}-${mthStarNum}`] || null;
+      const annMonCombo = showMonthly ? (COMBO_81[`${aStarNum}-${mthStarNum}`] || null) : null;
 
       el.innerHTML = `
         <div class="fs-insp-header">
@@ -1678,16 +1700,16 @@
         </div>
 
         <div class="fs-insp-section">
-          <div class="fs-insp-sec-title">ดาวจรที่เข้ามาในทิศนี้ · ปี พ.ศ. ${annual.gz.yearBE} (${annual.gz.zh}) · ${esc(monthly.monthMeta.nameTh)}</div>
+          <div class="fs-insp-sec-title">ดาวจรที่เข้ามาในทิศนี้ · ปี พ.ศ. ${annual.gz.yearBE} (${annual.gz.zh})${showMonthly ? ` · ${esc(monthly.monthMeta.nameTh)}` : ' (ดูเฉพาะปีจร)'}</div>
           <div class="fs-insp-time-box fs-insp-time-highlight">
             <div class="fs-insp-time-badges">
               <span class="fs-ts-pill fs-ts-annual ${this.getStarToneClass(aStarNum)}">ดาวปีจร ${annual.gz.yearBE}: <strong>${aStar.num} ${aStar.zh}</strong> (ธาตุ${aStar.element})</span>
-              <span class="fs-ts-pill fs-ts-monthly ${this.getStarToneClass(mthStarNum)}">ดาวเดือนจร: <strong>${mthStar.num} ${mthStar.zh}</strong></span>
+              ${showMonthly ? `<span class="fs-ts-pill fs-ts-monthly ${this.getStarToneClass(mthStarNum)}">ดาวเดือนจร: <strong>${mthStar.num} ${mthStar.zh}</strong></span>` : ''}
             </div>
             <div><strong>สถานะดาวปีจร ${aStar.num}:</strong> ${esc(aStar.p9Status)}</div>
             ${annFacingCombo ? `<div><strong>ดาวน้ำ (${cell.facingStar}) × ดาวปีจร (${aStarNum}):</strong> ${esc(annFacingCombo.title)} — ${esc(annFacingCombo.summary)}</div>` : ''}
             ${annMtnCombo && cell.mountainStar !== cell.facingStar ? `<div><strong>ดาวภูเขา (${cell.mountainStar}) × ดาวปีจร (${aStarNum}):</strong> ${esc(annMtnCombo.title)}</div>` : ''}
-            ${annMonCombo ? `<div><strong>คู่ปี–เดือน (${aStarNum}×${mthStarNum}):</strong> ${esc(annMonCombo.title)}</div>` : ''}
+            ${showMonthly && annMonCombo ? `<div><strong>คู่ปี–เดือน (${aStarNum}×${mthStarNum}):</strong> ${esc(annMonCombo.title)}</div>` : ''}
             ${affs.length ? `<div class="fs-insp-aff-warn"><i class="fa-solid fa-triangle-exclamation"></i> <strong>ทิศต้องห้ามปี ${annual.gz.yearBE}:</strong> ${affs.map(a => `${a.zh} ${a.th}`).join(' · ')} — ห้ามขุดเจาะ ตอกตะปู หรือรีโนเวท</div>` : ''}
           </div>
         </div>
@@ -1842,7 +1864,8 @@
         }).join('');
       }
 
-      // 4. 12-Month Matrix Table
+      // 4. 12-Month Matrix Table (highlight selected month only in annual_monthly mode)
+      const isWithMonth = this.state.timeMode === 'annual_monthly';
       const mTitle = document.getElementById('fsMatrixTitle');
       if (mTitle) mTitle.textContent = `ตารางสรุปดาวจรรายเดือนตลอด 12 เดือนจีน — ปี พ.ศ. ${annual.gz.yearBE} (${annual.gz.zh})`;
 
@@ -1860,7 +1883,7 @@
             <tbody>
               ${SOLAR_MONTHS.map(sm => {
                 const mc = getMonthlyChart(annual.solarYear, sm.idx);
-                const isCur = sm.idx === this.state.solarMonthIdx;
+                const isCur = isWithMonth && sm.idx === this.state.solarMonthIdx;
                 return `
                   <tr class="${isCur ? 'fs-matrix-active-row' : ''}">
                     <td class="fs-matrix-month-col">

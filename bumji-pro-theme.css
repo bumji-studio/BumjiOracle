@@ -5055,6 +5055,59 @@ p,
   margin-bottom: 6px;
 }
 
+.fs-mode-segmented {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  padding: 2px;
+  gap: 2px;
+}
+
+.fs-mode-pill {
+  height: 28px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: #475569;
+  font-family: 'Prompt', sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.fs-mode-pill:hover {
+  background: #ffffff;
+  color: #0b1026;
+}
+
+.fs-mode-pill.active {
+  background: #0b1026;
+  color: #ffffff;
+}
+
+.fs-month-picker-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fs-month-picker-wrap.hidden {
+  display: none !important;
+}
+
+.fs-annual-boards-row.is-annual-only {
+  grid-template-columns: minmax(0, 680px);
+  justify-content: center;
+}
+
+#fsMonthlyBoardCard.hidden {
+  display: none !important;
+}
+
 .fs-aff-tags {
   display: flex;
   gap: 3px;
