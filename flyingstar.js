@@ -53,8 +53,12 @@
   // Standard 3x3 Grid Layouts
   // South-at-Top (Traditional Luopan / Lo Shu): [4,9,2], [3,5,7], [8,1,6]
   // North-at-Top (Architectural Floor Plan):    [6,1,8], [7,5,3], [2,9,4]
+  // East-at-Top (90° CCW from North-Top):       [8,3,4], [1,5,9], [6,7,2]
+  // West-at-Top (90° CW from North-Top):        [2,7,6], [9,5,1], [4,3,8]
   const GRID_SOUTH_TOP = [4, 9, 2, 3, 5, 7, 8, 1, 6];
   const GRID_NORTH_TOP = [6, 1, 8, 7, 5, 3, 2, 9, 4];
+  const GRID_EAST_TOP  = [8, 3, 4, 1, 5, 9, 6, 7, 2];
+  const GRID_WEST_TOP  = [2, 7, 6, 9, 5, 1, 4, 3, 8];
 
   // Lo Shu Flight Sequence (starting from Center 5 -> 6 -> 7 -> 8 -> 9 -> 1 -> 2 -> 3 -> 4)
   const FLIGHT_ORDER = [5, 6, 7, 8, 9, 1, 2, 3, 4];
@@ -1392,6 +1396,8 @@
     SOLAR_MONTHS,
     GRID_SOUTH_TOP,
     GRID_NORTH_TOP,
+    GRID_EAST_TOP,
+    GRID_WEST_TOP,
     KUA_DIRECTIONS,
     MANSION_META,
     normalizeDeg,
@@ -1626,9 +1632,15 @@
                 </div>
 
                 <div class="fs-toolbar-group">
-                  <button type="button" id="fsOrientationToggleBtn" class="fs-btn-outline" title="สลับมุมมองทิศใต้ด้านบน (แบบลั่วซู) หรือ ทิศเหนือด้านบน (แบบแปลนบ้าน)">
-                    <i class="fa-solid fa-compass"></i> <span id="fsOrientationLabel">ทิศใต้ด้านบน (ลั่วซู)</span>
-                  </button>
+                  <div class="fs-orient-control">
+                    <span class="fs-inline-label"><i class="fa-solid fa-compass"></i> ทิศผัง:</span>
+                    <div class="fs-mode-segmented" role="group" aria-label="ปรับทิศแผนผัง">
+                      <button type="button" class="fs-mode-pill ${this.state.orientation === 'south_top' ? 'active' : ''}" data-fs-orient="south_top" title="แบบลั่วซู: ทิศใต้อยู่บน ทิศเหนืออยู่ล่าง">ใต้อยู่บน</button>
+                      <button type="button" class="fs-mode-pill ${this.state.orientation === 'north_top' ? 'active' : ''}" data-fs-orient="north_top" title="แบบแปลนบ้าน: ทิศใต้อยู่ล่าง ทิศเหนืออยู่บน">ใต้อยู่ล่าง</button>
+                      <button type="button" class="fs-mode-pill ${this.state.orientation === 'east_top' ? 'active' : ''}" data-fs-orient="east_top" title="หมุนทิศตะวันออกไว้ด้านบน">ตอ.บน</button>
+                      <button type="button" class="fs-mode-pill ${this.state.orientation === 'west_top' ? 'active' : ''}" data-fs-orient="west_top" title="หมุนทิศตะวันตกไว้ด้านบน">ตต.บน</button>
+                    </div>
+                  </div>
                   <button type="button" id="fsSaveHouseBtn" class="fs-btn-primary">
                     <i class="fa-solid fa-bookmark"></i> บันทึกผังบ้าน
                   </button>
@@ -1696,10 +1708,19 @@
 
             <!-- 9-ZONE HEATMAP (GOOD / MIXED / DANGER) -->
             <div class="fs-card" style="margin-top:14px;">
-              <div class="fs-card-head">
+              <div class="fs-card-head fs-ref-combo-head">
                 <div>
                   <h3 id="fsCompareMapTitle">แผนผังเทียบ 9 โซน (ผังบ้าน × ดาวจร)</h3>
                   <p id="fsCompareMapSub">คลิกที่โซนใดก็ได้เพื่อเลื่อนดูรายละเอียดการจับคู่ ปะทะ และส่งเสริมด้านล่าง</p>
+                </div>
+                <div class="fs-orient-control">
+                  <span class="fs-inline-label"><i class="fa-solid fa-compass"></i> ปรับทิศผัง:</span>
+                  <div class="fs-mode-segmented" role="group" aria-label="ปรับทิศแผนผังเทียบ">
+                    <button type="button" class="fs-mode-pill ${this.state.orientation === 'south_top' ? 'active' : ''}" data-fs-orient="south_top" title="แบบลั่วซู: ทิศใต้อยู่บน ทิศเหนืออยู่ล่าง">ใต้อยู่บน</button>
+                    <button type="button" class="fs-mode-pill ${this.state.orientation === 'north_top' ? 'active' : ''}" data-fs-orient="north_top" title="แบบแปลนบ้าน: ทิศใต้อยู่ล่าง ทิศเหนืออยู่บน">ใต้อยู่ล่าง (เหนือบน)</button>
+                    <button type="button" class="fs-mode-pill ${this.state.orientation === 'east_top' ? 'active' : ''}" data-fs-orient="east_top" title="หมุนทิศตะวันออกไว้ด้านบน">ตอ.บน</button>
+                    <button type="button" class="fs-mode-pill ${this.state.orientation === 'west_top' ? 'active' : ''}" data-fs-orient="west_top" title="หมุนทิศตะวันตกไว้ด้านบน">ตต.บน</button>
+                  </div>
                 </div>
               </div>
               <div id="fsCompareHeatmapGrid" class="fs-loshu-grid fs-compare-heatmap"></div>
@@ -1744,6 +1765,15 @@
                   </span>
                 </div>
                 <div class="fs-toolbar-group">
+                  <div class="fs-orient-control">
+                    <span class="fs-inline-label"><i class="fa-solid fa-compass"></i> ทิศผัง:</span>
+                    <div class="fs-mode-segmented" role="group" aria-label="ปรับทิศแผนผังดาวจร">
+                      <button type="button" class="fs-mode-pill ${this.state.orientation === 'south_top' ? 'active' : ''}" data-fs-orient="south_top" title="แบบลั่วซู: ทิศใต้อยู่บน ทิศเหนืออยู่ล่าง">ใต้อยู่บน</button>
+                      <button type="button" class="fs-mode-pill ${this.state.orientation === 'north_top' ? 'active' : ''}" data-fs-orient="north_top" title="แบบแปลนบ้าน: ทิศใต้อยู่ล่าง ทิศเหนืออยู่บน">ใต้อยู่ล่าง</button>
+                      <button type="button" class="fs-mode-pill ${this.state.orientation === 'east_top' ? 'active' : ''}" data-fs-orient="east_top" title="หมุนทิศตะวันออกไว้ด้านบน">ตอ.บน</button>
+                      <button type="button" class="fs-mode-pill ${this.state.orientation === 'west_top' ? 'active' : ''}" data-fs-orient="west_top" title="หมุนทิศตะวันตกไว้ด้านบน">ตต.บน</button>
+                    </div>
+                  </div>
                   <button type="button" id="fsAnnualNowBtn" class="fs-btn-outline">
                     <i class="fa-solid fa-rotate-right"></i> ปีปัจจุบัน
                   </button>
@@ -2075,16 +2105,20 @@
         });
       });
 
-      const orientBtn = document.getElementById('fsOrientationToggleBtn');
-      if (orientBtn) {
-        orientBtn.addEventListener('click', () => {
-          this.state.orientation = this.state.orientation === 'south_top' ? 'north_top' : 'south_top';
-          const lbl = document.getElementById('fsOrientationLabel');
-          if (lbl) lbl.textContent = this.state.orientation === 'south_top' ? 'ทิศใต้ด้านบน (ลั่วซู)' : 'ทิศเหนือด้านบน (แปลนบ้าน)';
-          this.renderNatalTab();
-          this.renderAnnualTab();
+      // Sync 4-way compass orientation across Tab 1, Tab 2 (Compare), and Tab 3 (Annual)
+      const setOrientation = (orient) => {
+        const valid = ['south_top', 'north_top', 'east_top', 'west_top'].includes(orient) ? orient : 'south_top';
+        this.state.orientation = valid;
+        root.querySelectorAll('.fs-mode-pill[data-fs-orient]').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-fs-orient') === valid);
         });
-      }
+        this.renderNatalTab();
+        this.renderCompareTab();
+        this.renderAnnualTab();
+      };
+      root.querySelectorAll('.fs-mode-pill[data-fs-orient]').forEach(btn => {
+        btn.addEventListener('click', () => setOrientation(btn.getAttribute('data-fs-orient')));
+      });
 
       const saveBtn = document.getElementById('fsSaveHouseBtn');
       if (saveBtn) {
@@ -2427,7 +2461,10 @@
     },
 
     getGridOrder: function () {
-      return this.state.orientation === 'south_top' ? GRID_SOUTH_TOP : GRID_NORTH_TOP;
+      if (this.state.orientation === 'north_top') return GRID_NORTH_TOP;
+      if (this.state.orientation === 'east_top') return GRID_EAST_TOP;
+      if (this.state.orientation === 'west_top') return GRID_WEST_TOP;
+      return GRID_SOUTH_TOP;
     },
 
     getStarToneClass: function (starNum) {
