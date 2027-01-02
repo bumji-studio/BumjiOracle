@@ -1126,6 +1126,7 @@
       });
     }
 
+    const roomSummary = attachRoomRecommendations(zones, true);
     const byPalace = {};
     zones.forEach(z => { byPalace[z.palaceId] = z; });
     const rankedBest = zones.filter(z => z.tier === 'super' || z.tier === 'good').sort((a, b) => b.score - a.score);
@@ -1139,7 +1140,8 @@
       byPalace,
       rankedBest,
       rankedDanger,
-      rankedNeutral
+      rankedNeutral,
+      roomSummary
     };
   }
 
@@ -1369,6 +1371,7 @@
       });
     }
 
+    const roomSummary = attachRoomRecommendations(zones, false);
     const byPalace = {};
     zones.forEach(z => { byPalace[z.palaceId] = z; });
     const rankedBest = zones.filter(z => z.tier === 'super' || z.tier === 'good').sort((a, b) => b.score - a.score);
@@ -1382,7 +1385,175 @@
       byPalace,
       rankedBest,
       rankedDanger,
-      rankedNeutral
+      rankedNeutral,
+      roomSummary
+    };
+  }
+
+  // Authentic Xuan Kong + Eight Mansions Room Placement Recommender
+  // Separates Yin/Health suitability (Bedroom: Mountain Star + Personal Health/Harmony + Calm Annual)
+  // vs Yang/Wealth suitability (Office: Water/Facing Star + Personal Prosperity + Timely Annual)
+  function computeZoneRoomRecommendation(z, includeHouse) {
+    if (z.palaceId === 5) {
+      const a = z.annualStar;
+      const isBadCenter = a === 5 || a === 2;
+      return {
+        type: 'center',
+        label: isBadCenter ? 'โถงกลาง · รักษาความสงบ' : 'โถงกลาง / พื้นที่โปร่งโล่ง',
+        shortLabel: 'โถงกลางบ้าน',
+        icon: 'fa-compass',
+        bedroomScore: 50,
+        officeScore: isBadCenter ? 32 : 68,
+        reason: isBadCenter
+          ? `จุดศูนย์กลางบ้านมีดาว ${a} ${STARS[a].zh} ควรเปิดโล่ง สะอาด งดวางของหนักหรือตอกเจาะ`
+          : `จุดศูนย์กลางรับพลังดาว ${a} ${STARS[a].zh} ควรเป็นโถงทางเดินโปร่งสว่างเพื่อกระจายพลังดีไปทุกห้อง`
+      };
+    }
+
+    const mBedScore = (n) => ({ 9: 20, 1: 18, 8: 16, 6: 12, 4: 12, 3: -8, 7: -8, 2: -22, 5: -26 }[n] || 0);
+    const fOffScore = (n) => ({ 9: 24, 1: 20, 8: 16, 6: 14, 4: 14, 3: -6, 7: -8, 2: -16, 5: -24 }[n] || 0);
+    const annBedScore = (n) => ({ 1: 18, 8: 16, 9: 14, 4: 14, 6: 12, 3: -12, 7: -12, 2: -28, 5: -34 }[n] || 0);
+    const annOffScore = (n) => ({ 9: 24, 1: 20, 8: 16, 6: 14, 4: 14, 3: -10, 7: -12, 2: -18, 5: -32 }[n] || 0);
+    const kuaBedDelta = { '天醫': 22, '延年': 18, '伏位': 16, '生氣': 14, '禍害': -10, '六煞': -14, '五鬼': -22, '絕命': -24 };
+    const kuaOffDelta = { '生氣': 24, '延年': 16, '天醫': 14, '伏位': 10, '禍害': -10, '六煞': -12, '五鬼': -18, '絕命': -22 };
+
+    let bed = 50;
+    let off = 50;
+    const bedReasons = [];
+    const offReasons = [];
+
+    if (includeHouse && z.mountainStar && z.facingStar) {
+      bed += mBedScore(z.mountainStar);
+      off += fOffScore(z.facingStar);
+      if ([9, 1, 8, 6, 4].includes(z.mountainStar)) bedReasons.push(`ดาวภูเขา ${z.mountainStar}`);
+      if ([9, 1, 8, 6, 4].includes(z.facingStar)) offReasons.push(`ดาวน้ำ ${z.facingStar}`);
+    }
+
+    // Annual & optional Monthly star weights
+    bed += Math.round(annBedScore(z.annualStar) * (includeHouse ? 0.85 : 1.05));
+    off += Math.round(annOffScore(z.annualStar) * (includeHouse ? 0.85 : 1.05));
+    if ([9, 1, 8, 6, 4].includes(z.annualStar)) {
+      bedReasons.push(`ปีจร ${z.annualStar}`);
+      offReasons.push(`ปีจร ${z.annualStar}`);
+    }
+    if (z.monthlyStar) {
+      bed += Math.round(annBedScore(z.monthlyStar) * 0.35);
+      off += Math.round(annOffScore(z.monthlyStar) * 0.35);
+    }
+
+    // Special auspicious / clash adjustments from zone interactions
+    const hasHardDanger = z.annualStar === 5
+      || z.interactions.some(it => it.kind === 'danger' && !String(it.tag || '').startsWith('บุคคล'))
+      || z.afflictions.some(af => af.code === 'FIVE');
+    const hasTwoIllness = z.annualStar === 2 || z.afflictions.some(af => af.code === 'TWO');
+    const hasSuiPoOrSanSha = z.afflictions.some(af => af.code === 'SUIPO' || af.code === 'SANSHA');
+    const hasSuperCombo = z.interactions.some(it =>
+      it.kind === 'super'
+      && !String(it.tag || '').startsWith('บุคคล')
+      && !String(it.tag || '').startsWith('ปีจร ')
+    );
+    if (hasSuperCombo) {
+      off += 12;
+      bed += 8;
+    }
+    if (hasHardDanger) {
+      bed -= 24;
+      off -= 24;
+    }
+    if (hasTwoIllness) {
+      bed -= 16; // Sickness Star 2 hits bedrooms harder than offices
+      off -= 8;
+    }
+    if (hasSuiPoOrSanSha) {
+      off -= 10; // Active movement/renovation discouraged
+      bed -= 4;
+    }
+
+    // Personal Kua Eight Mansions layer (八宅命卦)
+    const pm = z.personalMansion;
+    if (pm) {
+      bed += kuaBedDelta[pm.key] || 0;
+      off += kuaOffDelta[pm.key] || 0;
+      if (pm.good) {
+        bedReasons.push(`ทิศ ${pm.key}`);
+        offReasons.push(`ทิศ ${pm.key}`);
+      }
+    }
+
+    const bedroomScore = Math.max(5, Math.min(100, Math.round(bed)));
+    const officeScore = Math.max(5, Math.min(100, Math.round(off)));
+
+    const isPersonalBad = pm && !pm.good;
+    const isSeverePersonalBad = pm && (pm.key === '絕命' || pm.key === '五鬼');
+    const isCritical = hasHardDanger || (hasTwoIllness && isPersonalBad);
+
+    let type, label, shortLabel, icon, reason;
+    if (isCritical || (bedroomScore < 48 && officeScore < 48 && !(isPersonalBad && z.score >= 52))) {
+      type = 'quiet';
+      label = 'ห้องเก็บของ / งดใช้งานหลัก';
+      shortLabel = 'งดใช้งานหลัก';
+      icon = 'fa-ban';
+      reason = hasHardDanger
+        ? `มีพลังปะทะรุนแรง/อู่หวง${pm && !pm.good ? ` ซ้อนทิศอับ ${pm.key}` : ''} เหมาะทำห้องเก็บของ ห้องน้ำ หรือปิดนิ่งสงบ`
+        : `พลังไม่หนุนการพักผ่อนและงาน${pm && !pm.good ? ` (ทิศ ${pm.key})` : ''} เลี่ยงตั้งเตียงและโต๊ะทำงานหลัก`;
+    } else if (isSeverePersonalBad) {
+      // Never assign owner's primary bedroom or desk to 絕命 / 五鬼; if stars are good, use for common/guest space
+      type = 'living';
+      label = 'ห้องรับแขก / ส่วนรวม';
+      shortLabel = 'รับแขก/ส่วนรวม';
+      icon = 'fa-couch';
+      reason = `ดาวโดยรวมพอช่วยประคองได้ แต่เป็นทิศอับแรงของเจ้าชะตา (${pm.key}) เหมาะเป็นห้องรับแขก/พื้นที่ส่วนรวม หลีกเลี่ยงเป็นห้องนอนหรือโต๊ะทำงานหลัก`;
+    } else if (!hasTwoIllness && bedroomScore >= 66 && officeScore >= 66) {
+      type = 'both';
+      label = 'นอน + ทำงานได้ทั้งคู่';
+      shortLabel = 'ได้ทั้งคู่';
+      icon = 'fa-star';
+      const detail = Array.from(new Set([...bedReasons, ...offReasons])).slice(0, 3).join(' + ');
+      reason = `พลังสมดุลทั้งยินและหยาง (${detail || 'ดาวมงคลเด่น'}) ใช้เป็นห้องนอนหลักหรือห้องทำงานผู้บริหารได้ทั้งคู่`;
+    } else if (officeScore >= 64 && officeScore >= bedroomScore + 4) {
+      type = 'office';
+      label = 'เหมาะเป็นห้องทำงาน';
+      shortLabel = 'ห้องทำงาน';
+      icon = 'fa-briefcase';
+      reason = `เด่นด้านโชคลาภ การงาน และโอกาส (${offReasons.slice(0, 3).join(' + ') || 'พลังหยางเด่น'})${hasTwoIllness ? ' · ไม่แนะนำทำห้องนอนเพราะมีดาวป่วย 2' : ''}`;
+    } else if (!hasTwoIllness && bedroomScore >= 64 && bedroomScore >= officeScore) {
+      type = 'bedroom';
+      label = 'เหมาะเป็นห้องนอน';
+      shortLabel = 'ห้องนอน';
+      icon = 'fa-bed';
+      reason = `เด่นด้านสุขภาพ พักผ่อน และความสัมพันธ์ (${bedReasons.slice(0, 3).join(' + ') || 'พลังยินสงบ'})${hasSuiPoOrSanSha ? ' · ใช้พักผ่อนนิ่งๆ ได้แต่งดตอกเจาะ' : ''}`;
+    } else {
+      type = 'living';
+      label = 'ห้องรับแขก / ส่วนรวม';
+      shortLabel = 'รับแขก/ส่วนรวม';
+      icon = 'fa-couch';
+      reason = isPersonalBad && z.score >= 55
+        ? `ดาวโดยรวมดีแต่เป็นทิศอับเจ้าชะตา (${pm.key}) เหมาะทำห้องรับแขก ห้องอาหาร หรือพื้นที่ส่วนรวมมากกว่าห้องส่วนตัว`
+        : `พลังปานกลาง เหมาะทำห้องนั่งเล่น โถงรับแขก ห้องอาหาร หรือพื้นที่ใช้งานทั่วไป`;
+    }
+
+    return {
+      type,
+      label,
+      shortLabel,
+      icon,
+      bedroomScore,
+      officeScore,
+      reason
+    };
+  }
+
+  function attachRoomRecommendations(zones, includeHouse) {
+    zones.forEach(z => {
+      z.roomRec = computeZoneRoomRecommendation(z, includeHouse);
+    });
+    const outer = zones.filter(z => z.palaceId !== 5);
+    return {
+      both: outer.filter(z => z.roomRec.type === 'both').sort((a, b) => (b.roomRec.bedroomScore + b.roomRec.officeScore) - (a.roomRec.bedroomScore + a.roomRec.officeScore)),
+      bedroom: outer.filter(z => z.roomRec.type === 'bedroom' || z.roomRec.type === 'both').sort((a, b) => b.roomRec.bedroomScore - a.roomRec.bedroomScore),
+      office: outer.filter(z => z.roomRec.type === 'office' || z.roomRec.type === 'both').sort((a, b) => b.roomRec.officeScore - a.roomRec.officeScore),
+      living: outer.filter(z => z.roomRec.type === 'living').sort((a, b) => b.score - a.score),
+      quiet: outer.filter(z => z.roomRec.type === 'quiet').sort((a, b) => a.score - b.score)
     };
   }
 
@@ -1416,7 +1587,8 @@
     calculatePersonalKua,
     analyzeStarPairInteraction,
     analyzeHouseVsTimeZones,
-    analyzeTimeVsPersonZones
+    analyzeTimeVsPersonZones,
+    computeZoneRoomRecommendation
   };
 
   if (typeof module !== 'undefined' && module.exports) {
@@ -1706,6 +1878,9 @@
             <!-- TOP 4 EXECUTIVE SUMMARY CARDS -->
             <div id="fsCompareSummaryStrip" class="fs-summary-strip"></div>
 
+            <!-- ROOM PLACEMENT ADVISOR (ห้องนอน / ห้องทำงาน / ได้ทั้งคู่ / งดใช้งานหลัก) -->
+            <div id="fsCompareRoomAdvisor" class="fs-card" style="margin-top:14px;"></div>
+
             <!-- 9-ZONE HEATMAP (GOOD / MIXED / DANGER) -->
             <div class="fs-card" style="margin-top:14px;">
               <div class="fs-card-head fs-ref-combo-head">
@@ -1735,8 +1910,9 @@
                 </div>
                 <div class="fs-compare-filter-bar">
                   <button type="button" class="fs-cmp-filter-chip active" data-fs-cmp-filter="all">ทั้งหมด (9 โซน)</button>
-                  <button type="button" class="fs-cmp-filter-chip" data-fs-cmp-filter="good">โซนดี / เด่นมาก</button>
-                  <button type="button" class="fs-cmp-filter-chip" data-fs-cmp-filter="neutral">ปานกลาง</button>
+                  <button type="button" class="fs-cmp-filter-chip" data-fs-cmp-filter="both">นอน + ทำงาน</button>
+                  <button type="button" class="fs-cmp-filter-chip" data-fs-cmp-filter="bedroom">เหมาะห้องนอน</button>
+                  <button type="button" class="fs-cmp-filter-chip" data-fs-cmp-filter="office">เหมาะห้องทำงาน</button>
                   <button type="button" class="fs-cmp-filter-chip" data-fs-cmp-filter="bad">โซนปะทะ / อันตราย</button>
                 </div>
               </div>
@@ -2310,6 +2486,97 @@
         `;
       }
 
+      // 1B. Room Placement Advisor Card (ตัวแนะนำการจัดวางห้อง: ห้องนอน / ห้องทำงาน / ได้ทั้งคู่ / งดใช้งานหลัก)
+      const roomEl = document.getElementById('fsCompareRoomAdvisor');
+      if (roomEl && analysis.roomSummary) {
+        const rs = analysis.roomSummary;
+        const renderRoomChips = (list, mode) => {
+          if (!list || list.length === 0) {
+            return '<div class="fs-room-empty">ไม่มีโซนที่เข้าเกณฑ์ในช่วงนี้</div>';
+          }
+          return list.slice(0, 4).map(z => {
+            const metric = mode === 'bedroom'
+              ? `นอน ${z.roomRec.bedroomScore}`
+              : mode === 'office'
+                ? `งาน ${z.roomRec.officeScore}`
+                : mode === 'both'
+                  ? `นอน ${z.roomRec.bedroomScore} · งาน ${z.roomRec.officeScore}`
+                  : `คะแนน ${z.score}`;
+            const kuaHint = z.personalMansion ? ` · ${z.personalMansion.key}` : '';
+            return `<button type="button" class="fs-room-zone-chip is-${mode}" data-room-jump="${z.palaceId}" title="${esc(z.roomRec.reason)}"><strong>${esc(z.meta.shortTh)}</strong> <span>(${metric}${kuaHint})</span></button>`;
+          }).join('');
+        };
+
+        const basisNote = isPersonOnly
+          ? `คำนวณจาก <strong>${esc(timeLabel)} + ทิศบุคคล (${esc(personDisplay)})</strong> — แยกพลังยิน (ห้องนอน: ทิศสุขภาพ 天醫/延年/伏位) และพลังหยาง (ห้องทำงาน: ทิศโชคลาภ 生氣)`
+          : `คำนวณครบ ${clientKua ? '3 ชั้น (<strong>ผังบ้าน + ดาวจร + ทิศบุคคล</strong>)' : '2 ชั้น (<strong>ผังบ้าน + ดาวจร</strong>)'} — แยกพลังยิน (<strong>ห้องนอน</strong>: ดาวภูเขา 山星) และพลังหยาง (<strong>ห้องทำงาน</strong>: ดาวน้ำ 向星)`;
+
+        const topBed = rs.bedroom[0];
+        const topOff = rs.office[0];
+
+        roomEl.innerHTML = `
+          <div class="fs-card-head">
+            <div>
+              <h3><i class="fa-solid fa-house-user" style="margin-right:6px; color:#0b1026;"></i>ตัวแนะนำการจัดวางห้อง (Room Placement Advisor)</h3>
+              <p>${basisNote}</p>
+            </div>
+          </div>
+          <div class="fs-room-guide-grid">
+            <div class="fs-room-card is-both">
+              <div class="fs-room-card-head">
+                <i class="fa-solid fa-star"></i>
+                <span>นอน + ทำงานได้ทั้งคู่</span>
+                <small>${rs.both.length} โซน</small>
+              </div>
+              <div class="fs-room-chips">${renderRoomChips(rs.both, 'both')}</div>
+              <div class="fs-room-note">${rs.both.length ? `โซนสมดุลทั้งยิน–หยาง ใช้เป็นห้องนอนหลักหรือห้องทำงานผู้บริหารได้ดีเยี่ยม` : 'ช่วงนี้โซนเด่นจะแยกบทบาทชัดเจน ดูแนะนำห้องนอนและห้องทำงานด้านข้าง'}</div>
+            </div>
+
+            <div class="fs-room-card is-bedroom">
+              <div class="fs-room-card-head">
+                <i class="fa-solid fa-bed"></i>
+                <span>เหมาะเป็นห้องนอน / พักผ่อน</span>
+                <small>${rs.bedroom.length} โซน</small>
+              </div>
+              <div class="fs-room-chips">${renderRoomChips(rs.bedroom, 'bedroom')}</div>
+              <div class="fs-room-note">${topBed ? `เด่นสุด: <strong>${esc(topBed.meta.dirTh)}</strong> — ${esc(topBed.roomRec.reason)}` : 'ควรเลือกโซนที่ไม่มีดาวป่วย 2 / อู่หวง 5 และวางธาตุปรับสมดุล'}</div>
+            </div>
+
+            <div class="fs-room-card is-office">
+              <div class="fs-room-card-head">
+                <i class="fa-solid fa-briefcase"></i>
+                <span>เหมาะเป็นห้องทำงาน / โต๊ะหลัก</span>
+                <small>${rs.office.length} โซน</small>
+              </div>
+              <div class="fs-room-chips">${renderRoomChips(rs.office, 'office')}</div>
+              <div class="fs-room-note">${topOff ? `เด่นสุด: <strong>${esc(topOff.meta.dirTh)}</strong> — ${esc(topOff.roomRec.reason)}` : 'ควรตั้งโต๊ะในโซนปานกลางที่โปร่งสว่างและเลี่ยงโซนปะทะ'}</div>
+            </div>
+
+            <div class="fs-room-card is-quiet">
+              <div class="fs-room-card-head">
+                <i class="fa-solid fa-ban"></i>
+                <span>ห้องเก็บของ / งดใช้งานหลัก</span>
+                <small>${rs.quiet.length} โซน</small>
+              </div>
+              <div class="fs-room-chips">${renderRoomChips(rs.quiet, 'quiet')}</div>
+              <div class="fs-room-note">${rs.quiet.length ? 'เลี่ยงตั้งเตียงนอนและโต๊ะทำงานหลัก เหมาะเป็นห้องเก็บของ ห้องน้ำ หรือปิดนิ่งสงบพร้อมวางธาตุแก้' : 'ไม่มีโซนอันตรายรุนแรงในรอบนี้'}</div>
+            </div>
+          </div>
+        `;
+
+        roomEl.querySelectorAll('.fs-room-zone-chip[data-room-jump]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const pid = btn.getAttribute('data-room-jump');
+            const row = document.getElementById(`fsCompareRow_${pid}`);
+            if (row) {
+              row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              row.classList.add('fs-cmp-row-flash');
+              setTimeout(() => row.classList.remove('fs-cmp-row-flash'), 1200);
+            }
+          });
+        });
+      }
+
       // 2. 9-Zone Heatmap Grid
       const mapTitle = document.getElementById('fsCompareMapTitle');
       if (mapTitle) {
@@ -2371,6 +2638,13 @@
 
               <div class="fs-cmp-stars-strip">${starsStripHtml}</div>
 
+              ${z.roomRec ? `
+                <div class="fs-cmp-room-strip is-${z.roomRec.type}" title="${esc(z.roomRec.reason)}">
+                  <span class="fs-cmp-room-label"><i class="fa-solid ${z.roomRec.icon}"></i> ${esc(z.roomRec.label)}</span>
+                  ${z.palaceId !== 5 ? `<span class="fs-cmp-room-scores">นอน ${z.roomRec.bedroomScore} · งาน ${z.roomRec.officeScore}</span>` : ''}
+                </div>
+              ` : ''}
+
               <div class="fs-cmp-tags">
                 ${topTags.map(t => `<span class="fs-cmp-it-tag is-${t.kind}">${esc(t.tag)}</span>`).join('')}
                 ${z.afflictions.map(af => `<span class="fs-aff-pill fs-aff-${af.code.toLowerCase()}">${af.zh}</span>`).join('')}
@@ -2397,7 +2671,10 @@
       const tblWrap = document.getElementById('fsCompareMatrixWrap');
       if (tblWrap) {
         let rows = analysis.zones.slice().sort((a, b) => b.score - a.score);
-        if (this.state.compareFilter === 'good') rows = rows.filter(z => z.tier === 'super' || z.tier === 'good');
+        if (this.state.compareFilter === 'both') rows = rows.filter(z => z.roomRec && z.roomRec.type === 'both');
+        else if (this.state.compareFilter === 'bedroom') rows = rows.filter(z => z.roomRec && (z.roomRec.type === 'bedroom' || z.roomRec.type === 'both')).sort((a, b) => b.roomRec.bedroomScore - a.roomRec.bedroomScore);
+        else if (this.state.compareFilter === 'office') rows = rows.filter(z => z.roomRec && (z.roomRec.type === 'office' || z.roomRec.type === 'both')).sort((a, b) => b.roomRec.officeScore - a.roomRec.officeScore);
+        else if (this.state.compareFilter === 'good') rows = rows.filter(z => z.tier === 'super' || z.tier === 'good');
         else if (this.state.compareFilter === 'neutral') rows = rows.filter(z => z.tier === 'neutral');
         else if (this.state.compareFilter === 'bad') rows = rows.filter(z => z.tier === 'danger' || z.tier === 'bad');
 
@@ -2427,7 +2704,11 @@
                     </td>
                     <td>
                       <span class="fs-cmp-score-pill fs-cmp-pill-${z.tier}">${esc(z.tierLabel)}</span>
-                      <div class="fs-cmp-score-num">คะแนน ${z.score}/100</div>
+                      <div class="fs-cmp-score-num">คะแนนรวม ${z.score}/100</div>
+                      ${z.roomRec ? `
+                        <div class="fs-cmp-room-pill is-${z.roomRec.type}"><i class="fa-solid ${z.roomRec.icon}"></i> ${esc(z.roomRec.label)}</div>
+                        ${z.palaceId !== 5 ? `<div class="fs-cmp-room-mini">นอน ${z.roomRec.bedroomScore} · งาน ${z.roomRec.officeScore}</div>` : ''}
+                      ` : ''}
                     </td>
                     <td>
                       <div class="fs-cmp-pair-col">

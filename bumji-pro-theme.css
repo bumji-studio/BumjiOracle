@@ -5136,6 +5136,160 @@ p,
   flex-wrap: wrap;
 }
 
+/* Room Placement Advisor (ตัวแนะนำการจัดวางห้อง) */
+.fs-room-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fs-room-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-top: 3px solid #94a3b8;
+}
+
+.fs-room-card.is-both { border-top-color: #059669; background: #fbfefd; }
+.fs-room-card.is-bedroom { border-top-color: #0d9488; background: #f9fefe; }
+.fs-room-card.is-office { border-top-color: #1d4ed8; background: #fafcff; }
+.fs-room-card.is-quiet { border-top-color: #dc2626; background: #fffcfc; }
+
+.fs-room-card-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #0b1026;
+}
+
+.fs-room-card.is-both .fs-room-card-head i { color: #059669; }
+.fs-room-card.is-bedroom .fs-room-card-head i { color: #0d9488; }
+.fs-room-card.is-office .fs-room-card-head i { color: #1d4ed8; }
+.fs-room-card.is-quiet .fs-room-card-head i { color: #dc2626; }
+
+.fs-room-card-head small {
+  margin-left: auto;
+  font-size: 11px;
+  color: #64748b;
+  font-weight: 400;
+}
+
+.fs-room-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.fs-room-zone-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  font-size: 11.5px;
+  font-weight: 400;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #0f172a;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.fs-room-zone-chip strong { font-weight: 500; }
+.fs-room-zone-chip span { font-size: 10.5px; color: #475569; }
+.fs-room-zone-chip:hover { border-color: #0b1026; background: #f8fafc; }
+.fs-room-zone-chip.is-both { border-color: #a7f3d0; background: #ecfdf5; color: #065f46; }
+.fs-room-zone-chip.is-bedroom { border-color: #99f6e4; background: #f0fdfa; color: #115e59; }
+.fs-room-zone-chip.is-office { border-color: #bfdbfe; background: #eff6ff; color: #1e40af; }
+.fs-room-zone-chip.is-quiet { border-color: #fecaca; background: #fef2f2; color: #991b1b; }
+
+.fs-room-empty {
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+
+.fs-room-note {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #475569;
+  margin-top: auto;
+}
+
+/* Inline Room Placement Strip inside 9-Zone Heatmap Cell */
+.fs-cmp-room-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 7px;
+  font-size: 11px;
+  font-weight: 500;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #334155;
+}
+
+.fs-cmp-room-strip.is-both { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+.fs-cmp-room-strip.is-bedroom { background: #f0fdfa; border-color: #99f6e4; color: #115e59; }
+.fs-cmp-room-strip.is-office { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+.fs-cmp-room-strip.is-living { background: #f8fafc; border-color: #cbd5e1; color: #475569; }
+.fs-cmp-room-strip.is-quiet { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+.fs-cmp-room-strip.is-center { background: #f8fafc; border-color: #e2e8f0; color: #475569; }
+
+.fs-cmp-room-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.fs-cmp-room-scores {
+  font-size: 10.5px;
+  font-weight: 400;
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
+/* Room Pill inside Detailed 9-Zone Table */
+.fs-cmp-room-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 500;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #334155;
+}
+
+.fs-cmp-room-pill.is-both { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+.fs-cmp-room-pill.is-bedroom { background: #f0fdfa; border-color: #99f6e4; color: #115e59; }
+.fs-cmp-room-pill.is-office { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+.fs-cmp-room-pill.is-quiet { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+
+.fs-cmp-room-mini {
+  margin-top: 3px;
+  font-size: 10.5px;
+  color: #64748b;
+}
+
+@media (max-width: 1100px) {
+  .fs-room-guide-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .fs-room-guide-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .fs-compare-heatmap {
   gap: 10px;
 }
