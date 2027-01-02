@@ -811,6 +811,266 @@
     };
   }
 
+  // ==========================================================================
+  // 6B. HOUSE vs ANNUAL / MONTHLY ZONE COMPARISON ENGINE (เทียบผังบ้าน × ดาวจร)
+  // ==========================================================================
+  const STAR_EL_KEY = { 1: 'water', 2: 'earth', 3: 'wood', 4: 'wood', 5: 'earth', 6: 'metal', 7: 'metal', 8: 'earth', 9: 'fire' };
+  const EL_GEN_MAP = { wood: 'fire', fire: 'earth', earth: 'metal', metal: 'water', water: 'wood' };
+  const EL_CTRL_MAP = { wood: 'earth', earth: 'water', water: 'fire', fire: 'metal', metal: 'wood' };
+  const EL_TH_LABEL = { wood: 'ไม้', fire: 'ไฟ', earth: 'ดิน', metal: 'ทอง', water: 'น้ำ' };
+
+  function analyzeStarPairInteraction(a, b, roleLabel) {
+    const lo = Math.min(a, b);
+    const hi = Math.max(a, b);
+    const pairKey = `${lo}-${hi}`;
+    const elA = STAR_EL_KEY[a];
+    const elB = STAR_EL_KEY[b];
+    const badges = [];
+    let score = 0;
+
+    // 1. Critical Clashes / Sha Formations (จุดปะทะ / อันตราย)
+    if (pairKey === '2-5') {
+      badges.push({ kind: 'danger', tag: '二黑五黃 (2-5)', text: `${roleLabel}: ดาวป่วย 2 รวมอู่หวง 5 — อันตรายสูงสุด ระวังป่วย/อุบัติเหตุ/การเงินสะดุด แก้ด้วยโลหะขาวหรือกระดิ่งลม 6 ท่อ` });
+      score -= 42;
+    } else if (pairKey === '5-5') {
+      badges.push({ kind: 'danger', tag: '雙五黃 (5-5)', text: `${roleLabel}: อู่หวง 5 ซ้ำซ้อน — พลังอุปสรรคแรงมาก ห้ามตอกเจาะ/ขยับพื้นที่ วางโลหะขาวสลายพลัง` });
+      score -= 40;
+    } else if (pairKey === '2-2') {
+      badges.push({ kind: 'bad', tag: '雙二黑 (2-2)', text: `${roleLabel}: ดาวป่วย 2 ซ้ำซ้อน — ระวังสุขภาพช่องท้องและอาการเรื้อรัง วางน้ำเต้าทองเหลือง` });
+      score -= 26;
+    } else if (pairKey === '5-9') {
+      badges.push({ kind: 'danger', tag: '紫黃毒藥 (5-9)', text: `${roleLabel}: ดาวไฟ 9 เติมเชื้อให้อู่หวง 5 แรงขึ้น — ห้ามใช้สีแดง/แสงไฟจ้า สลายด้วยธาตุทอง/โลหะ` });
+      score -= 32;
+    } else if (pairKey === '2-9') {
+      badges.push({ kind: 'bad', tag: 'ไฟเติมดาวป่วย (2-9)', text: `${roleLabel}: ดาวไฟ 9 กระตุ้นดาวป่วย 2 — ระวังสุขภาพ สายตา และความดัน ใช้โลหะขาวลดธาตุดิน` });
+      score -= 18;
+    } else if (pairKey === '3-7') {
+      badges.push({ kind: 'danger', tag: '穿心煞 (3-7)', text: `${roleLabel}: ทองฟันไม้ (ชวนซินซา) — ระวังปากเสียง คดีความ โจรกรรม หรืออุบัติเหตุของมีคม ใช้น้ำนิ่งเชื่อม` });
+      score -= 28;
+    } else if (pairKey === '6-7') {
+      badges.push({ kind: 'bad', tag: '交劍煞 (6-7)', text: `${roleLabel}: ดาบไขว้ (เจียวเจี้ยนซา) — แข่งขันปะทะรุนแรง ระวังบาดเจ็บจากโลหะ/การเดินทาง ใช้น้ำเชื่อม` });
+      score -= 22;
+    } else if (pairKey === '2-3') {
+      badges.push({ kind: 'bad', tag: '鬥牛煞 (2-3)', text: `${roleLabel}: วัวชน (โต้วหนิวซา) — ขัดแย้ง ทะเลาะเบาะแว้ง คดีความในบ้าน ใช้สีแดง/โคมไฟเชื่อมไม้-ดิน` });
+      score -= 22;
+    } else if (pairKey === '7-9') {
+      badges.push({ kind: 'bad', tag: '回祿之災 (7-9)', text: `${roleLabel}: ไฟหลอมทอง — ระวังฟืนไฟ อารมณ์ร้อน ความขัดแย้ง และทางเดินหายใจ ใช้ธาตุดิน/เซรามิกเชื่อม` });
+      score -= 20;
+    }
+
+    // 2. Auspicious Special Combinations (รวมตัวมงคล / เหอถู / รวมสิบ / ส่งเสริม)
+    const heTuMap = {
+      '1-6': '河圖 เหอถูธาตุน้ำ (1-6) — ปัญญาเฉียบแหลม บารมี ผู้ใหญ่หนุนหลัง',
+      '2-7': '河圖 เหอถูธาตุไฟ (2-7) — เสริมชื่อเสียง ความโดดเด่น และโอกาสการเงิน',
+      '3-8': '河圖 เหอถูธาตุไม้ (3-8) — เติบโต ขยายกิจการ ความก้าวหน้าและทรัพย์สิน',
+      '4-9': '河圖 เหอถูธาตุทอง (4-9) — ความสำเร็จโดดเด่น การเงินคล่องตัวมากในยุค 9'
+    };
+    if (heTuMap[pairKey]) {
+      badges.push({ kind: 'super', tag: `河圖 ${pairKey}`, text: `${roleLabel}: ${heTuMap[pairKey]}` });
+      score += 24;
+    }
+
+    if (a + b === 10 && pairKey !== '5-5') {
+      badges.push({ kind: 'super', tag: `合十 รวมสิบ (${a}+${b})`, text: `${roleLabel}: รวมสิบ (เหอสือ) — พลังสมดุลครบสมบูรณ์ ราบรื่น มีคนช่วยเหลือและดึงดูดโชคลาภ` });
+      score += 22;
+    }
+
+    if (pairKey === '1-4') {
+      badges.push({ kind: 'good', tag: '文昌 บุ๋นชัง (1-4)', text: `${roleLabel}: คู่ปัญญาและชื่อเสียง เหมาะกับการเรียน สอบแข่งขัน วางแผน และงานสร้างสรรค์` });
+      score += 18;
+    } else if (pairKey === '8-9' || pairKey === '1-9' || pairKey === '9-9') {
+      badges.push({ kind: 'super', tag: `旺星 ดาวรุ่งยุค 9 (${a}-${b})`, text: `${roleLabel}: ดาวมงคลรุ่งเรืองยุค 9 โคจรบรรจบกัน เสริมโชคลาภ ชื่อเสียง และความมั่งคั่งรวดเร็ว` });
+      score += 24;
+    } else if (pairKey === '6-8') {
+      badges.push({ kind: 'good', tag: '富貴 ทรัพย์บารมี (6-8)', text: `${roleLabel}: ดิน 8 หนุนทอง 6 — โชคลาภมั่นคง อำนาจหน้าที่ และความก้าวหน้าในงาน` });
+      score += 18;
+    } else if (pairKey === '1-1' || pairKey === '8-8') {
+      badges.push({ kind: 'good', tag: `比和 คู่มงคล (${a}-${b})`, text: `${roleLabel}: ดาวมงคลเสริมกำลังกันโดยตรง ช่วยให้โซนนี้ราบรื่นและมั่นคง` });
+      score += 14;
+    }
+
+    // 3. Five-Element Relationship (when no named danger already dominated)
+    if (badges.length === 0) {
+      if (EL_GEN_MAP[elA] === elB || EL_GEN_MAP[elB] === elA) {
+        const genFrom = EL_GEN_MAP[elA] === elB ? elA : elB;
+        const genTo = EL_GEN_MAP[elA] === elB ? elB : elA;
+        if (b === 5 || a === 5) {
+          badges.push({ kind: 'bad', tag: `生煞 เติมพลัง 5`, text: `${roleLabel}: ธาตุ${EL_TH_LABEL[genFrom]}ไปเติมพลังให้อู่หวง 5 ควรควบคุมด้วยธาตุทอง` });
+          score -= 14;
+        } else {
+          badges.push({ kind: 'good', tag: `相生 ส่งเสริม`, text: `${roleLabel}: ธาตุ${EL_TH_LABEL[genFrom]}ส่งเสริมธาตุ${EL_TH_LABEL[genTo]} พลังไหลเวียนเกื้อกูลกัน` });
+          score += 10;
+        }
+      } else if (EL_CTRL_MAP[elA] === elB || EL_CTRL_MAP[elB] === elA) {
+        const ctrlFrom = EL_CTRL_MAP[elA] === elB ? elA : elB;
+        const ctrlTo = EL_CTRL_MAP[elA] === elB ? elB : elA;
+        badges.push({ kind: 'bad', tag: `相剋 ข่มปะทะ`, text: `${roleLabel}: ธาตุ${EL_TH_LABEL[ctrlFrom]}ข่มธาตุ${EL_TH_LABEL[ctrlTo]} เกิดแรงตึง/ติดขัด ควรใช้ธาตุกลางเชื่อมประสาน` });
+        score -= 10;
+      } else if (elA === elB) {
+        const isTimely = [9, 1, 8, 6, 4].includes(a) && [9, 1, 8, 6, 4].includes(b);
+        badges.push({ kind: isTimely ? 'good' : 'neutral', tag: '比和 ธาตุเดียวกัน', text: `${roleLabel}: ธาตุ${EL_TH_LABEL[elA]}สอดประสานกัน` });
+        score += isTimely ? 8 : -2;
+      }
+    }
+
+    return { badges, score };
+  }
+
+  function analyzeHouseVsTimeZones(chart, annual, monthly, includeMonthly) {
+    const zones = [];
+    const timelyScore = (n) => {
+      if (n === 9) return 18;
+      if (n === 1) return 14;
+      if (n === 8) return 10;
+      if (n === 6) return 8;
+      if (n === 4) return 5;
+      if (n === 3) return -6;
+      if (n === 7) return -8;
+      if (n === 2) return -14;
+      if (n === 5) return -22;
+      return 0;
+    };
+
+    for (let pid = 1; pid <= 9; pid++) {
+      const cell = chart.palaces[pid];
+      const m = cell.mountainStar;
+      const f = cell.facingStar;
+      const p = cell.periodStar;
+      const a = annual.map[pid];
+      const mo = includeMonthly && monthly ? monthly.map[pid] : null;
+      const affs = annual.afflictionsByPalace[pid] || [];
+
+      let score = 50;
+      // Base natal + incoming timeliness
+      score += Math.round((timelyScore(f) * 0.65) + (timelyScore(m) * 0.45) + (timelyScore(a) * 0.85));
+      if (mo !== null) score += Math.round(timelyScore(mo) * 0.5);
+
+      const interactions = [];
+      const pairFA = analyzeStarPairInteraction(f, a, `ดาวน้ำ ${f} × ปีจร ${a}`);
+      score += pairFA.score;
+      interactions.push(...pairFA.badges);
+
+      if (m !== f) {
+        const pairMA = analyzeStarPairInteraction(m, a, `ดาวภูเขา ${m} × ปีจร ${a}`);
+        score += Math.round(pairMA.score * 0.75);
+        interactions.push(...pairMA.badges);
+      }
+
+      if (mo !== null) {
+        const pairAMo = analyzeStarPairInteraction(a, mo, `ปีจร ${a} × เดือนจร ${mo}`);
+        score += Math.round(pairAMo.score * 0.7);
+        interactions.push(...pairAMo.badges);
+
+        if (mo !== a) {
+          const pairFMo = analyzeStarPairInteraction(f, mo, `ดาวน้ำ ${f} × เดือนจร ${mo}`);
+          score += Math.round(pairFMo.score * 0.55);
+          interactions.push(...pairFMo.badges);
+        }
+      }
+
+      // Three-Star Cluster Detection (รวมตัว 3 ดาวในโซนเดียวกัน)
+      const starSet = new Set([m, f, a]);
+      if (mo !== null) starSet.add(mo);
+      const hasAll = (arr) => arr.every(x => starSet.has(x));
+      if (hasAll([1, 4, 7])) {
+        interactions.push({ kind: 'super', tag: '三般卦 1-4-7', text: 'รวมตัว 3 ดาว (1-4-7): กลุ่มดาวปัญญา โชคลาภ และชื่อเสียง เชื่อมต่อคล่องตัว' });
+        score += 18;
+      }
+      if (hasAll([3, 6, 9])) {
+        interactions.push({ kind: 'super', tag: '三般卦 3-6-9', text: 'รวมตัว 3 ดาว (3-6-9): พลังอำนาจ ความก้าวหน้า และความรุ่งเรืองยุค 9' });
+        score += 18;
+      }
+      if (hasAll([8, 9, 1])) {
+        interactions.push({ kind: 'super', tag: '連珠 8-9-1', text: 'สามดาวมงคลต่อเนื่อง (8-9-1): โซนทองคำแห่งยุค 9 ทั้งอดีต-ปัจจุบัน-อนาคตเกื้อหนุน' });
+        score += 24;
+      }
+      if (hasAll([2, 5, 9])) {
+        interactions.push({ kind: 'danger', tag: '三煞聚 2-5-9', text: 'รวมตัวอันตราย (2-5-9): ดาวไฟ 9 กระตุ้นทั้งดาวป่วย 2 และอู่หวง 5 พร้อมกัน — ห้ามรบกวนเด็ดขาด!' });
+        score -= 26;
+      }
+
+      // Annual Afflictions penalty
+      affs.forEach(af => {
+        if (af.code === 'FIVE') score -= 18;
+        else if (af.code === 'TWO') score -= 10;
+        else if (af.code === 'SUIPO' || af.code === 'SANSHA') score -= 10;
+        else if (af.code === 'TAISUI') score -= 6;
+      });
+
+      const clampedScore = Math.max(5, Math.min(100, score));
+      const hasCriticalDanger = interactions.some(x => x.kind === 'danger') || affs.some(af => af.code === 'FIVE');
+      let tier, tierLabel;
+      if (hasCriticalDanger || clampedScore < 34) {
+        tier = 'danger';
+        tierLabel = 'อันตราย / ต้องแก้';
+      } else if (clampedScore < 48) {
+        tier = 'bad';
+        tierLabel = 'ควรระวัง / มีปะทะ';
+      } else if (clampedScore < 65) {
+        tier = 'neutral';
+        tierLabel = 'ปานกลาง / ผสม';
+      } else if (clampedScore < 82) {
+        tier = 'good';
+        tierLabel = 'ดี / ส่งเสริม';
+      } else {
+        tier = 'super';
+        tierLabel = 'ดีเด่นมาก (โซนทองคำ)';
+      }
+
+      // Actionable Advice
+      let advice;
+      if (tier === 'danger') {
+        advice = 'งดขุดเจาะ ตอกตะปู รีโนเวท หรือใช้สีแดง/เสียงดังในโซนนี้ วางโลหะสีขาว กระดิ่งลม 6 ท่อ หรือน้ำเต้าทองเหลืองเพื่อสลายพลังร้าย';
+      } else if (tier === 'bad') {
+        advice = 'ใช้งานอย่างนิ่งสงบ เลี่ยงการเปิดกิจกรรมแรงๆ และปรับสมดุลด้วยธาตุเชื่อมประสานตามคู่ดาวที่ปะทะ';
+      } else if (tier === 'super') {
+        advice = 'โซนทองคำประจำช่วงเวลานี้! เหมาะมากสำหรับนั่งทำงาน รับแขก เจรจาธุรกิจ หรือเปิดใช้งานพื้นที่บ่อยๆ เพื่อดึงพลังมงคล';
+      } else if (tier === 'good') {
+        advice = 'พลังส่งเสริมดี สามารถจัดโต๊ะทำงาน พื้นที่ใช้งานหลัก หรือกระตุ้นแสงสว่าง/ความเคลื่อนไหวอ่อนโยนได้';
+      } else {
+        advice = 'พลังดี–ร้ายปะปนกัน ใช้พื้นที่ได้ตามปกติ เน้นความสะอาด โปร่งโล่ง และเสริมธาตุตามจุดประสงค์การใช้งาน';
+      }
+
+      const comboFA = COMBO_81[`${f}-${a}`] || null;
+      const comboAMo = mo !== null ? (COMBO_81[`${a}-${mo}`] || null) : null;
+
+      zones.push({
+        palaceId: pid,
+        meta: cell.meta,
+        isFacing: cell.isFacing,
+        isSitting: cell.isSitting,
+        mountainStar: m,
+        facingStar: f,
+        periodStar: p,
+        annualStar: a,
+        monthlyStar: mo,
+        afflictions: affs,
+        interactions,
+        comboFA,
+        comboAMo,
+        score: clampedScore,
+        tier,
+        tierLabel,
+        advice
+      });
+    }
+
+    const byPalace = {};
+    zones.forEach(z => { byPalace[z.palaceId] = z; });
+    const rankedBest = zones.filter(z => z.tier === 'super' || z.tier === 'good').sort((a, b) => b.score - a.score);
+    const rankedDanger = zones.filter(z => z.tier === 'danger' || z.tier === 'bad').sort((a, b) => a.score - b.score);
+    const rankedNeutral = zones.filter(z => z.tier === 'neutral');
+
+    return {
+      includeMonthly: !!includeMonthly,
+      zones,
+      byPalace,
+      rankedBest,
+      rankedDanger,
+      rankedNeutral
+    };
+  }
+
   // Expose pure engine globally & for Node.js testing
   const FlyingStarEngine = {
     PERIODS,
@@ -836,7 +1096,9 @@
     getMonthlyCenterStar,
     getMonthlyChart,
     getCurrentChineseSolarDate,
-    calculatePersonalKua
+    calculatePersonalKua,
+    analyzeStarPairInteraction,
+    analyzeHouseVsTimeZones
   };
 
   if (typeof module !== 'undefined' && module.exports) {
@@ -876,6 +1138,7 @@
       solarMonthIdx: 11,
       selectedPalaceId: 9, // Default inspect Facing Palace
       selectedClientId: '',
+      compareFilter: 'all', // 'all' | 'good' | 'neutral' | 'bad'
       refStarA: 9,
       refStarB: 9,
       refFilter: 'all'
@@ -963,17 +1226,24 @@
                 <div class="fs-sub-tab-desc">คำนวณดาวภูเขา · ดาวน้ำ · ผังพิเศษ &amp; องศา 24 ภูเขา</div>
               </div>
             </button>
+            <button type="button" class="fs-sub-tab" data-fs-tab="compare">
+              <i class="fa-solid fa-layer-group"></i>
+              <div>
+                <div class="fs-sub-tab-title">2. เทียบผังบ้าน × ดาวจร</div>
+                <div class="fs-sub-tab-desc">วิเคราะห์ 9 โซนดี–ร้าย · จับคู่รวมตัว · ปะทะ · ส่งเสริม</div>
+              </div>
+            </button>
             <button type="button" class="fs-sub-tab" data-fs-tab="annual">
               <i class="fa-solid fa-calendar-week"></i>
               <div>
-                <div class="fs-sub-tab-title">2. ดาวจรรายปี &amp; รายเดือน</div>
+                <div class="fs-sub-tab-title">3. ดาวจรรายปี &amp; รายเดือน</div>
                 <div class="fs-sub-tab-desc">ตารางดาวจร 12 เดือน · ไท่สุ่ย · สุ่ยพั่ว · ซานซา · อู่หวง</div>
               </div>
             </button>
             <button type="button" class="fs-sub-tab" data-fs-tab="reference">
               <i class="fa-solid fa-book-atlas"></i>
               <div>
-                <div class="fs-sub-tab-title">3. คลังดาว 9 ดวง &amp; คู่ดาว 81 คู่</div>
+                <div class="fs-sub-tab-title">4. คลังดาว 9 ดวง &amp; คู่ดาว 81 คู่</div>
                 <div class="fs-sub-tab-desc">ความหมายยุค 9 · วิธีแก้/กระตุ้น &amp; ค้นหาคู่ดาวเสวียนคง</div>
               </div>
             </button>
@@ -1069,7 +1339,65 @@
             </div>
           </section>
 
-          <!-- TAB 2: ANNUAL & MONTHLY FLYING STARS -->
+          <!-- TAB 2: COMPARE HOUSE CHART vs ANNUAL / ANNUAL+MONTHLY STARS -->
+          <section id="fsPanelCompare" class="fs-tab-panel hidden">
+            <div class="fs-controls-card">
+              <div class="fs-toolbar-strip" style="border-top:none; padding-top:0; margin-top:0;">
+                <div class="fs-toolbar-group">
+                  <div class="fs-mode-segmented" role="group" aria-label="โหมดเทียบดาวจร">
+                    <button type="button" class="fs-mode-pill ${this.state.timeMode === 'annual_only' ? 'active' : ''}" data-fs-time-mode="annual_only">ผังบ้าน × เฉพาะปีจร</button>
+                    <button type="button" class="fs-mode-pill ${this.state.timeMode === 'annual_monthly' ? 'active' : ''}" data-fs-time-mode="annual_monthly">ผังบ้าน × ปีจร + เดือนจร</button>
+                  </div>
+                  <label class="fs-inline-label">ปีจร:</label>
+                  <button type="button" id="fsComparePrevYear" class="fs-btn-icon" title="ปีก่อนหน้า">‹</button>
+                  <select id="fsCompareYearSelect" class="fs-compact-select"></select>
+                  <button type="button" id="fsCompareNextYear" class="fs-btn-icon" title="ปีถัดไป">›</button>
+                  <span class="fs-month-picker-wrap ${this.state.timeMode === 'annual_only' ? 'hidden' : ''}" id="fsCompareMonthWrap">
+                    <label class="fs-inline-label">เดือนจร:</label>
+                    <select id="fsCompareMonthSelect" class="fs-compact-select">
+                      ${SOLAR_MONTHS.map(m => `<option value="${m.idx}">${esc(m.nameTh)} · ${esc(m.approx)}</option>`).join('')}
+                    </select>
+                  </span>
+                </div>
+                <div class="fs-toolbar-group">
+                  <span id="fsCompareHousePill" class="fs-compare-house-pill"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- TOP 4 EXECUTIVE SUMMARY CARDS -->
+            <div id="fsCompareSummaryStrip" class="fs-summary-strip"></div>
+
+            <!-- 9-ZONE HEATMAP (GOOD / MIXED / DANGER) -->
+            <div class="fs-card" style="margin-top:14px;">
+              <div class="fs-card-head">
+                <div>
+                  <h3 id="fsCompareMapTitle">แผนผังเทียบ 9 โซน (ผังบ้าน × ดาวจร)</h3>
+                  <p id="fsCompareMapSub">คลิกที่โซนใดก็ได้เพื่อเลื่อนดูรายละเอียดการจับคู่ ปะทะ และส่งเสริมด้านล่าง</p>
+                </div>
+              </div>
+              <div id="fsCompareHeatmapGrid" class="fs-loshu-grid fs-compare-heatmap"></div>
+            </div>
+
+            <!-- DETAILED 9-ZONE INTERACTION MATRIX TABLE -->
+            <div class="fs-card" style="margin-top:16px;">
+              <div class="fs-card-head fs-ref-combo-head">
+                <div>
+                  <h3 id="fsCompareTableTitle">ตารางเจาะลึกปฏิกิริยาดาวทั้ง 9 โซน (จับคู่ · รวมตัว · ปะทะ · ส่งเสริม)</h3>
+                  <p>เรียงลำดับจากโซนที่ดีที่สุด → ปานกลาง → โซนปะทะ/อันตราย พร้อมวิธีใช้งานและปรับแก้</p>
+                </div>
+                <div class="fs-compare-filter-bar">
+                  <button type="button" class="fs-cmp-filter-chip active" data-fs-cmp-filter="all">ทั้งหมด (9 โซน)</button>
+                  <button type="button" class="fs-cmp-filter-chip" data-fs-cmp-filter="good">โซนดี / เด่นมาก</button>
+                  <button type="button" class="fs-cmp-filter-chip" data-fs-cmp-filter="neutral">ปานกลาง</button>
+                  <button type="button" class="fs-cmp-filter-chip" data-fs-cmp-filter="bad">โซนปะทะ / อันตราย</button>
+                </div>
+              </div>
+              <div id="fsCompareMatrixWrap" class="fs-matrix-scroll"></div>
+            </div>
+          </section>
+
+          <!-- TAB 3: ANNUAL & MONTHLY FLYING STARS -->
           <section id="fsPanelAnnual" class="fs-tab-panel hidden">
             <div class="fs-controls-card">
               <div class="fs-toolbar-strip" style="border-top:none; padding-top:0; margin-top:0;">
@@ -1190,13 +1518,17 @@
       const html = years.join('');
       const sel1 = document.getElementById('fsOverlayYearSelect');
       const sel2 = document.getElementById('fsAnnualYearSelect');
+      const sel3 = document.getElementById('fsCompareYearSelect');
       if (sel1) { sel1.innerHTML = html; sel1.value = String(this.state.solarYear); }
       if (sel2) { sel2.innerHTML = html; sel2.value = String(this.state.solarYear); }
+      if (sel3) { sel3.innerHTML = html; sel3.value = String(this.state.solarYear); }
 
       const m1 = document.getElementById('fsOverlayMonthSelect');
       const m2 = document.getElementById('fsAnnualMonthSelect');
+      const m3 = document.getElementById('fsCompareMonthSelect');
       if (m1) m1.value = String(this.state.solarMonthIdx);
       if (m2) m2.value = String(this.state.solarMonthIdx);
+      if (m3) m3.value = String(this.state.solarMonthIdx);
     },
 
     refreshClientSelectOptions: function () {
@@ -1253,6 +1585,7 @@
         periodSelect.addEventListener('change', (e) => {
           this.state.period = parseInt(e.target.value, 10) || 9;
           this.renderNatalTab();
+          this.renderCompareTab();
         });
       }
 
@@ -1264,6 +1597,7 @@
           this.state.selectedPalaceId = m.palace;
           this.syncDegreeControls();
           this.renderNatalTab();
+          this.renderCompareTab();
         });
       }
 
@@ -1277,6 +1611,7 @@
             const ms = document.getElementById('fsMountainSelect');
             if (ms) ms.value = String(m.center);
             this.renderNatalTab();
+            this.renderCompareTab();
           }
         });
       }
@@ -1286,11 +1621,13 @@
         clientSelect.addEventListener('change', (e) => {
           this.state.selectedClientId = e.target.value;
           this.renderNatalTab();
+          this.renderCompareTab();
         });
       }
 
       const overlayYear = document.getElementById('fsOverlayYearSelect');
       const annualYear = document.getElementById('fsAnnualYearSelect');
+      const compareYear = document.getElementById('fsCompareYearSelect');
       const syncYear = (val) => {
         const parsed = parseInt(val, 10);
         if (!isNaN(parsed)) {
@@ -1298,41 +1635,46 @@
         }
         if (overlayYear) overlayYear.value = String(this.state.solarYear);
         if (annualYear) annualYear.value = String(this.state.solarYear);
+        if (compareYear) compareYear.value = String(this.state.solarYear);
         this.renderNatalTab();
+        this.renderCompareTab();
         this.renderAnnualTab();
       };
-      if (overlayYear) {
-        overlayYear.addEventListener('change', e => syncYear(e.target.value));
-        overlayYear.addEventListener('input', e => syncYear(e.target.value));
-      }
-      if (annualYear) {
-        annualYear.addEventListener('change', e => syncYear(e.target.value));
-        annualYear.addEventListener('input', e => syncYear(e.target.value));
-      }
+      [overlayYear, annualYear, compareYear].forEach(el => {
+        if (el) {
+          el.addEventListener('change', e => syncYear(e.target.value));
+          el.addEventListener('input', e => syncYear(e.target.value));
+        }
+      });
       const ovPrevBtn = document.getElementById('fsOverlayPrevYear');
       const ovNextBtn = document.getElementById('fsOverlayNextYear');
+      const cmpPrevBtn = document.getElementById('fsComparePrevYear');
+      const cmpNextBtn = document.getElementById('fsCompareNextYear');
       if (ovPrevBtn) ovPrevBtn.addEventListener('click', () => syncYear(this.state.solarYear - 1));
       if (ovNextBtn) ovNextBtn.addEventListener('click', () => syncYear(this.state.solarYear + 1));
+      if (cmpPrevBtn) cmpPrevBtn.addEventListener('click', () => syncYear(this.state.solarYear - 1));
+      if (cmpNextBtn) cmpNextBtn.addEventListener('click', () => syncYear(this.state.solarYear + 1));
 
       const overlayMonth = document.getElementById('fsOverlayMonthSelect');
       const annualMonth = document.getElementById('fsAnnualMonthSelect');
+      const compareMonth = document.getElementById('fsCompareMonthSelect');
       const syncMonth = (val) => {
         this.state.solarMonthIdx = parseInt(val, 10) || 1;
         if (overlayMonth) overlayMonth.value = String(this.state.solarMonthIdx);
         if (annualMonth) annualMonth.value = String(this.state.solarMonthIdx);
+        if (compareMonth) compareMonth.value = String(this.state.solarMonthIdx);
         this.renderNatalTab();
+        this.renderCompareTab();
         this.renderAnnualTab();
       };
-      if (overlayMonth) {
-        overlayMonth.addEventListener('change', e => syncMonth(e.target.value));
-        overlayMonth.addEventListener('input', e => syncMonth(e.target.value));
-      }
-      if (annualMonth) {
-        annualMonth.addEventListener('change', e => syncMonth(e.target.value));
-        annualMonth.addEventListener('input', e => syncMonth(e.target.value));
-      }
+      [overlayMonth, annualMonth, compareMonth].forEach(el => {
+        if (el) {
+          el.addEventListener('change', e => syncMonth(e.target.value));
+          el.addEventListener('input', e => syncMonth(e.target.value));
+        }
+      });
 
-      // Sync Annual-only vs Annual+Monthly calculation mode across Tab 1 & Tab 2
+      // Sync Annual-only vs Annual+Monthly calculation mode across Tab 1, Tab 2 (Compare), and Tab 3 (Annual)
       const setTimeMode = (mode) => {
         const isWithMonth = mode === 'annual_monthly';
         this.state.timeMode = isWithMonth ? 'annual_monthly' : 'annual_only';
@@ -1342,20 +1684,30 @@
         root.querySelectorAll('.fs-mode-pill[data-fs-time-mode]').forEach(btn => {
           btn.classList.toggle('active', btn.getAttribute('data-fs-time-mode') === this.state.timeMode);
         });
-        const ovMWrap = document.getElementById('fsOverlayMonthWrap');
-        const anMWrap = document.getElementById('fsAnnualMonthWrap');
+        ['fsOverlayMonthWrap', 'fsAnnualMonthWrap', 'fsCompareMonthWrap'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.toggle('hidden', !isWithMonth);
+        });
         const mCard = document.getElementById('fsMonthlyBoardCard');
         const boardsRow = document.getElementById('fsAnnualBoardsRow');
-        if (ovMWrap) ovMWrap.classList.toggle('hidden', !isWithMonth);
-        if (anMWrap) anMWrap.classList.toggle('hidden', !isWithMonth);
         if (mCard) mCard.classList.toggle('hidden', !isWithMonth);
         if (boardsRow) boardsRow.classList.toggle('is-annual-only', !isWithMonth);
 
         this.renderNatalTab();
+        this.renderCompareTab();
         this.renderAnnualTab();
       };
       root.querySelectorAll('.fs-mode-pill[data-fs-time-mode]').forEach(btn => {
         btn.addEventListener('click', () => setTimeMode(btn.getAttribute('data-fs-time-mode')));
+      });
+
+      root.querySelectorAll('.fs-cmp-filter-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          root.querySelectorAll('.fs-cmp-filter-chip').forEach(c => c.classList.remove('active'));
+          chip.classList.add('active');
+          this.state.compareFilter = chip.getAttribute('data-fs-cmp-filter') || 'all';
+          this.renderCompareTab();
+        });
       });
 
       const orientBtn = document.getElementById('fsOrientationToggleBtn');
@@ -1435,12 +1787,15 @@
       });
 
       const pNatal = document.getElementById('fsPanelNatal');
+      const pCompare = document.getElementById('fsPanelCompare');
       const pAnnual = document.getElementById('fsPanelAnnual');
       const pRef = document.getElementById('fsPanelReference');
       if (pNatal) pNatal.classList.toggle('hidden', this.activeSubTab !== 'natal');
+      if (pCompare) pCompare.classList.toggle('hidden', this.activeSubTab !== 'compare');
       if (pAnnual) pAnnual.classList.toggle('hidden', this.activeSubTab !== 'annual');
       if (pRef) pRef.classList.toggle('hidden', this.activeSubTab !== 'reference');
 
+      if (this.activeSubTab === 'compare') this.renderCompareTab();
       if (this.activeSubTab === 'annual') this.renderAnnualTab();
       if (this.activeSubTab === 'reference') this.renderReferenceTab();
     },
@@ -1477,8 +1832,181 @@
 
     renderAll: function () {
       this.renderNatalTab();
+      this.renderCompareTab();
       this.renderAnnualTab();
       this.renderReferenceTab();
+    },
+
+    // ========================================================================
+    // TAB 2 RENDERING: COMPARE HOUSE CHART vs ANNUAL / ANNUAL+MONTHLY ZONES
+    // ========================================================================
+    renderCompareTab: function () {
+      const chart = buildNatalChart(this.state.period, this.state.facingDeg);
+      const annual = getAnnualChart(this.state.solarYear);
+      const monthly = getMonthlyChart(this.state.solarYear, this.state.solarMonthIdx);
+      const includeMonthly = this.state.timeMode === 'annual_monthly';
+      const analysis = analyzeHouseVsTimeZones(chart, annual, monthly, includeMonthly);
+      const order = this.getGridOrder();
+
+      const houseLabel = (this.state.houseName || '').trim()
+        ? `${this.state.houseName} · ยุค ${chart.period} (${chart.facingMtn.zh} ${chart.facingDeg}°)`
+        : `ผังบ้านยุค ${chart.period} · หัน${chart.facingMtn.dirTh} (${chart.facingMtn.zh} ${chart.facingDeg}°)`;
+      const timeLabel = includeMonthly
+        ? `ปี พ.ศ. ${annual.gz.yearBE} (${annual.gz.zh}) + ${monthly.monthMeta.nameTh}`
+        : `เฉพาะปี พ.ศ. ${annual.gz.yearBE} (${annual.gz.zh})`;
+
+      const housePill = document.getElementById('fsCompareHousePill');
+      if (housePill) housePill.innerHTML = `<i class="fa-solid fa-house"></i> ${esc(houseLabel)}`;
+
+      // 1. Executive Summary Strip (4 Cards)
+      const sumEl = document.getElementById('fsCompareSummaryStrip');
+      if (sumEl) {
+        const bestText = analysis.rankedBest.length
+          ? analysis.rankedBest.slice(0, 3).map(z => `${z.meta.shortTh} (${z.score})`).join(' · ')
+          : 'ไม่มีโซนเด่นพิเศษ';
+        const dangerText = analysis.rankedDanger.length
+          ? analysis.rankedDanger.slice(0, 3).map(z => `${z.meta.shortTh} (${z.score})`).join(' · ')
+          : 'ไม่มีโซนอันตรายรุนแรง';
+        const specialHits = [];
+        analysis.rankedBest.forEach(z => {
+          z.interactions.filter(i => i.kind === 'super').slice(0, 1).forEach(i => {
+            specialHits.push(`${z.meta.shortTh}: ${i.tag}`);
+          });
+        });
+
+        sumEl.innerHTML = `
+          <div class="fs-kpi-box fs-kpi-good">
+            <div class="fs-kpi-label">โซนดีเด่นน่าใช้งาน (${analysis.rankedBest.length} โซน)</div>
+            <div class="fs-kpi-val" style="font-size:15px;">${esc(bestText)}</div>
+            <div class="fs-kpi-note">${specialHits.length ? esc(specialHits.slice(0, 2).join(' · ')) : 'เหมาะจัดโต๊ะทำงาน รับแขก หรือกระตุ้นโชคลาภ'}</div>
+          </div>
+          <div class="fs-kpi-box fs-kpi-danger">
+            <div class="fs-kpi-label">โซนปะทะ / อันตรายห้ามรบกวน (${analysis.rankedDanger.length} โซน)</div>
+            <div class="fs-kpi-val" style="font-size:15px;">${esc(dangerText)}</div>
+            <div class="fs-kpi-note">งดตอกเจาะ/ต่อเติม และวางธาตุปรับแก้ให้ตรงจุด</div>
+          </div>
+          <div class="fs-kpi-box">
+            <div class="fs-kpi-label">โซนปานกลาง / ผสม (${analysis.rankedNeutral.length} โซน)</div>
+            <div class="fs-kpi-val" style="font-size:15px;">${analysis.rankedNeutral.length ? esc(analysis.rankedNeutral.map(z => z.meta.shortTh).join(' · ')) : '—'}</div>
+            <div class="fs-kpi-note">ใช้งานได้ตามปกติ รักษาความโปร่งสะอาด</div>
+          </div>
+          <div class="fs-kpi-box">
+            <div class="fs-kpi-label">ขอบเขตการเทียบปัจจุบัน</div>
+            <div class="fs-kpi-val" style="font-size:14.5px;">${esc(timeLabel)}</div>
+            <div class="fs-kpi-note">ดาวปีจรกลางบ้าน: ดาว ${annual.center} ${STARS[annual.center].zh}${includeMonthly ? ` · เดือนจรกลางบ้าน: ดาว ${monthly.center}` : ''}</div>
+          </div>
+        `;
+      }
+
+      // 2. 9-Zone Heatmap Grid
+      const mapTitle = document.getElementById('fsCompareMapTitle');
+      if (mapTitle) mapTitle.textContent = `แผนผังเทียบ 9 โซน — ${houseLabel} × ${timeLabel}`;
+
+      const gridEl = document.getElementById('fsCompareHeatmapGrid');
+      if (gridEl) {
+        gridEl.innerHTML = order.map(pid => {
+          const z = analysis.byPalace[pid];
+          const topTags = z.interactions.slice(0, 2);
+          return `
+            <button type="button" class="fs-cmp-cell fs-cmp-tier-${z.tier}" data-cmp-palace="${pid}">
+              <div class="fs-cmp-cell-head">
+                <div>
+                  <span class="fs-dir-name">${esc(z.meta.dirTh)}</span>
+                  <span class="fs-dir-gua">${z.meta.gua} · ${z.meta.dir}</span>
+                </div>
+                <span class="fs-cmp-score-pill fs-cmp-pill-${z.tier}">${esc(z.tierLabel.split(' ')[0])} · ${z.score}</span>
+              </div>
+
+              <div class="fs-cmp-stars-strip">
+                <span class="fs-cmp-star-chip is-house" title="ผังประจำบ้าน (ภูเขา-น้ำ / ฐานยุค)">บ้าน <strong>${z.mountainStar}-${z.facingStar}</strong> <small>(${z.periodStar})</small></span>
+                <span class="fs-cmp-x">×</span>
+                <span class="fs-cmp-star-chip is-annual" title="ดาวปีจร พ.ศ. ${annual.gz.yearBE}">ปี <strong>${z.annualStar}</strong></span>
+                ${includeMonthly ? `<span class="fs-cmp-star-chip is-monthly" title="ดาวเดือนจร">เดือน <strong>${z.monthlyStar}</strong></span>` : ''}
+              </div>
+
+              <div class="fs-cmp-tags">
+                ${topTags.map(t => `<span class="fs-cmp-it-tag is-${t.kind}">${esc(t.tag)}</span>`).join('')}
+                ${z.afflictions.map(af => `<span class="fs-aff-pill fs-aff-${af.code.toLowerCase()}">${af.zh}</span>`).join('')}
+                ${topTags.length === 0 && z.afflictions.length === 0 ? '<span class="fs-cmp-it-tag is-neutral">พลังสมดุลปกติ</span>' : ''}
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        gridEl.querySelectorAll('.fs-cmp-cell[data-cmp-palace]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const pid = btn.getAttribute('data-cmp-palace');
+            const row = document.getElementById(`fsCompareRow_${pid}`);
+            if (row) {
+              row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              row.classList.add('fs-cmp-row-flash');
+              setTimeout(() => row.classList.remove('fs-cmp-row-flash'), 1200);
+            }
+          });
+        });
+      }
+
+      // 3. Detailed 9-Zone Comparison Matrix Table
+      const tblWrap = document.getElementById('fsCompareMatrixWrap');
+      if (tblWrap) {
+        let rows = analysis.zones.slice().sort((a, b) => b.score - a.score);
+        if (this.state.compareFilter === 'good') rows = rows.filter(z => z.tier === 'super' || z.tier === 'good');
+        else if (this.state.compareFilter === 'neutral') rows = rows.filter(z => z.tier === 'neutral');
+        else if (this.state.compareFilter === 'bad') rows = rows.filter(z => z.tier === 'danger' || z.tier === 'bad');
+
+        if (rows.length === 0) {
+          tblWrap.innerHTML = '<div style="padding:18px; text-align:center; color:#64748b; font-size:13px;">ไม่พบโซนที่ตรงกับตัวกรองนี้ในช่วงเวลาที่เลือกค่ะ</div>';
+        } else {
+          tblWrap.innerHTML = `
+            <table class="fs-cmp-table">
+              <thead>
+                <tr>
+                  <th style="width:130px;">โซน / ทิศ</th>
+                  <th style="width:110px;">ระดับดี–ร้าย</th>
+                  <th style="width:140px;">ผังบ้าน vs ดาวจร</th>
+                  <th>การจับคู่ · รวมตัว · ปะทะ · ส่งเสริม</th>
+                  <th style="width:240px;">คำแนะนำการใช้งาน &amp; ปรับแก้</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.map(z => `
+                  <tr id="fsCompareRow_${z.palaceId}" class="fs-cmp-tr fs-cmp-tr-${z.tier}">
+                    <td>
+                      <div class="fs-cmp-dir-main">${esc(z.meta.dirTh)}</div>
+                      <div class="fs-cmp-dir-sub">${z.meta.gua} · ${z.meta.dir} ${z.isFacing ? '· <strong style="color:#1d4ed8;">หน้าบ้าน</strong>' : ''}${z.isSitting ? '· <strong style="color:#0f766e;">หลังพิง</strong>' : ''}</div>
+                    </td>
+                    <td>
+                      <span class="fs-cmp-score-pill fs-cmp-pill-${z.tier}">${esc(z.tierLabel)}</span>
+                      <div class="fs-cmp-score-num">คะแนน ${z.score}/100</div>
+                    </td>
+                    <td>
+                      <div class="fs-cmp-pair-col">
+                        <div><small>ประจำบ้าน:</small> <strong>ภูเขา ${z.mountainStar} · น้ำ ${z.facingStar}</strong> <small>(ยุค ${z.periodStar})</small></div>
+                        <div><small>ปีจร ${annual.gz.yearBE}:</small> <strong>ดาว ${z.annualStar} ${STARS[z.annualStar].zh}</strong></div>
+                        ${includeMonthly ? `<div><small>เดือนจร:</small> <strong>ดาว ${z.monthlyStar} ${STARS[z.monthlyStar].zh}</strong></div>` : ''}
+                      </div>
+                    </td>
+                    <td>
+                      <div class="fs-cmp-inter-list">
+                        ${z.interactions.map(it => `
+                          <div class="fs-cmp-inter-row is-${it.kind}">
+                            <span class="fs-cmp-it-tag is-${it.kind}">${esc(it.tag)}</span>
+                            <span>${esc(it.text)}</span>
+                          </div>
+                        `).join('')}
+                        ${z.comboFA ? `<div class="fs-cmp-combo-ref"><strong>ตำรา 81 คู่ (น้ำ ${z.facingStar}×ปี ${z.annualStar}):</strong> ${esc(z.comboFA.title)} — ${esc(z.comboFA.summary)}</div>` : ''}
+                        ${includeMonthly && z.comboAMo ? `<div class="fs-cmp-combo-ref"><strong>ตำรา 81 คู่ (ปี ${z.annualStar}×เดือน ${z.monthlyStar}):</strong> ${esc(z.comboAMo.title)}</div>` : ''}
+                        ${z.afflictions.length ? `<div class="fs-cmp-aff-line"><i class="fa-solid fa-triangle-exclamation"></i> ทิศต้องห้ามปี ${annual.gz.yearBE}: ${z.afflictions.map(af => `${af.zh} ${af.th}`).join(' · ')}</div>` : ''}
+                      </div>
+                    </td>
+                    <td class="fs-cmp-advice-td">${esc(z.advice)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `;
+        }
+      }
     },
 
     getGridOrder: function () {
