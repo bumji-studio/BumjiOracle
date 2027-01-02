@@ -916,7 +916,7 @@
     return { badges, score };
   }
 
-  function analyzeHouseVsTimeZones(chart, annual, monthly, includeMonthly) {
+  function analyzeHouseVsTimeZones(chart, annual, monthly, includeMonthly, clientKua) {
     const zones = [];
     const timelyScore = (n) => {
       if (n === 9) return 18;
@@ -929,6 +929,11 @@
       if (n === 2) return -14;
       if (n === 5) return -22;
       return 0;
+    };
+
+    const kuaDeltaMap = {
+      '生氣': 16, '天醫': 13, '延年': 10, '伏位': 6,
+      '禍害': -6, '六煞': -9, '五鬼': -13, '絕命': -16
     };
 
     for (let pid = 1; pid <= 9; pid++) {
@@ -997,8 +1002,61 @@
         else if (af.code === 'TAISUI') score -= 6;
       });
 
+      // 3rd Layer: Personal Kua / Eight Mansions Direction Synthesis (ทิศบุคคล 八宅命卦)
+      const starOnlyScore = score;
+      const hasStarDanger = interactions.some(x => x.kind === 'danger') || affs.some(af => af.code === 'FIVE');
+      let personalMansion = null;
+      if (clientKua && pid !== 5 && clientKua.map && clientKua.map[pid]) {
+        const mKey = clientKua.map[pid];
+        const mInfo = MANSION_META[mKey];
+        if (mInfo) {
+          const kDelta = kuaDeltaMap[mKey] || 0;
+          score += kDelta;
+          personalMansion = {
+            key: mKey,
+            th: mInfo.th,
+            shortTh: mInfo.th.split(' ')[0],
+            good: mInfo.good,
+            rank: mInfo.rank,
+            delta: kDelta
+          };
+          const who = clientKua.clientName ? `${clientKua.clientName} (${clientKua.nameTh})` : clientKua.nameTh;
+          if (mInfo.good && !hasStarDanger && starOnlyScore >= 58) {
+            interactions.push({
+              kind: 'super',
+              tag: `บุคคล ${mKey} ✓`,
+              text: `ทิศบุคคล (${who}): ${mKey} ${mInfo.th} — ทิศมงคลประจำตัวตรงกับดาวดี! เป็นโซนทองคำเฉพาะบุคคล เหมาะนั่งทำงาน/นอน/เปิดใช้งานมากที่สุด`
+            });
+          } else if (mInfo.good && (hasStarDanger || starOnlyScore < 48)) {
+            interactions.push({
+              kind: 'bad',
+              tag: `บุคคล ${mKey} · ดาวปะทะ`,
+              text: `ทิศบุคคล (${who}): ${mKey} ${mInfo.th} เป็นทิศดีประจำตัว แต่ช่วงนี้มีดาวจร/ทิศต้องห้ามปะทะ — ควรวางธาตุแก้ก่อนใช้งานหนัก`
+            });
+          } else if (mInfo.good) {
+            interactions.push({
+              kind: 'good',
+              tag: `บุคคล ${mKey}`,
+              text: `ทิศบุคคล (${who}): ${mKey} ${mInfo.th} — ทิศส่งเสริมเฉพาะบุคคล ช่วยหนุนให้โซนนี้ใช้งานได้ราบรื่นขึ้น`
+            });
+          } else if (!mInfo.good && (hasStarDanger || starOnlyScore < 48)) {
+            interactions.push({
+              kind: 'danger',
+              tag: `บุคคล ${mKey} ⚠ ซ้ำร้าย`,
+              text: `ทิศบุคคล (${who}): ${mKey} ${mInfo.th} ซ้อนทับดาวจรปะทะ — เลี่ยงการตั้งโต๊ะทำงานหรือหันหัวเตียงในโซนนี้เด็ดขาด!`
+            });
+          } else {
+            interactions.push({
+              kind: 'neutral',
+              tag: `บุคคล ${mKey}`,
+              text: `ทิศบุคคล (${who}): ${mKey} ${mInfo.th} ไม่หนุนเจ้าตัวตรงๆ แต่ดาว 9 ยุคในโซนนี้ดีช่วยประคองได้ เหมาะใช้เป็นพื้นที่ส่วนรวมมากกว่าโต๊ะหลัก`
+            });
+          }
+        }
+      }
+
       const clampedScore = Math.max(5, Math.min(100, score));
-      const hasCriticalDanger = interactions.some(x => x.kind === 'danger') || affs.some(af => af.code === 'FIVE');
+      const hasCriticalDanger = hasStarDanger || (personalMansion && !personalMansion.good && personalMansion.rank >= 7 && starOnlyScore < 48);
       let tier, tierLabel;
       if (hasCriticalDanger || clampedScore < 34) {
         tier = 'danger';
@@ -1017,16 +1075,24 @@
         tierLabel = 'ดีเด่นมาก (โซนทองคำ)';
       }
 
-      // Actionable Advice
+      // Actionable Advice (tailored with Personal Kua when selected)
       let advice;
       if (tier === 'danger') {
-        advice = 'งดขุดเจาะ ตอกตะปู รีโนเวท หรือใช้สีแดง/เสียงดังในโซนนี้ วางโลหะสีขาว กระดิ่งลม 6 ท่อ หรือน้ำเต้าทองเหลืองเพื่อสลายพลังร้าย';
+        advice = personalMansion && !personalMansion.good
+          ? `โซนเสี่ยงทั้งดาวและทิศบุคคล (${personalMansion.key} ${personalMansion.shortTh})! งดตอกเจาะ/รีโนเวท เลี่ยงนั่งทำงานหรือหันหัวเตียง และวางโลหะขาว/กระดิ่ง 6 ท่อแก้`
+          : 'งดขุดเจาะ ตอกตะปู รีโนเวท หรือใช้สีแดง/เสียงดังในโซนนี้ วางโลหะสีขาว กระดิ่งลม 6 ท่อ หรือน้ำเต้าทองเหลืองเพื่อสลายพลังร้าย';
       } else if (tier === 'bad') {
-        advice = 'ใช้งานอย่างนิ่งสงบ เลี่ยงการเปิดกิจกรรมแรงๆ และปรับสมดุลด้วยธาตุเชื่อมประสานตามคู่ดาวที่ปะทะ';
+        advice = personalMansion && personalMansion.good
+          ? `แม้เป็นทิศดีประจำตัว (${personalMansion.key}) แต่ช่วงนี้ดาวจรปะทะ ควรวางธาตุปรับแก้ก่อนและใช้งานแบบนิ่งสงบ`
+          : 'ใช้งานอย่างนิ่งสงบ เลี่ยงการเปิดกิจกรรมแรงๆ และปรับสมดุลด้วยธาตุเชื่อมประสานตามคู่ดาวที่ปะทะ';
       } else if (tier === 'super') {
-        advice = 'โซนทองคำประจำช่วงเวลานี้! เหมาะมากสำหรับนั่งทำงาน รับแขก เจรจาธุรกิจ หรือเปิดใช้งานพื้นที่บ่อยๆ เพื่อดึงพลังมงคล';
+        advice = personalMansion && personalMansion.good
+          ? `สุดยอดโซนทองคำครบ 3 ชั้น (บ้านดี + ดาวจรหนุน + ทิศบุคคล ${personalMansion.key} ${personalMansion.shortTh})! แนะนำให้ตั้งโต๊ะทำงานหลัก หันหน้า หรือนอนในโซนนี้`
+          : 'โซนทองคำประจำช่วงเวลานี้! เหมาะมากสำหรับนั่งทำงาน รับแขก เจรจาธุรกิจ หรือเปิดใช้งานพื้นที่บ่อยๆ เพื่อดึงพลังมงคล';
       } else if (tier === 'good') {
-        advice = 'พลังส่งเสริมดี สามารถจัดโต๊ะทำงาน พื้นที่ใช้งานหลัก หรือกระตุ้นแสงสว่าง/ความเคลื่อนไหวอ่อนโยนได้';
+        advice = personalMansion && !personalMansion.good
+          ? `ดาวบ้านและดาวจรดี แต่ทิศบุคคลเป็น ${personalMansion.key} — ใช้เป็นห้องรับแขก/พื้นที่ส่วนรวมได้ดี (โต๊ะหลักเลือกโซนทิศมงคลของเจ้าตัวจะยิ่งดี)`
+          : 'พลังส่งเสริมดี สามารถจัดโต๊ะทำงาน พื้นที่ใช้งานหลัก หรือกระตุ้นแสงสว่าง/ความเคลื่อนไหวอ่อนโยนได้';
       } else {
         advice = 'พลังดี–ร้ายปะปนกัน ใช้พื้นที่ได้ตามปกติ เน้นความสะอาด โปร่งโล่ง และเสริมธาตุตามจุดประสงค์การใช้งาน';
       }
@@ -1044,6 +1110,7 @@
         periodStar: p,
         annualStar: a,
         monthlyStar: mo,
+        personalMansion,
         afflictions: affs,
         interactions,
         comboFA,
@@ -1206,8 +1273,15 @@
     },
 
     getSelectedClientKua: function () {
-      if (!this.state.selectedClientId) return null;
-      const p = this.savedBaZiProfiles.find(x => String(x.id) === String(this.state.selectedClientId));
+      const sel = String(this.state.selectedClientId || '');
+      if (!sel) return null;
+      if (sel.startsWith('kua:')) {
+        const kNum = parseInt(sel.slice(4), 10);
+        const info = KUA_DIRECTIONS[kNum];
+        if (!info) return null;
+        return { kua: kNum, clientName: info.nameTh, ...info };
+      }
+      const p = this.savedBaZiProfiles.find(x => String(x.id) === sel);
       if (!p) return null;
       const kua = calculatePersonalKua(p.birthDate, p.gender);
       return kua ? { ...kua, clientName: p.name } : null;
@@ -1229,8 +1303,8 @@
             <button type="button" class="fs-sub-tab" data-fs-tab="compare">
               <i class="fa-solid fa-layer-group"></i>
               <div>
-                <div class="fs-sub-tab-title">2. เทียบผังบ้าน × ดาวจร</div>
-                <div class="fs-sub-tab-desc">วิเคราะห์ 9 โซนดี–ร้าย · จับคู่รวมตัว · ปะทะ · ส่งเสริม</div>
+                <div class="fs-sub-tab-title">2. เทียบผังบ้าน × ดาวจร × บุคคล</div>
+                <div class="fs-sub-tab-desc">วิเคราะห์ 9 โซนดี–ร้าย · จับคู่รวมตัว · ปะทะ · ทิศกั้วบุคคล</div>
               </div>
             </button>
             <button type="button" class="fs-sub-tab" data-fs-tab="annual">
@@ -1360,6 +1434,8 @@
                   </span>
                 </div>
                 <div class="fs-toolbar-group">
+                  <label class="fs-inline-label" for="fsCompareClientSelect"><i class="fa-solid fa-user-compass"></i> ทิศบุคคล:</label>
+                  <select id="fsCompareClientSelect" class="fs-compact-select" title="เลือกลูกดวง BaZi หรือรหัสกั้ว 1–9 เพื่อเทียบทิศบุคคล"></select>
                   <span id="fsCompareHousePill" class="fs-compare-house-pill"></span>
                 </div>
               </div>
@@ -1532,15 +1608,31 @@
     },
 
     refreshClientSelectOptions: function () {
-      const sel = document.getElementById('fsClientSelect');
-      if (!sel) return;
-      const curVal = this.state.selectedClientId;
-      sel.innerHTML = `<option value="">-- ไม่เทียบกั้วบุคคล (ดูเฉพาะผังบ้าน) --</option>` +
-        this.savedBaZiProfiles.map(p => {
-          const k = calculatePersonalKua(p.birthDate, p.gender);
-          const kLabel = k ? ` · กั้ว ${k.kua}` : '';
-          return `<option value="${esc(p.id)}" ${String(p.id) === String(curVal) ? 'selected' : ''}>${esc(p.name)}${kLabel}</option>`;
-        }).join('');
+      const curVal = String(this.state.selectedClientId || '');
+      const baziOpts = this.savedBaZiProfiles.map(p => {
+        const k = calculatePersonalKua(p.birthDate, p.gender);
+        const kLabel = k ? ` · กั้ว ${k.kua}` : '';
+        return `<option value="${esc(p.id)}" ${String(p.id) === curVal ? 'selected' : ''}>${esc(p.name)}${kLabel}</option>`;
+      }).join('');
+      const directKuaOpts = [1, 2, 3, 4, 6, 7, 8, 9].map(k => {
+        const info = KUA_DIRECTIONS[k];
+        const val = `kua:${k}`;
+        return `<option value="${val}" ${val === curVal ? 'selected' : ''}>${esc(info.nameTh)} · ${info.group === 'East' ? 'กลุ่มตะวันออก' : 'กลุ่มตะวันตก'}</option>`;
+      }).join('');
+
+      const html = `
+        <option value="">-- ไม่เทียบทิศบุคคล (ดูเฉพาะผังบ้าน × ดาวจร) --</option>
+        ${baziOpts ? `<optgroup label="รายชื่อลูกดวง BaZi ที่บันทึกไว้">${baziOpts}</optgroup>` : ''}
+        <optgroup label="เลือกเลขกั้วบุคคลโดยตรง (八宅命卦)">${directKuaOpts}</optgroup>
+      `;
+
+      ['fsClientSelect', 'fsCompareClientSelect'].forEach(id => {
+        const sel = document.getElementById(id);
+        if (sel) {
+          sel.innerHTML = html;
+          sel.value = curVal;
+        }
+      });
     },
 
     refreshSavedHousesSelect: function () {
@@ -1617,13 +1709,16 @@
       }
 
       const clientSelect = document.getElementById('fsClientSelect');
-      if (clientSelect) {
-        clientSelect.addEventListener('change', (e) => {
-          this.state.selectedClientId = e.target.value;
-          this.renderNatalTab();
-          this.renderCompareTab();
-        });
-      }
+      const compareClientSelect = document.getElementById('fsCompareClientSelect');
+      const syncClient = (val) => {
+        this.state.selectedClientId = val || '';
+        if (clientSelect) clientSelect.value = this.state.selectedClientId;
+        if (compareClientSelect) compareClientSelect.value = this.state.selectedClientId;
+        this.renderNatalTab();
+        this.renderCompareTab();
+      };
+      if (clientSelect) clientSelect.addEventListener('change', e => syncClient(e.target.value));
+      if (compareClientSelect) compareClientSelect.addEventListener('change', e => syncClient(e.target.value));
 
       const overlayYear = document.getElementById('fsOverlayYearSelect');
       const annualYear = document.getElementById('fsAnnualYearSelect');
@@ -1845,7 +1940,8 @@
       const annual = getAnnualChart(this.state.solarYear);
       const monthly = getMonthlyChart(this.state.solarYear, this.state.solarMonthIdx);
       const includeMonthly = this.state.timeMode === 'annual_monthly';
-      const analysis = analyzeHouseVsTimeZones(chart, annual, monthly, includeMonthly);
+      const clientKua = this.getSelectedClientKua();
+      const analysis = analyzeHouseVsTimeZones(chart, annual, monthly, includeMonthly, clientKua);
       const order = this.getGridOrder();
 
       const houseLabel = (this.state.houseName || '').trim()
@@ -1854,6 +1950,9 @@
       const timeLabel = includeMonthly
         ? `ปี พ.ศ. ${annual.gz.yearBE} (${annual.gz.zh}) + ${monthly.monthMeta.nameTh}`
         : `เฉพาะปี พ.ศ. ${annual.gz.yearBE} (${annual.gz.zh})`;
+      const personLabel = clientKua
+        ? ` × ${clientKua.clientName}${clientKua.clientName !== clientKua.nameTh ? ` (${clientKua.nameTh})` : ''}`
+        : '';
 
       const housePill = document.getElementById('fsCompareHousePill');
       if (housePill) housePill.innerHTML = `<i class="fa-solid fa-house"></i> ${esc(houseLabel)}`;
@@ -1893,20 +1992,31 @@
           <div class="fs-kpi-box">
             <div class="fs-kpi-label">ขอบเขตการเทียบปัจจุบัน</div>
             <div class="fs-kpi-val" style="font-size:14.5px;">${esc(timeLabel)}</div>
-            <div class="fs-kpi-note">ดาวปีจรกลางบ้าน: ดาว ${annual.center} ${STARS[annual.center].zh}${includeMonthly ? ` · เดือนจรกลางบ้าน: ดาว ${monthly.center}` : ''}</div>
+            <div class="fs-kpi-note">ดาวปีจรกลางบ้าน: ดาว ${annual.center} ${STARS[annual.center].zh}${includeMonthly ? ` · เดือนจร: ดาว ${monthly.center}` : ''}${clientKua ? ` · ทิศบุคคล: ${esc(clientKua.nameTh)} (${esc(clientKua.groupTh.split(' ')[0])})` : ' · ยังไม่เลือกทิศบุคคล'}</div>
           </div>
         `;
       }
 
       // 2. 9-Zone Heatmap Grid
       const mapTitle = document.getElementById('fsCompareMapTitle');
-      if (mapTitle) mapTitle.textContent = `แผนผังเทียบ 9 โซน — ${houseLabel} × ${timeLabel}`;
+      if (mapTitle) mapTitle.textContent = `แผนผังเทียบ 9 โซน — ${houseLabel} × ${timeLabel}${personLabel}`;
 
       const gridEl = document.getElementById('fsCompareHeatmapGrid');
       if (gridEl) {
         gridEl.innerHTML = order.map(pid => {
           const z = analysis.byPalace[pid];
-          const topTags = z.interactions.slice(0, 2);
+          const prio = (t) => {
+            if (String(t.tag || '').startsWith('บุคคล')) return 1;
+            if (t.kind === 'danger') return 2;
+            if (t.kind === 'super') return 3;
+            if (t.kind === 'bad') return 4;
+            if (t.kind === 'good') return 5;
+            return 6;
+          };
+          const topTags = z.interactions.slice().sort((a, b) => prio(a) - prio(b)).slice(0, 3);
+          const kuaChipHtml = z.personalMansion
+            ? `<span class="fs-cmp-star-chip ${z.personalMansion.good ? 'is-kua-good' : 'is-kua-bad'}" title="ทิศบุคคล: ${z.personalMansion.key} ${esc(z.personalMansion.th)}">${z.personalMansion.key} ${esc(z.personalMansion.shortTh)}</span>`
+            : '';
           return `
             <button type="button" class="fs-cmp-cell fs-cmp-tier-${z.tier}" data-cmp-palace="${pid}">
               <div class="fs-cmp-cell-head">
@@ -1922,6 +2032,7 @@
                 <span class="fs-cmp-x">×</span>
                 <span class="fs-cmp-star-chip is-annual" title="ดาวปีจร พ.ศ. ${annual.gz.yearBE}">ปี <strong>${z.annualStar}</strong></span>
                 ${includeMonthly ? `<span class="fs-cmp-star-chip is-monthly" title="ดาวเดือนจร">เดือน <strong>${z.monthlyStar}</strong></span>` : ''}
+                ${kuaChipHtml}
               </div>
 
               <div class="fs-cmp-tags">
@@ -1963,7 +2074,7 @@
                 <tr>
                   <th style="width:130px;">โซน / ทิศ</th>
                   <th style="width:110px;">ระดับดี–ร้าย</th>
-                  <th style="width:140px;">ผังบ้าน vs ดาวจร</th>
+                  <th style="width:155px;">${clientKua ? 'ผังบ้าน · ดาวจร · บุคคล' : 'ผังบ้าน vs ดาวจร'}</th>
                   <th>การจับคู่ · รวมตัว · ปะทะ · ส่งเสริม</th>
                   <th style="width:240px;">คำแนะนำการใช้งาน &amp; ปรับแก้</th>
                 </tr>
@@ -1984,6 +2095,7 @@
                         <div><small>ประจำบ้าน:</small> <strong>ภูเขา ${z.mountainStar} · น้ำ ${z.facingStar}</strong> <small>(ยุค ${z.periodStar})</small></div>
                         <div><small>ปีจร ${annual.gz.yearBE}:</small> <strong>ดาว ${z.annualStar} ${STARS[z.annualStar].zh}</strong></div>
                         ${includeMonthly ? `<div><small>เดือนจร:</small> <strong>ดาว ${z.monthlyStar} ${STARS[z.monthlyStar].zh}</strong></div>` : ''}
+                        ${z.personalMansion ? `<div><small>ทิศบุคคล:</small> <strong style="color:${z.personalMansion.good ? '#059669' : '#dc2626'};">${z.personalMansion.key} ${esc(z.personalMansion.shortTh)}</strong></div>` : ''}
                       </div>
                     </td>
                     <td>

@@ -5204,6 +5204,20 @@ p,
   color: #3730a3;
 }
 
+.fs-cmp-star-chip.is-kua-good {
+  border-color: #059669;
+  background: #ecfdf5;
+  color: #065f46;
+  font-weight: 500;
+}
+
+.fs-cmp-star-chip.is-kua-bad {
+  border-color: #dc2626;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-weight: 500;
+}
+
 .fs-cmp-x {
   font-weight: 600;
   color: #64748b;
