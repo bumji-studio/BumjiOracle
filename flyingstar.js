@@ -1129,6 +1129,250 @@
     const rankedNeutral = zones.filter(z => z.tier === 'neutral');
 
     return {
+      includeHouse: true,
+      includeMonthly: !!includeMonthly,
+      zones,
+      byPalace,
+      rankedBest,
+      rankedDanger,
+      rankedNeutral
+    };
+  }
+
+  // Pure Annual / Annual+Monthly vs Personal Kua Direction Engine (ไม่เทียบผังบ้าน)
+  function analyzeTimeVsPersonZones(annual, monthly, includeMonthly, clientKua) {
+    const zones = [];
+    const timelyScore = (n) => {
+      if (n === 9) return 24;
+      if (n === 1) return 18;
+      if (n === 8) return 12;
+      if (n === 6) return 10;
+      if (n === 4) return 8;
+      if (n === 3) return -10;
+      if (n === 7) return -12;
+      if (n === 2) return -20;
+      if (n === 5) return -32;
+      return 0;
+    };
+
+    const kuaDeltaMap = {
+      '生氣': 22, '天醫': 18, '延年': 14, '伏位': 9,
+      '禍害': -9, '六煞': -13, '五鬼': -18, '絕命': -22
+    };
+
+    const starKindMap = {
+      9: 'super', 1: 'super', 8: 'good', 6: 'good', 4: 'good',
+      3: 'bad', 7: 'bad', 2: 'danger', 5: 'danger'
+    };
+
+    const kuaEl = clientKua && clientKua.kua ? STAR_EL_KEY[clientKua.kua] : null;
+    const who = clientKua
+      ? (clientKua.clientName && clientKua.clientName !== clientKua.nameTh ? `${clientKua.clientName} (${clientKua.nameTh})` : clientKua.nameTh)
+      : '';
+
+    for (let pid = 1; pid <= 9; pid++) {
+      const a = annual.map[pid];
+      const mo = includeMonthly && monthly ? monthly.map[pid] : null;
+      const affs = annual.afflictionsByPalace[pid] || [];
+      const aMeta = STARS[a];
+
+      let score = 50 + timelyScore(a);
+      if (mo !== null) score += Math.round(timelyScore(mo) * 0.55);
+
+      const interactions = [];
+
+      // 1. Annual Star Period-9 Role
+      interactions.push({
+        kind: starKindMap[a] || 'neutral',
+        tag: `ปีจร ${a} ${aMeta.zh}`,
+        text: `ดาวปีจร ${a} ${aMeta.zh} (${aMeta.th} · ธาตุ${aMeta.element}) — ${aMeta.p9Label}: ${aMeta.meaning}`
+      });
+
+      // 2. Annual x Monthly Interaction (when Monthly is enabled)
+      if (mo !== null) {
+        const pairAMo = analyzeStarPairInteraction(a, mo, `ปีจร ${a} × เดือนจร ${mo}`);
+        score += Math.round(pairAMo.score * 0.8);
+        interactions.push(...pairAMo.badges);
+      }
+
+      // 3. Annual Afflictions Penalty
+      affs.forEach(af => {
+        if (af.code === 'FIVE') score -= 20;
+        else if (af.code === 'TWO') score -= 10;
+        else if (af.code === 'SUIPO' || af.code === 'SANSHA') score -= 10;
+        else if (af.code === 'TAISUI') score -= 6;
+      });
+
+      const starOnlyScore = score;
+      const hasStarDanger = a === 5 || a === 2 || interactions.some(x => x.kind === 'danger') || affs.some(af => af.code === 'FIVE');
+      const isStarGood = !hasStarDanger && starOnlyScore >= 56;
+      const isStarBad = hasStarDanger || starOnlyScore < 46;
+
+      // 4. Personal Kua Direction Synthesis (八宅命卦)
+      let personalMansion = null;
+      if (clientKua && pid !== 5 && clientKua.map && clientKua.map[pid]) {
+        const mKey = clientKua.map[pid];
+        const mInfo = MANSION_META[mKey];
+        if (mInfo) {
+          const kDelta = kuaDeltaMap[mKey] || 0;
+          score += kDelta;
+          personalMansion = {
+            key: mKey,
+            th: mInfo.th,
+            shortTh: mInfo.th.split(' ')[0],
+            good: mInfo.good,
+            rank: mInfo.rank,
+            delta: kDelta
+          };
+
+          if (mInfo.good && isStarGood) {
+            interactions.unshift({
+              kind: 'super',
+              tag: `บุคคล ${mKey} + ปีจรหนุน ✓`,
+              text: `ทิศบุคคล (${who}): ${mKey} ${mInfo.th} ตรงกับดาวมงคลปีจร ${a} ${aMeta.zh}! เป็นทิศทองคำประจำปีเฉพาะตัว เหมาะนั่งทำงาน หันหน้า หรือเปิดใช้งานมากที่สุด`
+            });
+          } else if (mInfo.good && isStarBad) {
+            interactions.unshift({
+              kind: 'bad',
+              tag: `บุคคล ${mKey} · ปีจรปะทะ`,
+              text: `ทิศบุคคล (${who}): ${mKey} ${mInfo.th} เป็นทิศมงคลประจำตัว แต่ปีนี้ถูกดาวร้ายปีจร (${a} ${aMeta.zh}) หรือทิศต้องห้ามมาทับ ควรวางธาตุแก้ก่อนใช้งานหนัก`
+            });
+          } else if (mInfo.good) {
+            interactions.unshift({
+              kind: 'good',
+              tag: `บุคคล ${mKey} ✓`,
+              text: `ทิศบุคคล (${who}): ${mKey} ${mInfo.th} เป็นทิศมงคลประจำตัว ช่วยเสริมพลังด้าน${mInfo.th.replace(/^[^\(]+\(|\)$/g, '')}ได้ตลอดปี`
+            });
+          } else if (!mInfo.good && isStarBad) {
+            interactions.unshift({
+              kind: 'danger',
+              tag: `บุคคล ${mKey} + ปีจรร้าย ⚠`,
+              text: `ซ้ำร้ายสองชั้น! ทิศอับประจำตัว (${who}: ${mKey} ${mInfo.th}) ซ้อนทับดาวร้าย/ทิศต้องห้ามปีจร — งดหันหน้า นั่งทำงาน หรือตั้งหัวเตียงไปทิศนี้ตลอดทั้งปี`
+            });
+          } else if (!mInfo.good && isStarGood) {
+            interactions.unshift({
+              kind: 'neutral',
+              tag: `บุคคล ${mKey} · ปีจรช่วยผ่อน`,
+              text: `ทิศอับประจำตัว (${who}: ${mKey} ${mInfo.th}) แต่ปีนี้ได้ดาวมงคล ${a} ${aMeta.zh} มาช่วยผ่อนหนักเป็นเบา ใช้งานผ่านๆ ได้แต่ไม่เหมาะเป็นโต๊ะหลัก/หัวเตียง`
+            });
+          } else {
+            interactions.unshift({
+              kind: 'bad',
+              tag: `บุคคล ${mKey}`,
+              text: `ทิศบุคคล (${who}): ${mKey} ${mInfo.th} เป็นทิศอับประจำตัว ควรหลีกเลี่ยงการใช้เป็นทิศหลัก`
+            });
+          }
+
+          // Five-Element Resonance between Personal Kua Element and Annual Star Element
+          const starEl = STAR_EL_KEY[a];
+          if (kuaEl && starEl && a !== 5) {
+            if (EL_GEN_MAP[starEl] === kuaEl) {
+              score += 4;
+              interactions.push({
+                kind: 'good',
+                tag: 'ธาตุปีจรหนุนกั้ว',
+                text: `เบญจธาตุบุคคล: ดาวปีจร ${a} (ธาตุ${EL_TH_LABEL[starEl]}) ก่อเกิดหนุนธาตุกั้วประจำตัว (ธาตุ${EL_TH_LABEL[kuaEl]}) เสริมพลังเจ้าชะตาโดยตรง`
+              });
+            } else if (EL_CTRL_MAP[starEl] === kuaEl) {
+              score -= 4;
+              interactions.push({
+                kind: 'bad',
+                tag: 'ธาตุปีจรข่มกั้ว',
+                text: `เบญจธาตุบุคคล: ดาวปีจร ${a} (ธาตุ${EL_TH_LABEL[starEl]}) พิฆาตธาตุกั้วประจำตัว (ธาตุ${EL_TH_LABEL[kuaEl]}) อาจเหนื่อยหรือกดดันง่ายเมื่อใช้งานหนัก`
+              });
+            } else if (starEl === kuaEl && [9, 1, 8, 6, 4].includes(a)) {
+              score += 3;
+              interactions.push({
+                kind: 'good',
+                tag: 'ธาตุสอดคล้องกั้ว',
+                text: `เบญจธาตุบุคคล: ดาวปีจร ${a} เป็นธาตุ${EL_TH_LABEL[starEl]}เดียวกับกั้วประจำตัว พลังเข้ากันได้ราบรื่น`
+              });
+            }
+          }
+        }
+      } else if (pid === 5) {
+        interactions.push({
+          kind: 'neutral',
+          tag: 'ศูนย์กลาง (ไม่นับกั้ว)',
+          text: `ศูนย์กลางพื้นที่ไม่มีทิศกั้วบุคคล (วัดจากดาวปีจรกลางบ้าน ดาว ${a} ${aMeta.zh} โดยตรง)`
+        });
+      }
+
+      const clampedScore = Math.max(5, Math.min(100, score));
+      const hasCriticalDanger = hasStarDanger && (!personalMansion || !personalMansion.good);
+      let tier, tierLabel;
+      if (hasCriticalDanger || clampedScore < 34) {
+        tier = 'danger';
+        tierLabel = 'อันตราย / เลี่ยงตลอดปี';
+      } else if (clampedScore < 48) {
+        tier = 'bad';
+        tierLabel = 'ควรระวัง / มีปะทะ';
+      } else if (clampedScore < 65) {
+        tier = 'neutral';
+        tierLabel = 'ปานกลาง / ผสม';
+      } else if (clampedScore < 82) {
+        tier = 'good';
+        tierLabel = 'ดี / เสริมดวงบุคคล';
+      } else {
+        tier = 'super';
+        tierLabel = 'ดีเด่นมาก (ทิศทองคำ)';
+      }
+
+      let advice;
+      if (tier === 'danger') {
+        advice = personalMansion && !personalMansion.good
+          ? `ทิศต้องห้ามสูงสุดของเจ้าชะตาในปีนี้ (${personalMansion.key} ${personalMansion.shortTh} + ดาว ${a} ${aMeta.zh})! งดหันหน้าทำงาน งดหันหัวเตียง และห้ามตอกเจาะ/ขยับของหนัก วางโลหะขาวหรือน้ำเต้าทองเหลืองแก้`
+          : `ดาวปีจร ${a} ${aMeta.zh} และทิศต้องห้ามประจำปีลงโซนนี้ ควรรักษาความนิ่งสงบ งดตอกเจาะ และวางธาตุปรับแก้ (${aMeta.remedy})`;
+      } else if (tier === 'bad') {
+        advice = personalMansion && personalMansion.good
+          ? `แม้เป็นทิศดีประจำตัว (${personalMansion.key}) แต่ปีนี้ดาวปีจร ${a} ${aMeta.zh} มาปะทะ ให้วางธาตุแก้ (${aMeta.remedy}) ก่อนใช้งาน และลดกิจกรรมแรงๆ ในทิศนี้`
+          : `ทิศไม่ค่อยหนุนเจ้าชะตาในปีนี้ ควรเลี่ยงการตั้งโต๊ะทำงานหลักหรือหัวเตียงในทิศนี้ (${aMeta.remedy})`;
+      } else if (tier === 'super') {
+        advice = personalMansion && personalMansion.good
+          ? `สุดยอดทิศทองคำประจำปีของเจ้าชะตา! ทิศ ${personalMansion.key} ${personalMansion.shortTh} ได้ดาวมงคลปีจร ${a} ${aMeta.zh} เสริมเต็มที่ — แนะนำหันหน้าทำงาน เจรจาธุรกิจ นอน หรือเปิดใช้งานทิศนี้เป็นหลัก (${aMeta.remedy})`
+          : `ดาวปีจร ${a} ${aMeta.zh} รุ่งเรืองมากในโซนนี้ เปิดพื้นที่ให้โปร่งสว่างเพื่อรับโชคประจำปี (${aMeta.remedy})`;
+      } else if (tier === 'good') {
+        advice = personalMansion && personalMansion.good
+          ? `ทิศส่งเสริมประจำปี (${personalMansion.key} ${personalMansion.shortTh} × ดาวปีจร ${a} ${aMeta.zh}) เหมาะจัดมุมทำงาน พักผ่อน หรือหันหน้าติดต่อลูกค้า`
+          : `ดาวปีจร ${a} ${aMeta.zh} ให้คุณดี สามารถใช้งานพื้นที่ได้ราบรื่น (${aMeta.remedy})`;
+      } else {
+        advice = personalMansion && !personalMansion.good
+          ? `ทิศบุคคลเป็น ${personalMansion.key} แต่ดาวปีจร ${a} ${aMeta.zh} ช่วยประคอง ใช้เป็นทางเดิน/พื้นที่ชั่วคราวได้ (แต่โต๊ะทำงานหลักและหัวเตียงควรเลือกทิศดีของเจ้าตัวจะดีกว่า)`
+          : `พลังดี–ร้ายสมดุล ใช้งานได้ตามปกติ เน้นความสะอาด โปร่งโล่ง`;
+      }
+
+      const comboAMo = mo !== null ? (COMBO_81[`${a}-${mo}`] || null) : null;
+
+      zones.push({
+        palaceId: pid,
+        meta: PALACES[pid],
+        isFacing: false,
+        isSitting: false,
+        mountainStar: null,
+        facingStar: null,
+        periodStar: null,
+        annualStar: a,
+        monthlyStar: mo,
+        personalMansion,
+        afflictions: affs,
+        interactions,
+        comboFA: null,
+        comboAMo,
+        score: clampedScore,
+        tier,
+        tierLabel,
+        advice
+      });
+    }
+
+    const byPalace = {};
+    zones.forEach(z => { byPalace[z.palaceId] = z; });
+    const rankedBest = zones.filter(z => z.tier === 'super' || z.tier === 'good').sort((a, b) => b.score - a.score);
+    const rankedDanger = zones.filter(z => z.tier === 'danger' || z.tier === 'bad').sort((a, b) => a.score - b.score);
+    const rankedNeutral = zones.filter(z => z.tier === 'neutral');
+
+    return {
+      includeHouse: false,
       includeMonthly: !!includeMonthly,
       zones,
       byPalace,
@@ -1165,7 +1409,8 @@
     getCurrentChineseSolarDate,
     calculatePersonalKua,
     analyzeStarPairInteraction,
-    analyzeHouseVsTimeZones
+    analyzeHouseVsTimeZones,
+    analyzeTimeVsPersonZones
   };
 
   if (typeof module !== 'undefined' && module.exports) {
@@ -1205,6 +1450,7 @@
       solarMonthIdx: 11,
       selectedPalaceId: 9, // Default inspect Facing Palace
       selectedClientId: '',
+      compareScope: 'house_time', // 'house_time' | 'person_time'
       compareFilter: 'all', // 'all' | 'good' | 'neutral' | 'bad'
       refStarA: 9,
       refStarB: 9,
@@ -1413,14 +1659,18 @@
             </div>
           </section>
 
-          <!-- TAB 2: COMPARE HOUSE CHART vs ANNUAL / ANNUAL+MONTHLY STARS -->
+          <!-- TAB 2: COMPARE HOUSE CHART vs ANNUAL / ANNUAL+MONTHLY STARS / PERSONAL KUA -->
           <section id="fsPanelCompare" class="fs-tab-panel hidden">
             <div class="fs-controls-card">
               <div class="fs-toolbar-strip" style="border-top:none; padding-top:0; margin-top:0;">
                 <div class="fs-toolbar-group">
+                  <div class="fs-mode-segmented" role="group" aria-label="ขอบเขตการเทียบ">
+                    <button type="button" class="fs-mode-pill ${this.state.compareScope === 'house_time' ? 'active' : ''}" data-fs-compare-scope="house_time">ผังบ้าน × ดาวจร</button>
+                    <button type="button" class="fs-mode-pill ${this.state.compareScope === 'person_time' ? 'active' : ''}" data-fs-compare-scope="person_time">เฉพาะดาวจร × ทิศบุคคล</button>
+                  </div>
                   <div class="fs-mode-segmented" role="group" aria-label="โหมดเทียบดาวจร">
-                    <button type="button" class="fs-mode-pill ${this.state.timeMode === 'annual_only' ? 'active' : ''}" data-fs-time-mode="annual_only">ผังบ้าน × เฉพาะปีจร</button>
-                    <button type="button" class="fs-mode-pill ${this.state.timeMode === 'annual_monthly' ? 'active' : ''}" data-fs-time-mode="annual_monthly">ผังบ้าน × ปีจร + เดือนจร</button>
+                    <button type="button" class="fs-mode-pill ${this.state.timeMode === 'annual_only' ? 'active' : ''}" data-fs-time-mode="annual_only">เฉพาะปีจร</button>
+                    <button type="button" class="fs-mode-pill ${this.state.timeMode === 'annual_monthly' ? 'active' : ''}" data-fs-time-mode="annual_monthly">ปีจร + เดือนจร</button>
                   </div>
                   <label class="fs-inline-label">ปีจร:</label>
                   <button type="button" id="fsComparePrevYear" class="fs-btn-icon" title="ปีก่อนหน้า">‹</button>
@@ -1796,6 +2046,26 @@
         btn.addEventListener('click', () => setTimeMode(btn.getAttribute('data-fs-time-mode')));
       });
 
+      // Compare Scope: House x Time (+Person) vs Pure Time x Personal Kua (no house)
+      root.querySelectorAll('.fs-mode-pill[data-fs-compare-scope]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const scope = btn.getAttribute('data-fs-compare-scope') === 'person_time' ? 'person_time' : 'house_time';
+          this.state.compareScope = scope;
+          root.querySelectorAll('.fs-mode-pill[data-fs-compare-scope]').forEach(b => {
+            b.classList.toggle('active', b.getAttribute('data-fs-compare-scope') === scope);
+          });
+          // When switching to Person x Time without a person selected, auto-pick first saved BaZi profile or Kua 1
+          if (scope === 'person_time' && !this.state.selectedClientId) {
+            const fallbackVal = (this.savedBaZiProfiles && this.savedBaZiProfiles.length > 0)
+              ? String(this.savedBaZiProfiles[0].id)
+              : 'kua:1';
+            syncClient(fallbackVal);
+            return;
+          }
+          this.renderCompareTab();
+        });
+      });
+
       root.querySelectorAll('.fs-cmp-filter-chip').forEach(chip => {
         chip.addEventListener('click', () => {
           root.querySelectorAll('.fs-cmp-filter-chip').forEach(c => c.classList.remove('active'));
@@ -1933,15 +2203,18 @@
     },
 
     // ========================================================================
-    // TAB 2 RENDERING: COMPARE HOUSE CHART vs ANNUAL / ANNUAL+MONTHLY ZONES
+    // TAB 2 RENDERING: COMPARE HOUSE vs TIME vs PERSON (OR PURE TIME vs PERSON)
     // ========================================================================
     renderCompareTab: function () {
+      const isPersonOnly = this.state.compareScope === 'person_time';
       const chart = buildNatalChart(this.state.period, this.state.facingDeg);
       const annual = getAnnualChart(this.state.solarYear);
       const monthly = getMonthlyChart(this.state.solarYear, this.state.solarMonthIdx);
       const includeMonthly = this.state.timeMode === 'annual_monthly';
       const clientKua = this.getSelectedClientKua();
-      const analysis = analyzeHouseVsTimeZones(chart, annual, monthly, includeMonthly, clientKua);
+      const analysis = isPersonOnly
+        ? analyzeTimeVsPersonZones(annual, monthly, includeMonthly, clientKua)
+        : analyzeHouseVsTimeZones(chart, annual, monthly, includeMonthly, clientKua);
       const order = this.getGridOrder();
 
       const houseLabel = (this.state.houseName || '').trim()
@@ -1950,12 +2223,18 @@
       const timeLabel = includeMonthly
         ? `ปี พ.ศ. ${annual.gz.yearBE} (${annual.gz.zh}) + ${monthly.monthMeta.nameTh}`
         : `เฉพาะปี พ.ศ. ${annual.gz.yearBE} (${annual.gz.zh})`;
-      const personLabel = clientKua
-        ? ` × ${clientKua.clientName}${clientKua.clientName !== clientKua.nameTh ? ` (${clientKua.nameTh})` : ''}`
-        : '';
+      const personDisplay = clientKua
+        ? `${clientKua.clientName}${clientKua.clientName !== clientKua.nameTh ? ` (${clientKua.nameTh})` : ''}`
+        : 'ยังไม่เลือกทิศบุคคล';
+      const personLabel = clientKua ? ` × ${personDisplay}` : '';
 
       const housePill = document.getElementById('fsCompareHousePill');
-      if (housePill) housePill.innerHTML = `<i class="fa-solid fa-house"></i> ${esc(houseLabel)}`;
+      if (housePill) {
+        housePill.classList.toggle('is-person-only', isPersonOnly);
+        housePill.innerHTML = isPersonOnly
+          ? `<i class="fa-solid fa-user-check"></i> ไม่เทียบผังบ้าน · ${esc(personDisplay)}`
+          : `<i class="fa-solid fa-house"></i> ${esc(houseLabel)}`;
+      }
 
       // 1. Executive Summary Strip (4 Cards)
       const sumEl = document.getElementById('fsCompareSummaryStrip');
@@ -1975,14 +2254,14 @@
 
         sumEl.innerHTML = `
           <div class="fs-kpi-box fs-kpi-good">
-            <div class="fs-kpi-label">โซนดีเด่นน่าใช้งาน (${analysis.rankedBest.length} โซน)</div>
+            <div class="fs-kpi-label">${isPersonOnly ? 'ทิศดีเด่นเฉพาะบุคคล' : 'โซนดีเด่นน่าใช้งาน'} (${analysis.rankedBest.length} โซน)</div>
             <div class="fs-kpi-val" style="font-size:15px;">${esc(bestText)}</div>
-            <div class="fs-kpi-note">${specialHits.length ? esc(specialHits.slice(0, 2).join(' · ')) : 'เหมาะจัดโต๊ะทำงาน รับแขก หรือกระตุ้นโชคลาภ'}</div>
+            <div class="fs-kpi-note">${specialHits.length ? esc(specialHits.slice(0, 2).join(' · ')) : 'เหมาะจัดโต๊ะทำงาน รับแขก หรือหันหน้าใช้งานหลัก'}</div>
           </div>
           <div class="fs-kpi-box fs-kpi-danger">
             <div class="fs-kpi-label">โซนปะทะ / อันตรายห้ามรบกวน (${analysis.rankedDanger.length} โซน)</div>
             <div class="fs-kpi-val" style="font-size:15px;">${esc(dangerText)}</div>
-            <div class="fs-kpi-note">งดตอกเจาะ/ต่อเติม และวางธาตุปรับแก้ให้ตรงจุด</div>
+            <div class="fs-kpi-note">${isPersonOnly ? 'เลี่ยงการนั่งทำงาน หันหัวเตียง หรือตอกเจาะในทิศนี้' : 'งดตอกเจาะ/ต่อเติม และวางธาตุปรับแก้ให้ตรงจุด'}</div>
           </div>
           <div class="fs-kpi-box">
             <div class="fs-kpi-label">โซนปานกลาง / ผสม (${analysis.rankedNeutral.length} โซน)</div>
@@ -1990,7 +2269,7 @@
             <div class="fs-kpi-note">ใช้งานได้ตามปกติ รักษาความโปร่งสะอาด</div>
           </div>
           <div class="fs-kpi-box">
-            <div class="fs-kpi-label">ขอบเขตการเทียบปัจจุบัน</div>
+            <div class="fs-kpi-label">${isPersonOnly ? 'โหมด: เฉพาะดาวจร × ทิศบุคคล (ไม่เทียบบ้าน)' : 'ขอบเขตการเทียบปัจจุบัน'}</div>
             <div class="fs-kpi-val" style="font-size:14.5px;">${esc(timeLabel)}</div>
             <div class="fs-kpi-note">ดาวปีจรกลางบ้าน: ดาว ${annual.center} ${STARS[annual.center].zh}${includeMonthly ? ` · เดือนจร: ดาว ${monthly.center}` : ''}${clientKua ? ` · ทิศบุคคล: ${esc(clientKua.nameTh)} (${esc(clientKua.groupTh.split(' ')[0])})` : ' · ยังไม่เลือกทิศบุคคล'}</div>
           </div>
@@ -1999,7 +2278,23 @@
 
       // 2. 9-Zone Heatmap Grid
       const mapTitle = document.getElementById('fsCompareMapTitle');
-      if (mapTitle) mapTitle.textContent = `แผนผังเทียบ 9 โซน — ${houseLabel} × ${timeLabel}${personLabel}`;
+      if (mapTitle) {
+        mapTitle.textContent = isPersonOnly
+          ? `แผนผังเทียบ 9 ทิศ — ${timeLabel}${personLabel} (ไม่เทียบผังบ้าน)`
+          : `แผนผังเทียบ 9 โซน — ${houseLabel} × ${timeLabel}${personLabel}`;
+      }
+      const mapSub = document.getElementById('fsCompareMapSub');
+      if (mapSub) {
+        mapSub.textContent = isPersonOnly
+          ? 'เปรียบเทียบเฉพาะดาวจรประจำปี/เดือน กับทิศกั้วประจำตัว 8 ทิศ (八宅命卦) โดยไม่นำผังดาวประจำบ้านมาคำนวณ'
+          : 'คลิกที่โซนใดก็ได้เพื่อเลื่อนดูรายละเอียดการจับคู่ ปะทะ และส่งเสริมด้านล่าง';
+      }
+      const tblTitle = document.getElementById('fsCompareTableTitle');
+      if (tblTitle) {
+        tblTitle.textContent = isPersonOnly
+          ? 'ตารางเจาะลึกดาวจร × ทิศบุคคลทั้ง 9 โซน (ไม่เทียบผังบ้าน)'
+          : 'ตารางเจาะลึกปฏิกิริยาดาวทั้ง 9 โซน (จับคู่ · รวมตัว · ปะทะ · ส่งเสริม)';
+      }
 
       const gridEl = document.getElementById('fsCompareHeatmapGrid');
       if (gridEl) {
@@ -2017,6 +2312,19 @@
           const kuaChipHtml = z.personalMansion
             ? `<span class="fs-cmp-star-chip ${z.personalMansion.good ? 'is-kua-good' : 'is-kua-bad'}" title="ทิศบุคคล: ${z.personalMansion.key} ${esc(z.personalMansion.th)}">${z.personalMansion.key} ${esc(z.personalMansion.shortTh)}</span>`
             : '';
+          const starsStripHtml = isPersonOnly
+            ? `
+                <span class="fs-cmp-star-chip is-annual" title="ดาวปีจร พ.ศ. ${annual.gz.yearBE}">ปี <strong>${z.annualStar} ${STARS[z.annualStar].zh}</strong></span>
+                ${includeMonthly ? `<span class="fs-cmp-star-chip is-monthly" title="ดาวเดือนจร">เดือน <strong>${z.monthlyStar}</strong></span>` : ''}
+                ${kuaChipHtml ? `<span class="fs-cmp-x">×</span>${kuaChipHtml}` : '<span class="fs-cmp-star-chip is-house">ศูนย์กลาง</span>'}
+              `
+            : `
+                <span class="fs-cmp-star-chip is-house" title="ผังประจำบ้าน (ภูเขา-น้ำ / ฐานยุค)">บ้าน <strong>${z.mountainStar}-${z.facingStar}</strong> <small>(${z.periodStar})</small></span>
+                <span class="fs-cmp-x">×</span>
+                <span class="fs-cmp-star-chip is-annual" title="ดาวปีจร พ.ศ. ${annual.gz.yearBE}">ปี <strong>${z.annualStar}</strong></span>
+                ${includeMonthly ? `<span class="fs-cmp-star-chip is-monthly" title="ดาวเดือนจร">เดือน <strong>${z.monthlyStar}</strong></span>` : ''}
+                ${kuaChipHtml}
+              `;
           return `
             <button type="button" class="fs-cmp-cell fs-cmp-tier-${z.tier}" data-cmp-palace="${pid}">
               <div class="fs-cmp-cell-head">
@@ -2027,13 +2335,7 @@
                 <span class="fs-cmp-score-pill fs-cmp-pill-${z.tier}">${esc(z.tierLabel.split(' ')[0])} · ${z.score}</span>
               </div>
 
-              <div class="fs-cmp-stars-strip">
-                <span class="fs-cmp-star-chip is-house" title="ผังประจำบ้าน (ภูเขา-น้ำ / ฐานยุค)">บ้าน <strong>${z.mountainStar}-${z.facingStar}</strong> <small>(${z.periodStar})</small></span>
-                <span class="fs-cmp-x">×</span>
-                <span class="fs-cmp-star-chip is-annual" title="ดาวปีจร พ.ศ. ${annual.gz.yearBE}">ปี <strong>${z.annualStar}</strong></span>
-                ${includeMonthly ? `<span class="fs-cmp-star-chip is-monthly" title="ดาวเดือนจร">เดือน <strong>${z.monthlyStar}</strong></span>` : ''}
-                ${kuaChipHtml}
-              </div>
+              <div class="fs-cmp-stars-strip">${starsStripHtml}</div>
 
               <div class="fs-cmp-tags">
                 ${topTags.map(t => `<span class="fs-cmp-it-tag is-${t.kind}">${esc(t.tag)}</span>`).join('')}
@@ -2068,14 +2370,17 @@
         if (rows.length === 0) {
           tblWrap.innerHTML = '<div style="padding:18px; text-align:center; color:#64748b; font-size:13px;">ไม่พบโซนที่ตรงกับตัวกรองนี้ในช่วงเวลาที่เลือกค่ะ</div>';
         } else {
+          const col3Title = isPersonOnly
+            ? 'ดาวจร · ทิศบุคคล'
+            : (clientKua ? 'ผังบ้าน · ดาวจร · บุคคล' : 'ผังบ้าน vs ดาวจร');
           tblWrap.innerHTML = `
             <table class="fs-cmp-table">
               <thead>
                 <tr>
                   <th style="width:130px;">โซน / ทิศ</th>
-                  <th style="width:110px;">ระดับดี–ร้าย</th>
-                  <th style="width:155px;">${clientKua ? 'ผังบ้าน · ดาวจร · บุคคล' : 'ผังบ้าน vs ดาวจร'}</th>
-                  <th>การจับคู่ · รวมตัว · ปะทะ · ส่งเสริม</th>
+                  <th style="width:115px;">ระดับดี–ร้าย</th>
+                  <th style="width:165px;">${col3Title}</th>
+                  <th>${isPersonOnly ? 'วิเคราะห์ดาวจร × ทิศบุคคล &amp; เบญจธาตุ' : 'การจับคู่ · รวมตัว · ปะทะ · ส่งเสริม'}</th>
                   <th style="width:240px;">คำแนะนำการใช้งาน &amp; ปรับแก้</th>
                 </tr>
               </thead>
@@ -2084,7 +2389,7 @@
                   <tr id="fsCompareRow_${z.palaceId}" class="fs-cmp-tr fs-cmp-tr-${z.tier}">
                     <td>
                       <div class="fs-cmp-dir-main">${esc(z.meta.dirTh)}</div>
-                      <div class="fs-cmp-dir-sub">${z.meta.gua} · ${z.meta.dir} ${z.isFacing ? '· <strong style="color:#1d4ed8;">หน้าบ้าน</strong>' : ''}${z.isSitting ? '· <strong style="color:#0f766e;">หลังพิง</strong>' : ''}</div>
+                      <div class="fs-cmp-dir-sub">${z.meta.gua} · ${z.meta.dir} ${!isPersonOnly && z.isFacing ? '· <strong style="color:#1d4ed8;">หน้าบ้าน</strong>' : ''}${!isPersonOnly && z.isSitting ? '· <strong style="color:#0f766e;">หลังพิง</strong>' : ''}</div>
                     </td>
                     <td>
                       <span class="fs-cmp-score-pill fs-cmp-pill-${z.tier}">${esc(z.tierLabel)}</span>
@@ -2092,10 +2397,10 @@
                     </td>
                     <td>
                       <div class="fs-cmp-pair-col">
-                        <div><small>ประจำบ้าน:</small> <strong>ภูเขา ${z.mountainStar} · น้ำ ${z.facingStar}</strong> <small>(ยุค ${z.periodStar})</small></div>
-                        <div><small>ปีจร ${annual.gz.yearBE}:</small> <strong>ดาว ${z.annualStar} ${STARS[z.annualStar].zh}</strong></div>
+                        ${!isPersonOnly ? `<div><small>ประจำบ้าน:</small> <strong>ภูเขา ${z.mountainStar} · น้ำ ${z.facingStar}</strong> <small>(ยุค ${z.periodStar})</small></div>` : ''}
+                        <div><small>ปีจร ${annual.gz.yearBE}:</small> <strong>ดาว ${z.annualStar} ${STARS[z.annualStar].zh}</strong> <small>(${STARS[z.annualStar].element})</small></div>
                         ${includeMonthly ? `<div><small>เดือนจร:</small> <strong>ดาว ${z.monthlyStar} ${STARS[z.monthlyStar].zh}</strong></div>` : ''}
-                        ${z.personalMansion ? `<div><small>ทิศบุคคล:</small> <strong style="color:${z.personalMansion.good ? '#059669' : '#dc2626'};">${z.personalMansion.key} ${esc(z.personalMansion.shortTh)}</strong></div>` : ''}
+                        ${z.personalMansion ? `<div><small>ทิศบุคคล:</small> <strong style="color:${z.personalMansion.good ? '#059669' : '#dc2626'};">${z.personalMansion.key} ${esc(z.personalMansion.shortTh)}</strong></div>` : (isPersonOnly && z.palaceId === 5 ? `<div><small>ทิศบุคคล:</small> <span style="color:#64748b;">ศูนย์กลาง</span></div>` : '')}
                       </div>
                     </td>
                     <td>
@@ -2106,7 +2411,7 @@
                             <span>${esc(it.text)}</span>
                           </div>
                         `).join('')}
-                        ${z.comboFA ? `<div class="fs-cmp-combo-ref"><strong>ตำรา 81 คู่ (น้ำ ${z.facingStar}×ปี ${z.annualStar}):</strong> ${esc(z.comboFA.title)} — ${esc(z.comboFA.summary)}</div>` : ''}
+                        ${!isPersonOnly && z.comboFA ? `<div class="fs-cmp-combo-ref"><strong>ตำรา 81 คู่ (น้ำ ${z.facingStar}×ปี ${z.annualStar}):</strong> ${esc(z.comboFA.title)} — ${esc(z.comboFA.summary)}</div>` : ''}
                         ${includeMonthly && z.comboAMo ? `<div class="fs-cmp-combo-ref"><strong>ตำรา 81 คู่ (ปี ${z.annualStar}×เดือน ${z.monthlyStar}):</strong> ${esc(z.comboAMo.title)}</div>` : ''}
                         ${z.afflictions.length ? `<div class="fs-cmp-aff-line"><i class="fa-solid fa-triangle-exclamation"></i> ทิศต้องห้ามปี ${annual.gz.yearBE}: ${z.afflictions.map(af => `${af.zh} ${af.th}`).join(' · ')}</div>` : ''}
                       </div>

@@ -5123,6 +5123,12 @@ p,
   color: #0b1026;
 }
 
+.fs-compare-house-pill.is-person-only {
+  background: #ecfdf5;
+  border-color: #86efac;
+  color: #065f46;
+}
+
 .fs-compare-heatmap {
   gap: 10px;
 }
